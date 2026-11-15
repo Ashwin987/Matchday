@@ -1,0 +1,15 @@
+# Raw and derived data are never committed
+data/
+
+# Test fixtures trimmed from saved pages are raw data: kept locally, never committed
+tests/fixtures/
+
+# Secrets
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

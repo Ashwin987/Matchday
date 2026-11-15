@@ -1,0 +1,23 @@
+# Data version record. Regenerate with: python src/data_version.py (fails if the manifest changed).
+version: pl-2024-27-v1
+date: 2026-11-15
+backup: none
+matches (passing / quarantined / error):
+  2024-25: 380 / 0 / 0
+  2025-26: 380 / 0 / 0
+  2026-27: 100 / 0 / 0
+matches_passing_total: 860
+pages_set_aside: duplicate 5, superseded 1
+total_events: 1311615
+manifest_sha256: 75a2e41d65d0cb6e3cf2ec4fe788528fedb2197f6b972181898fa660f04010b1
+raw_files: 860
+raw_hashes_sha256: 1b8fb95c4250039028ac5c763df2f7a6bf0e6ef9972af289e68ac617c4b28c9a
+code_git_head: none (no commit yet)
+code_src_tree: fd7da5c0b0ec91ac94cf6e3f8a5020cc1852fb79
+code_tests_tree: b2d570d71a56b41bcf9e8c517426dc68fcf7d6d4
+code_uncommitted_changes: yes
+qa_summary (PASS / INFO / WARN / FAIL):
+  2024-25: 12 / 11 / 3 / 0
+  2025-26: 13 / 10 / 3 / 0
+  2026-27: 13 / 11 / 2 / 0
+  all: 3 / 3 / 0 / 0
