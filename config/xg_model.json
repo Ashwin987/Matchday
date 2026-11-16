@@ -1,0 +1,25 @@
+{
+  "current": "xg-v1.1",
+  "data_version": "pl-2024-27-v1",
+  "models": {
+    "xg-v1": {
+      "commit": "7dd7a50",
+      "dir": "data/model",
+      "predictions": "data/model/xg_shot_predictions.parquet",
+      "player_season": "data/model/player_season_xg.parquet",
+      "team_match": "data/model/team_match_xg.parquet",
+      "team_season": "data/model/team_season_xg.parquet",
+      "card": "docs/model_card_xg.md#model-card-xg-v1"
+    },
+    "xg-v1.1": {
+      "dir": "data/model/xg_v1.1",
+      "predictions": "data/model/xg_v1.1/xg_shot_predictions.parquet",
+      "player_season": "data/model/xg_v1.1/player_season_xg.parquet",
+      "team_match": "data/model/xg_v1.1/team_match_xg.parquet",
+      "team_season": "data/model/xg_v1.1/team_season_xg.parquet",
+      "card": "docs/model_card_xg.md#xg-v11",
+      "finishing_column": "xg",
+      "analysis_only_columns": ["xg_bigchance"]
+    }
+  }
+}

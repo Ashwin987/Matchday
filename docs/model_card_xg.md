@@ -199,3 +199,275 @@ Notes:
   own definitions (above).
 - Three seasons of one league; the test season is a part-season (100 matches).
 - Shots are assumed independent within a match when simulating outcomes.
+
+---
+
+# xG v1.1
+
+- **Model version:** xg-v1.1 (v1 above is kept unchanged; v1.1 outputs are in data/model/xg_v1.1/)
+- **Data version:** pl-2024-27-v1
+- **Current model:** config/xg_model.json names the model the app and later work should read.
+- **Code:** src/xg_v11.py (`select`, then `final`), reusing src/xg_model.py and src/xg_features.py
+
+## Why the selection rule changed
+
+v1 kept a group only if it cut mean log loss by at least 0.5%. G1 (0.35%) and G3 (0.47%) improved log loss and
+calibration but missed that size threshold, so v1 used BASE only. The threshold rewards the size of an
+average gain, not its reliability. v1.1 asks for consistency instead: a group is kept if it lowers log loss
+in **all 5** folds and does not raise the pooled out-of-fold ECE by more than 0.002. Groups are added by
+forward selection: at each step every remaining group is tried and the one with the largest mean gain that
+meets the rule is added, until none does. Same 5 grouped folds and seed as v1; development seasons only.
+
+## Forward selection (change in log loss per fold; negative = better)
+
+| step | base | + group | fold 1 Δ | fold 2 Δ | fold 3 Δ | fold 4 Δ | fold 5 Δ | folds better | mean gain | pooled ECE Δ | meets rule | added |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | BASE | G1 | -0.00079 | -0.00150 | -0.00128 | -0.00048 | -0.00091 | 5/5 | +0.35% | -0.0019 | yes | no |
+| 1 | BASE | G2 | -0.00085 | -0.00020 | +0.00052 | -0.00003 | -0.00116 | 4/5 | +0.12% | +0.0001 | no | no |
+| 1 | BASE | G3 | -0.00233 | -0.00137 | -0.00121 | -0.00001 | -0.00182 | 5/5 | +0.47% | -0.0013 | yes | **yes** |
+| 2 | BASE+G3 | G1 | -0.00083 | -0.00139 | -0.00096 | -0.00031 | -0.00089 | 5/5 | +0.31% | -0.0006 | yes | **yes** |
+| 2 | BASE+G3 | G2 | -0.00041 | -0.00020 | +0.00067 | +0.00005 | -0.00136 | 3/5 | +0.09% | -0.0004 | no | no |
+| 3 | BASE+G3+G1 | G2 | -0.00056 | +0.00008 | +0.00064 | +0.00034 | -0.00093 | 2/5 | +0.03% | -0.0000 | no | no |
+
+**Groups kept: BASE, G3, G1.**
+
+Fixed combinations, for reference (against BASE):
+
+| combination | fold 1 Δ | fold 2 Δ | fold 3 Δ | fold 4 Δ | fold 5 Δ | mean gain vs BASE | log loss | AUC | pooled ECE | meets rule vs BASE |
+|---|---|---|---|---|---|---|---|---|---|---|
+| BASE+G1+G3 | -0.00316 | -0.00276 | -0.00216 | -0.00032 | -0.00271 | +0.78% | 0.28166 ± 0.00400 | 0.7621 | 0.0050 | yes |
+| BASE+G1+G2+G3 | -0.00373 | -0.00268 | -0.00152 | +0.00002 | -0.00364 | +0.81% | 0.28157 ± 0.00396 | 0.7621 | 0.0049 | no |
+
+## Feature level
+
+Coefficients on the raw scale (log-odds per unit, or vs the reference level), fitted in each of the 5
+training folds. Spline terms for distance and angle are not shown.
+
+| group | column | mean | std | min | max | odds_ratio | same_sign_all_folds |
+|---|---|---|---|---|---|---|---|
+| BASE | assist_type=cross | -0.812 | 0.074 | -0.889 | -0.712 | 0.444 | True |
+| BASE | assist_type=cutback | -0.430 | 0.046 | -0.471 | -0.379 | 0.651 | True |
+| BASE | assist_type=none | -0.192 | 0.103 | -0.338 | -0.081 | 0.825 | True |
+| BASE | assist_type=other | -0.424 | 0.085 | -0.542 | -0.309 | 0.655 | True |
+| BASE | assist_type=through ball | 0.801 | 0.031 | 0.772 | 0.838 | 2.228 | True |
+| BASE | body_part=head | -0.745 | 0.025 | -0.779 | -0.713 | 0.475 | True |
+| BASE | body_part=left foot | -0.039 | 0.039 | -0.099 | -0.002 | 0.961 | True |
+| BASE | body_part=other | -0.724 | 0.181 | -0.955 | -0.566 | 0.485 | True |
+| BASE | situation=corner | -0.146 | 0.057 | -0.230 | -0.077 | 0.864 | True |
+| BASE | situation=direct free kick | 0.672 | 1.445 | -1.895 | 1.508 | 1.958 | False |
+| BASE | situation=fast break | 0.290 | 0.057 | 0.210 | 0.364 | 1.337 | True |
+| BASE | situation=other set piece | -0.111 | 0.020 | -0.131 | -0.078 | 0.895 | True |
+| G1 | first_time | 0.116 | 0.030 | 0.068 | 0.150 | 1.123 | True |
+| G1 | individual_play | 0.131 | 0.029 | 0.103 | 0.170 | 1.140 | True |
+| G1 | rebound | -0.044 | 0.146 | -0.249 | 0.134 | 0.957 | False |
+| G1 | shot_zone=box wide | -0.418 | 0.065 | -0.529 | -0.374 | 0.658 | True |
+| G1 | shot_zone=outside box | 0.012 | 0.070 | -0.071 | 0.094 | 1.012 | False |
+| G1 | shot_zone=six-yard box | -0.428 | 0.071 | -0.508 | -0.350 | 0.652 | True |
+| G1 | volley | -0.482 | 0.037 | -0.527 | -0.426 | 0.617 | True |
+| G3 | poss_passes | 0.002 | 0.004 | -0.002 | 0.009 | 1.002 | False |
+| G3 | poss_seconds_log | 0.055 | 0.034 | 0.007 | 0.103 | 1.057 | True |
+| G3 | pressure_3s | -0.357 | 0.041 | -0.400 | -0.300 | 0.700 | True |
+| G3 | prev_event=cross | 0.379 | 0.062 | 0.271 | 0.430 | 1.461 | True |
+| G3 | prev_event=foul won | 0.274 | 1.397 | -0.592 | 2.725 | 1.315 | False |
+| G3 | prev_event=opp clearance/duel | 0.035 | 0.091 | -0.103 | 0.135 | 1.036 | False |
+| G3 | prev_event=opp keeper | 0.088 | 0.189 | -0.147 | 0.301 | 1.092 | False |
+| G3 | prev_event=own shot | -0.055 | 0.122 | -0.241 | 0.076 | 0.946 | False |
+| G3 | prev_event=own touch/aerial | 0.308 | 0.130 | 0.194 | 0.456 | 1.361 | True |
+| G3 | prev_event=regain | 0.723 | 0.134 | 0.564 | 0.898 | 2.060 | True |
+| G3 | prev_event=set piece pass | -0.032 | 0.148 | -0.260 | 0.132 | 0.969 | False |
+| G3 | prev_event=take-on | 0.312 | 0.051 | 0.232 | 0.369 | 1.366 | True |
+| G3 | progress_10s | 0.004 | 0.001 | 0.003 | 0.005 | 1.004 | True |
+| G3 | won_by=high regain | 0.136 | 0.083 | 0.049 | 0.238 | 1.146 | True |
+| G3 | won_by=set piece | -0.032 | 0.024 | -0.054 | 0.009 | 0.969 | False |
+| G3 | won_by=throw-in | -0.325 | 0.046 | -0.362 | -0.259 | 0.723 | True |
+
+Single-feature drops (only features in the added groups; a feature is dropped only if removing it lowers
+log loss in all 5 folds):
+
+| feature | group | folds better without it | mean gain if dropped | dropped |
+|---|---|---|---|---|
+| won_by | G3 | 1/5 | -0.086% | no |
+| prev_event | G3 | 3/5 | +0.083% | no |
+| shot_zone | G1 | 0/5 | -0.135% | no |
+| poss_seconds_log | G3 | 1/5 | +0.018% | no |
+| poss_passes | G3 | 3/5 | +0.021% | no |
+| progress_10s | G3 | 1/5 | -0.044% | no |
+| pressure_3s | G3 | 1/5 | -0.172% | no |
+| first_time | G1 | 1/5 | -0.014% | no |
+| volley | G1 | 0/5 | -0.241% | no |
+| individual_play | G1 | 2/5 | -0.011% | no |
+| rebound | G1 | 5/5 | +0.065% | yes |
+| won_by | G3 | 1/5 | -0.086% | no |
+| prev_event | G3 | 3/5 | +0.053% | no |
+| shot_zone | G1 | 0/5 | -0.137% | no |
+| poss_seconds_log | G3 | 1/5 | +0.022% | no |
+| poss_passes | G3 | 2/5 | +0.023% | no |
+| progress_10s | G3 | 1/5 | -0.044% | no |
+| pressure_3s | G3 | 1/5 | -0.180% | no |
+| first_time | G1 | 1/5 | -0.013% | no |
+| volley | G1 | 0/5 | -0.240% | no |
+| individual_play | G1 | 2/5 | -0.013% | no |
+
+Features in the v1.1 main model:
+
+- natural cubic splines: distance_m, angle_rad
+- numeric: poss_seconds_log, poss_passes, progress_10s, pressure_3s
+- binary: first_time, volley, individual_play
+- categorical: body_part, situation, assist_type, won_by, prev_event, shot_zone
+
+Overlap (on the design with raw distance and angle, dummies for categories; reported, nothing dropped for it):
+
+Pairs with |r| > 0.8:
+
+| a | b | r |
+|---|---|---|
+| situation=direct free kick | prev_event=foul won | 0.969 |
+
+VIF above 10:
+
+| column | vif |
+|---|---|
+| situation=direct free kick | 17.8 |
+| prev_event=foul won | 17.8 |
+
+## Model comparison
+
+Logistic regression vs gradient boosting (scikit-learn HistGradientBoosting, as in v1; xG non-increasing in
+distance), grid extended to smaller models (4 and 6 leaves, 100 trees):
+
+| max_iter | max_leaf_nodes | min_samples_leaf | log_loss | pooled_ece |
+|---|---|---|---|---|
+| 100 | 4 | 50 | 0.28209 | 0.01104 |
+| 100 | 4 | 200 | 0.28202 | 0.01000 |
+| 100 | 6 | 50 | 0.28015 | 0.00793 |
+| 100 | 6 | 200 | 0.28024 | 0.00739 |
+| 100 | 8 | 50 | 0.27960 | 0.00592 |
+| 100 | 8 | 200 | 0.27982 | 0.00540 |
+| 100 | 16 | 50 | 0.27961 | 0.00284 |
+| 100 | 16 | 200 | 0.27986 | 0.00354 |
+| 150 | 4 | 50 | 0.28071 | 0.00830 |
+| 150 | 4 | 200 | 0.28060 | 0.00809 |
+| 150 | 6 | 50 | 0.27930 | 0.00555 |
+| 150 | 6 | 200 | 0.27967 | 0.00477 |
+| 150 | 8 | 50 | 0.27934 | 0.00535 |
+| 150 | 8 | 200 | 0.27941 | 0.00417 |
+| 150 | 16 | 50 | 0.27978 | 0.00386 |
+| 150 | 16 | 200 | 0.28015 | 0.00507 |
+| 300 | 4 | 50 | 0.27944 | 0.00596 |
+| 300 | 4 | 200 | 0.27948 | 0.00419 |
+| 300 | 6 | 50 | 0.27899 | 0.00307 |
+| 300 | 6 | 200 | 0.27934 | 0.00310 |
+| 300 | 8 | 50 | 0.27991 | 0.00377 |
+| 300 | 8 | 200 | 0.27958 | 0.00394 |
+| 300 | 16 | 50 | 0.28219 | 0.00754 |
+| 300 | 16 | 200 | 0.28232 | 0.00734 |
+
+best boosting (max_iter 300, 6 leaves, min leaf 50) log loss 0.27899 vs logistic 0.28147 (+0.88%; needs >= 1%); pooled ECE 0.0031 vs 0.0052. Chose the logistic regression.
+
+## Variants (all on the chosen features)
+
+- **xg** (main): the chosen model. Used for npxG, xA and finishing (goals minus xG).
+- **xg_bigchance**: main + the big-chance label. **Analysis only; never used for finishing ratings.** The
+  label is a human judgment made by the data provider's analyst, and it may be influenced by how the chance
+  ended (a shot that goes in is easier to call a big chance in hindsight), so a model that uses it partly
+  sees the outcome.
+- **xg_context**: main + CONTEXT (score state, minute, home/away, players on the pitch for each team).
+
+Development cross-validation (out-of-fold):
+
+| model | log loss | Brier | AUC | ECE (fold mean) | ECE (pooled) |
+|---|---|---|---|---|---|
+| main (xg) | 0.28147 | 0.07980 | 0.76243 | 0.00929 | 0.00515 |
+| xg_bigchance (analysis only) | 0.26533 | 0.07516 | 0.78987 | 0.00703 | 0.00358 |
+| xg_context | 0.28174 | 0.07985 | 0.76133 | 0.00924 | 0.00525 |
+| baseline: distance + angle | 0.29769 | 0.08370 | 0.70952 | 0.00653 | 0.00374 |
+| baseline: training mean rate | 0.32784 | 0.09100 | 0.50000 | 0.00400 | 0.00269 |
+
+## High-xG check (development data, out-of-fold, before the test season was scored)
+
+90% interval = 5th to 95th percentile of goals simulated from the predicted probabilities (outcome
+randomness only).
+
+| bin | split | shots | goals | predicted | lo90 | hi90 | verdict |
+|---|---|---|---|---|---|---|---|
+| 0.4-0.6 | all | 399 | 171 | 190.91 | 175.00 | 207.00 | over-predicts beyond interval |
+| 0.4-0.6 | body: head | 45 | 27 | 21.66 | 16.00 | 27.00 | within interval |
+| 0.4-0.6 | body: left foot | 127 | 53 | 60.86 | 52.00 | 70.00 | within interval |
+| 0.4-0.6 | body: other | 7 | 4 | 3.73 | 2.00 | 6.00 | within interval |
+| 0.4-0.6 | body: right foot | 220 | 87 | 104.65 | 93.00 | 117.00 | over-predicts beyond interval |
+| 0.4-0.6 | rebound | 75 | 36 | 35.92 | 29.00 | 43.00 | within interval |
+| 0.4-0.6 | not rebound | 324 | 135 | 154.99 | 140.00 | 170.00 | over-predicts beyond interval |
+| 0.6-0.8 | all | 126 | 76 | 86.45 | 78.00 | 95.00 | over-predicts beyond interval |
+| 0.6-0.8 | body: head | 14 | 8 | 9.90 | 7.00 | 13.00 | within interval |
+| 0.6-0.8 | body: left foot | 40 | 24 | 27.09 | 22.00 | 32.00 | within interval |
+| 0.6-0.8 | body: other | 1 | 0 | 0.65 | 0.00 | 1.00 | within interval |
+| 0.6-0.8 | body: right foot | 71 | 44 | 48.80 | 42.00 | 55.00 | within interval |
+| 0.6-0.8 | rebound | 44 | 29 | 30.22 | 25.00 | 35.00 | within interval |
+| 0.6-0.8 | not rebound | 82 | 47 | 56.22 | 49.00 | 63.00 | over-predicts beyond interval |
+| 0.8-1.0 | all | 40 | 35 | 35.30 | 32.00 | 38.00 | within interval |
+| 0.8-1.0 | body: head | 4 | 3 | 3.57 | 2.00 | 4.00 | within interval |
+| 0.8-1.0 | body: left foot | 15 | 12 | 13.11 | 11.00 | 15.00 | within interval |
+| 0.8-1.0 | body: other | 1 | 1 | 0.91 | 0.00 | 1.00 | within interval |
+| 0.8-1.0 | body: right foot | 20 | 19 | 17.71 | 15.00 | 20.00 | within interval |
+| 0.8-1.0 | rebound | 14 | 12 | 12.52 | 10.00 | 14.00 | within interval |
+| 0.8-1.0 | not rebound | 26 | 23 | 22.79 | 20.00 | 25.00 | within interval |
+
+The main model over-predicts beyond the interval in at least one bin, so an isotonic-calibrated
+alternative was fitted (isotonic regression on inner out-of-fold predictions of each training fold,
+bounded to 0.001-0.999). Pooled out-of-fold log loss 0.28189 vs 0.28145, ECE 0.0053 vs 0.0052: **not kept** (it must improve both).
+
+## Test season: 2026-27, second look (the season was used once for v1)
+
+Every choice above was fixed and its settings hashed (data/model/xg_v1.1/test_scored.json) before 2026-27
+was scored, once, by models refitted once on all development data. 2026-27 was already scored once for v1,
+so these are not untouched test results: the v1 result was known when v1.1's rule was revised.
+
+| model | log loss v1.1 | log loss v1 | Brier v1.1 | Brier v1 | AUC v1.1 | AUC v1 | ECE v1.1 | ECE v1 |
+|---|---|---|---|---|---|---|---|---|
+| main (xg) | 0.26127 | 0.26601 | 0.07277 | 0.07406 | 0.75838 | 0.74690 | 0.00916 | 0.00708 |
+| xg_bigchance (analysis only) | 0.24607 |  | 0.06921 |  | 0.79749 |  | 0.01156 |  |
+| xg_context | 0.26111 | 0.26581 | 0.07274 | 0.07404 | 0.75903 | 0.74786 | 0.01271 | 0.00913 |
+| baseline: distance + angle | 0.28028 | 0.28028 | 0.07703 | 0.07703 | 0.69074 | 0.69074 | 0.00896 | 0.00896 |
+| baseline: training mean rate | 0.30238 | 0.30238 | 0.08171 | 0.08171 | 0.50000 | 0.50000 | 0.01161 | 0.01161 |
+
+2026-27, second look (the season was used once for v1): 243 non-penalty goals vs 257.9 npxG (v1: 257.7).
+
+Calibration, main model (10 equal-width bins); plots in data/model/xg_v1.1/plots/:
+
+Development, out-of-fold:
+
+| bin | n | observed | predicted |
+|---|---|---|---|
+| 0.0-0.1 | 13345 | 0.049 | 0.050 |
+| 0.1-0.2 | 3561 | 0.143 | 0.140 |
+| 0.2-0.3 | 1165 | 0.275 | 0.244 |
+| 0.3-0.4 | 542 | 0.334 | 0.344 |
+| 0.4-0.5 | 267 | 0.386 | 0.445 |
+| 0.5-0.6 | 132 | 0.515 | 0.545 |
+| 0.6-0.7 | 79 | 0.595 | 0.648 |
+| 0.7-0.8 | 47 | 0.617 | 0.750 |
+| 0.8-0.9 | 27 | 0.852 | 0.860 |
+| 0.9-1.0 | 13 | 0.923 | 0.929 |
+
+2026-27, second look (the season was used once for v1):
+
+| bin | n | observed | predicted |
+|---|---|---|---|
+| 0.0-0.1 | 1961 | 0.044 | 0.048 |
+| 0.1-0.2 | 469 | 0.143 | 0.139 |
+| 0.2-0.3 | 140 | 0.207 | 0.247 |
+| 0.3-0.4 | 73 | 0.384 | 0.342 |
+| 0.4-0.5 | 32 | 0.344 | 0.444 |
+| 0.5-0.6 | 14 | 0.429 | 0.558 |
+| 0.6-0.7 | 10 | 0.500 | 0.621 |
+| 0.7-0.8 | 7 | 0.714 | 0.734 |
+| 0.8-0.9 | 4 | 0.750 | 0.863 |
+| 0.9-1.0 | 2 | 1.000 | 0.920 |
+
+## Outputs
+
+- data/model/xg_v1.1/xg_shot_predictions.parquet: event_uid, season, xg, xg_lo, xg_hi, xg_bigchance, xg_context,
+  model_version, data_version; all seasons, development seasons out-of-fold; penalties as in v1
+- data/model/xg_v1.1/player_season_xg.parquet, team_match_xg.parquet, team_season_xg.parquet: v1's columns plus
+  big-chance xG totals; finishing columns use the main xg only
+- intervals: 200 bootstrap refits of the main model, as in v1
