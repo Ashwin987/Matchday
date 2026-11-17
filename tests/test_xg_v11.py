@@ -97,8 +97,9 @@ def test_xg_bigchance_is_never_used_in_finishing_ratings():
     assert np.allclose(j.np_goals_minus_xg, j.goal - j.xg)
     differs = (j.xg - j.xbc).abs() > 0.05
     assert differs.sum() > 50 and not np.allclose(j.np_goals_minus_xg[differs], (j.goal - j.xbc)[differs])
-    cfg = current_xg()
+    cfg = xg_model("xg-v1.1")          # the current model moved on to xg-v1.2 on 2026-11-17
     assert cfg["version"] == "xg-v1.1" and cfg["finishing_column"] == "xg"
+    assert current_xg()["finishing_column"] == "xg"
     assert "xg_bigchance" in cfg["analysis_only_columns"]
     # the finishing code path is handed the main xG only
     import inspect
@@ -126,8 +127,8 @@ def test_v1_code_and_card_are_unchanged():
     assert card.startswith(v1_card.rstrip("\n") + "\n")
 
 
-def test_config_names_the_current_model():
-    cfg = current_xg()
-    assert cfg["version"] == v11.MODEL_VERSION
+def test_config_lists_v11_and_names_a_current_model():
+    cfg = xg_model(v11.MODEL_VERSION)
     assert cfg["predictions"] == OUT / "xg_shot_predictions.parquet"
+    assert current_xg()["version"] in ("xg-v1.1", "xg-v1.2")   # xg-v1.2 is current since 2026-11-17
     assert xg_model("xg-v1")["predictions"] == ROOT / "data" / "model" / "xg_shot_predictions.parquet"

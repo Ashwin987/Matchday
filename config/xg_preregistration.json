@@ -1,0 +1,38 @@
+{
+  "registered": "2026-11-17",
+  "data_at_registration": {
+    "data_version": "pl-2024-27-v1",
+    "season_2026_27_matches_saved": 100,
+    "rounds_saved": "1-10",
+    "last_match_date": "2026-11-08",
+    "matches_from_round_11_saved": 0
+  },
+  "test_set": "2026-27 matches from round 11 onwards (rounds inferred from dates as in src/qa_report.py rounds_with_rearranged; rearranged matches dated after the end of round 10 included), saved and passing verification; non-penalty shots, own goals excluded",
+  "trigger": "run once, when at least 50 such matches are saved; never before, never again",
+  "candidates": {
+    "A": {
+      "model_version": "xg-v1.2",
+      "settings": "data/model/xg_v1.2/settings.json",
+      "settings_sha256": "d1941f092e5d129c35b30f93f196712f750d3a5291bffb98e8ed564254081ed3",
+      "fit": "logistic regression (natural splines for distance and angle), fitted once on all development data (2024-25, 2025-26)"
+    },
+    "D-Platt": {
+      "features": "same as A (xg_v12.FEATURES)",
+      "gbm_params": {
+        "max_iter": 200,
+        "max_leaf_nodes": 4,
+        "min_samples_leaf": 30,
+        "learning_rate": 0.1
+      },
+      "fit": "HistGradientBoosting, xG non-increasing in distance, l2_regularization 1, no early stopping, seed 20241; settings tuned on an inner split (20% of development matches, seed 20252); Platt calibration (logistic on logit xG) fitted on that inner validation split; the model then refitted once on all development data (xg_v12.TunedGBM(FEATURES, params, calibrate='platt'))"
+    }
+  },
+  "rule": {
+    "groups": "the test matches are split into 5 groups by match with xg_model.make_folds (seed 20241) on the test match ids",
+    "i": "D-Platt's log loss is lower than A's in at least 4 of the 5 groups",
+    "ii": "D-Platt's pooled ECE (10 equal-width bins) is no worse than A's",
+    "iii": "in the 0.4-0.6 and 0.6-0.8 xG bins (each model's own xG), D-Platt's goals are inside the 90% interval (5th-95th percentile of goals simulated from its predictions), or at most half as far from it as A's",
+    "decision": "D-Platt becomes current only if it meets all three; otherwise A stays current. The result is reported whichever way it goes."
+  },
+  "frozen": "no change to features, settings, code paths or the rule before the test; any change voids this registration"
+}

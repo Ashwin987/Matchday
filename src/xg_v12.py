@@ -534,7 +534,7 @@ def biggest_changes(d, xg_oof, settings) -> pd.DataFrame:
 
 def update_config(settings) -> bool:
     cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    cfg["models"][MODEL_VERSION] = {
+    cfg["models"][MODEL_VERSION] = {**cfg["models"].get(MODEL_VERSION, {}),
         "dir": "data/model/xg_v1.2", "predictions": "data/model/xg_v1.2/xg_shot_predictions.parquet",
         "player_season": "data/model/xg_v1.2/player_season_xg.parquet",
         "team_match": "data/model/xg_v1.2/team_match_xg.parquet", "team_season": "data/model/xg_v1.2/team_season_xg.parquet",
@@ -614,7 +614,7 @@ def write_card_section(dev, final, settings, switched, expl):
               "met all three conditions (pooled log loss 0.27992 vs 0.28145). After the fix, A improves in every fold and",
               "C beats it in only 3 of 5, so the decision changed to A. Part of C's earlier advantage was the collinear",
               "free-kick pair, which trees are not hurt by.", "",
-              f"config/xg_model.json: {'now points to xg-v1.2' if switched else 'left on xg-v1.1 (no new candidate chosen); xg-v1.2 is listed but not current'}.", "",
+              current_line(switched), "",
               "## Variants (development, out-of-fold)", "",
               "- xg (main); xg_bigchance: main + the big-chance label, analysis only and never used for finishing ratings (a",
               "  human judgment that may be influenced by how the chance ended); xg_context: main + CONTEXT.", "",
@@ -631,8 +631,57 @@ def write_card_section(dev, final, settings, switched, expl):
               "  fitted on all development data, eval_status \"not evaluated\" (stored for the app, not compared with goals)",
               "- player_season_xg, team_match_xg, team_season_xg as in v1.1; for 2026-27 the goals-minus-xG columns are blank",
               "- sense checks (development seasons only): data/model/xg_v1.2/sense_checks.md", ""]
+    lines += known_limits_and_preregistration(dev)
     head = CARD.read_text(encoding="utf-8").split(CARD_MARKER)[0].rstrip("\n").removesuffix("\n---").rstrip("\n")
     CARD.write_text(head + "\n" + "\n".join(lines), encoding="utf-8", newline="\n")
+
+
+def current_line(switched) -> str:
+    cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+    if cfg["current"] == MODEL_VERSION:
+        return (f"config/xg_model.json: current = {MODEL_VERSION} (candidate {cfg['models'][MODEL_VERSION]['chosen_candidate']},"
+                f" since {cfg.get('current_since', '?')}). Reason: {cfg.get('current_reason', '')}. The step 3 rule alone"
+                " kept A without switching (A is not a new candidate); the switch was decided afterwards on this reason.")
+    return f"config/xg_model.json: current = {cfg['current']}; {MODEL_VERSION} is listed but not current."
+
+
+def known_limits_and_preregistration(dev) -> list:
+    """Known limits from the development high-xG check, and the pre-registered test (config/xg_preregistration.json)."""
+    h = pd.DataFrame(dev["high_xg"]["A"])
+    h = h[(h.split == "all") & h.bin.isin(["0.4-0.6", "0.6-0.8"])]
+    g, p = h.goals.sum(), h.predicted.sum()
+    per = "; ".join(f"{r.bin}: {r.goals:.0f} goals vs {r.predicted:.1f} predicted" for r in h.itertuples())
+    pre = json.loads((v1.ROOT / "config" / "xg_preregistration.json").read_text(encoding="utf-8"))
+    dp = pre["candidates"]["D-Platt"]["gbm_params"]
+    at = pre["data_at_registration"]
+    return [
+        "## Known limits (v1.2)", "",
+        f"- Shots rated 0.4-0.8 are over-predicted by about 10% in development (out-of-fold, candidate A): {per};",
+        f"  together {g:.0f} goals vs {p:.1f} predicted, {(p - g) / g * 100:.0f}% more than scored ({(p - g) / p * 100:.0f}% of the",
+        "  predicted total). Both bins are outside their 90% intervals; the 0.8-1.0 bin is within. Mostly right-foot and",
+        "  non-rebound shots. Calibrated boosting (D-Platt) fixes these bins but beat A in only 3 of 5 folds.",
+        "- Unchanged from v1 and v1.1: no defender or goalkeeper positions; big chance is a human label (analysis only).", "",
+        "## Pre-registered test", "",
+        f"**Registered {pre['registered']}**, before any 2026-27 match from round 11 onwards existed in this project: the",
+        f"data ({at['data_version']}) then held {at['season_2026_27_matches_saved']} matches of 2026-27, rounds {at['rounds_saved']},"
+        f" the last on {at['last_match_date']}. The machine-readable record is config/xg_preregistration.json.", "",
+        "- **Test set:** 2026-27 matches from round 11 onwards (rounds inferred from dates as in the QA report;",
+        "  rearranged matches dated after the end of round 10 included), saved and passing verification; non-penalty",
+        "  shots, own goals excluded. The xg-v1.2 guard refuses rounds 1-10.",
+        "- **When:** once, as soon as at least 50 such matches are saved. Not before, and never again.",
+        "- **Candidates**, each fitted once on all development data (2024-25 and 2025-26), settings fixed now:",
+        f"  - A: xg-v1.2 as in data/model/xg_v1.2/settings.json (SHA-256 {pre['candidates']['A']['settings_sha256'][:16]}...).",
+        f"  - D-Platt: the same features; HistGradientBoosting with xG non-increasing in distance, {dp['max_iter']} trees,"
+        f" {dp['max_leaf_nodes']} leaves, minimum leaf {dp['min_samples_leaf']}, learning rate {dp['learning_rate']} (tuned on",
+        "    an inner split of the development data, 20% of matches, seed 20252); Platt calibration fitted on that inner",
+        "    validation split; the model then refitted on all development data.",
+        "- **Rule** (step 3's three conditions, on one test set): the test matches are split into 5 groups by match",
+        "  (seeded as the development folds, seed 20241). D-Platt becomes current only if (i) its log loss is lower than",
+        "  A's in at least 4 of the 5 groups, (ii) its pooled ECE (10 equal-width bins) is no worse than A's, and (iii) in",
+        "  the 0.4-0.6 and 0.6-0.8 bins its goals are inside the 90% interval, or at most half as far from it as A's.",
+        "  Otherwise A stays current. The result is reported whichever way it goes.",
+        "- **Frozen:** no change to features, settings, code paths or this rule before the test; any change voids the",
+        "  registration and it must be made again before new data is seen.", ""]
 
 
 def main() -> int:

@@ -734,7 +734,7 @@ met all three conditions (pooled log loss 0.27992 vs 0.28145). After the fix, A 
 C beats it in only 3 of 5, so the decision changed to A. Part of C's earlier advantage was the collinear
 free-kick pair, which trees are not hurt by.
 
-config/xg_model.json: left on xg-v1.1 (no new candidate chosen); xg-v1.2 is listed but not current.
+config/xg_model.json: current = xg-v1.2 (candidate A, since 2026-11-17). Reason: v1.1 plus the free-kick fix; better than v1.1 in all 5 folds. The step 3 rule alone kept A without switching (A is not a new candidate); the switch was decided afterwards on this reason.
 
 ## Variants (development, out-of-fold)
 
@@ -770,3 +770,33 @@ Development calibration (pooled out-of-fold):
   fitted on all development data, eval_status "not evaluated" (stored for the app, not compared with goals)
 - player_season_xg, team_match_xg, team_season_xg as in v1.1; for 2026-27 the goals-minus-xG columns are blank
 - sense checks (development seasons only): data/model/xg_v1.2/sense_checks.md
+
+## Known limits (v1.2)
+
+- Shots rated 0.4-0.8 are over-predicted by about 10% in development (out-of-fold, candidate A): 0.4-0.6: 173 goals vs 191.9 predicted; 0.6-0.8: 75 goals vs 85.9 predicted;
+  together 248 goals vs 277.7 predicted, 12% more than scored (11% of the
+  predicted total). Both bins are outside their 90% intervals; the 0.8-1.0 bin is within. Mostly right-foot and
+  non-rebound shots. Calibrated boosting (D-Platt) fixes these bins but beat A in only 3 of 5 folds.
+- Unchanged from v1 and v1.1: no defender or goalkeeper positions; big chance is a human label (analysis only).
+
+## Pre-registered test
+
+**Registered 2026-11-17**, before any 2026-27 match from round 11 onwards existed in this project: the
+data (pl-2024-27-v1) then held 100 matches of 2026-27, rounds 1-10, the last on 2026-11-08. The machine-readable record is config/xg_preregistration.json.
+
+- **Test set:** 2026-27 matches from round 11 onwards (rounds inferred from dates as in the QA report;
+  rearranged matches dated after the end of round 10 included), saved and passing verification; non-penalty
+  shots, own goals excluded. The xg-v1.2 guard refuses rounds 1-10.
+- **When:** once, as soon as at least 50 such matches are saved. Not before, and never again.
+- **Candidates**, each fitted once on all development data (2024-25 and 2025-26), settings fixed now:
+  - A: xg-v1.2 as in data/model/xg_v1.2/settings.json (SHA-256 d1941f092e5d129c...).
+  - D-Platt: the same features; HistGradientBoosting with xG non-increasing in distance, 200 trees, 4 leaves, minimum leaf 30, learning rate 0.1 (tuned on
+    an inner split of the development data, 20% of matches, seed 20252); Platt calibration fitted on that inner
+    validation split; the model then refitted on all development data.
+- **Rule** (step 3's three conditions, on one test set): the test matches are split into 5 groups by match
+  (seeded as the development folds, seed 20241). D-Platt becomes current only if (i) its log loss is lower than
+  A's in at least 4 of the 5 groups, (ii) its pooled ECE (10 equal-width bins) is no worse than A's, and (iii) in
+  the 0.4-0.6 and 0.6-0.8 bins its goals are inside the 90% interval, or at most half as far from it as A's.
+  Otherwise A stays current. The result is reported whichever way it goes.
+- **Frozen:** no change to features, settings, code paths or this rule before the test; any change voids the
+  registration and it must be made again before new data is seen.

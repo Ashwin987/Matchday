@@ -176,9 +176,35 @@ def _norm(b):
 
 def test_v1_and_v11_code_and_card_sections_are_unchanged():
     for commit, paths in (("7dd7a50", ["src/xg_model.py", "src/xg_features.py", "tests/test_xg.py"]),
-                          ("453983f", ["src/xg_v11.py", "tests/test_xg_v11.py", "src/model_config.py"])):
+                          # tests/test_xg_v11.py is not pinned: its two "current model" assertions were updated
+                          # when xg-v1.2 became current (2026-11-17)
+                          ("453983f", ["src/xg_v11.py", "src/model_config.py"])):
         for p in paths:
             assert _norm((ROOT / p).read_bytes()) == _norm(_at(commit, p)), p
     card = _norm((ROOT / "docs" / "model_card_xg.md").read_bytes()).decode()
     v11_card = _norm(_at("453983f", "docs/model_card_xg.md")).decode()
     assert card.startswith(v11_card.rstrip("\n") + "\n")
+
+
+# ------------------------------------------------------------------------ current model, pre-registration
+def test_config_current_is_v12_candidate_a_with_reason():
+    from model_config import current_xg
+    cfg = json.loads((ROOT / "config" / "xg_model.json").read_text())
+    assert cfg["current"] == "xg-v1.2" and cfg["models"]["xg-v1.2"]["chosen_candidate"] == "A"
+    assert cfg["current_reason"] == "v1.1 plus the free-kick fix; better than v1.1 in all 5 folds"
+    assert current_xg()["predictions"] == OUT / "xg_shot_predictions.parquet"
+    assert current_xg()["finishing_column"] == "xg" and "xg_bigchance" in current_xg()["analysis_only_columns"]
+
+
+def test_preregistration_is_recorded_and_its_settings_are_frozen():
+    pre = json.loads((ROOT / "config" / "xg_preregistration.json").read_text())
+    assert pre["registered"] == "2026-11-17"
+    assert pre["data_at_registration"]["matches_from_round_11_saved"] == 0
+    assert set(pre["candidates"]) == {"A", "D-Platt"} and "at least 50" in pre["trigger"]
+    assert all(k in pre["rule"] for k in ("i", "ii", "iii", "decision"))
+    s = OUT / "settings.json"
+    if s.exists():
+        assert hashlib.sha256(s.read_bytes()).hexdigest() == pre["candidates"]["A"]["settings_sha256"]
+    card = (ROOT / "docs" / "model_card_xg.md").read_text(encoding="utf-8")
+    assert "## Pre-registered test" in card and "Registered 2026-11-17" in card
+    assert "over-predicted by about 10% in development" in card

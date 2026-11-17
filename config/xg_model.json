@@ -1,5 +1,5 @@
 {
-  "current": "xg-v1.1",
+  "current": "xg-v1.2",
   "data_version": "pl-2024-27-v1",
   "models": {
     "xg-v1": {
@@ -35,7 +35,10 @@
         "xg_bigchance"
       ],
       "chosen_candidate": "A",
-      "test_status": "pending: clean test on 2026-27 matches from round 11 onwards, not yet saved"
+      "test_status": "pending: clean test on 2026-27 matches from round 11 onwards, not yet saved",
+      "preregistration": "config/xg_preregistration.json"
     }
-  }
+  },
+  "current_reason": "v1.1 plus the free-kick fix; better than v1.1 in all 5 folds",
+  "current_since": "2026-11-17"
 }
