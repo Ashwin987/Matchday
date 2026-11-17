@@ -19,7 +19,23 @@
       "team_season": "data/model/xg_v1.1/team_season_xg.parquet",
       "card": "docs/model_card_xg.md#xg-v11",
       "finishing_column": "xg",
-      "analysis_only_columns": ["xg_bigchance"]
+      "analysis_only_columns": [
+        "xg_bigchance"
+      ]
+    },
+    "xg-v1.2": {
+      "dir": "data/model/xg_v1.2",
+      "predictions": "data/model/xg_v1.2/xg_shot_predictions.parquet",
+      "player_season": "data/model/xg_v1.2/player_season_xg.parquet",
+      "team_match": "data/model/xg_v1.2/team_match_xg.parquet",
+      "team_season": "data/model/xg_v1.2/team_season_xg.parquet",
+      "card": "docs/model_card_xg.md#xg-v12",
+      "finishing_column": "xg",
+      "analysis_only_columns": [
+        "xg_bigchance"
+      ],
+      "chosen_candidate": "A",
+      "test_status": "pending: clean test on 2026-27 matches from round 11 onwards, not yet saved"
     }
   }
 }

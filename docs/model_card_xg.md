@@ -471,3 +471,302 @@ Development, out-of-fold:
 - data/model/xg_v1.1/player_season_xg.parquet, team_match_xg.parquet, team_season_xg.parquet: v1's columns plus
   big-chance xG totals; finishing columns use the main xg only
 - intervals: 200 bootstrap refits of the main model, as in v1
+
+---
+
+# xG v1.2
+
+- **Model version:** xg-v1.2; v1 and v1.1 above and their outputs are unchanged.
+- **Data version:** pl-2024-27-v1
+- **Test status:** pending: clean test on 2026-27 matches from round 11 onwards, not yet saved. 2026-27 was scored for v1 and again for v1.1, so it is not used here.
+  src/xg_v12.py refuses to score any 2026-27 match from rounds 1-10 for xg-v1.2. 2026-27 predictions are stored for the app and marked "not evaluated".
+- **Every choice below was made on development data** (2024-25 and 2025-26), same 5 grouped folds and seed.
+
+## Free-kick fix
+
+- A direct free kick is defined only by the DirectFreekick qualifier on the shot. (The situation feature already matched the qualifier exactly; the definition is now explicit in code and tested.)
+- "foul won" is no longer a level of the previous-event feature: it is merged into "other" (with the single
+  "none" case), because a foul just before the shot duplicates the free-kick flag (v1.1: r = 0.97, VIF 17.8).
+  Merging alone did not help: "other" then held 99.8% fouls before free kicks and kept its own column, so the
+  pair stayed at r = 0.97 / VIF 17.8 and the free-kick coefficient still swung between folds (-1.9 to +1.5,
+  offset by +2.7 to -0.6 on "other"). Making "other" alone the reference level was tried next: it is only 3% of
+  shots, so the remaining indicators sum to "not a free kick" and their VIFs reach 177. So "other" is merged
+  into the reference level together with "pass": the previous event is coded as one indicator per level
+  except pass/other (v1's design code is not changed). A free kick after a foul now carries only the
+  free-kick flag; its coefficient is +0.72 to +1.17 across the 5 training folds.
+- 31 development shots (32 in all seasons) are direct free kicks that follow a pass or touch, not a foul. They stay direct free kicks; their previous event keeps its own level. In
+  v1.1 the unstable free-kick coefficient, offset by "foul won", gave some of them xG near zero:
+
+| season | minute | player_name | team | prev_event | prev_event_v12 | distance_m | goal | xg_v1.1 | xg_v1.2_A |
+|---|---|---|---|---|---|---|---|---|---|
+| 2024-25 | 31.000 | Trent Alexander-Arnold | Liverpool | set piece pass | set piece pass | 24.180 | 0 | 0.121 | 0.093 |
+| 2024-25 | 17.000 | Emmanuel Agbadou | Wolves | set piece pass | set piece pass | 31.450 | 0 | 0.085 | 0.091 |
+| 2024-25 | 62.000 | Ilkay Gündogan | Man City | set piece pass | set piece pass | 19.180 | 0 | 0.209 | 0.143 |
+| 2024-25 | 14.000 | Dominik Szoboszlai | Liverpool | opp clearance/duel | opp clearance/duel | 22.890 | 0 | 0.005 | 0.065 |
+| 2024-25 | 35.000 | Marco Asensio | Aston Villa | pass | pass | 26.990 | 0 | 0.097 | 0.072 |
+| 2024-25 | 76.000 | James Maddison | Tottenham | own touch/aerial | own touch/aerial | 22.250 | 0 | 0.137 | 0.093 |
+| 2024-25 | 65.000 | Enzo Fernández | Chelsea | pass | pass | 21.510 | 0 | 0.007 | 0.089 |
+| 2024-25 | 59.000 | Kevin De Bruyne | Man City | pass | pass | 26.130 | 0 | 0.112 | 0.074 |
+| 2024-25 | 16.000 | Matheus Cunha | Wolves | own touch/aerial | own touch/aerial | 27.560 | 0 | 0.106 | 0.066 |
+| 2024-25 | 60.000 | Andreas Pereira | Fulham | set piece pass | set piece pass | 19.950 | 0 | 0.190 | 0.137 |
+| 2024-25 | 65.000 | Harvey Elliott | Liverpool | set piece pass | set piece pass | 24.300 | 0 | 0.122 | 0.080 |
+| 2024-25 | 94.000 | Anthony Elanga | Nottingham Forest | own touch/aerial | own touch/aerial | 28.920 | 0 | 0.097 | 0.064 |
+| 2024-25 | 59.000 | Omari Hutchinson | Ipswich | own touch/aerial | own touch/aerial | 25.030 | 0 | 0.117 | 0.074 |
+| 2024-25 | 29.000 | Phil Foden | Man City | own touch/aerial | own touch/aerial | 29.420 | 0 | 0.004 | 0.052 |
+| 2024-25 | 72.000 | Jordan Ayew | Leicester | pass | pass | 27.440 | 0 | 0.110 | 0.073 |
+| 2024-25 | 41.000 | John McGinn | Aston Villa | pass | pass | 19.000 | 0 | 0.188 | 0.144 |
+| 2024-25 | 67.000 | Lucas Paquetá | West Ham | set piece pass | set piece pass | 24.160 | 0 | 0.110 | 0.085 |
+| 2025-26 | 50.000 | Marcus Tavernier | Bournemouth | set piece pass | set piece pass | 20.420 | 0 | 0.202 | 0.138 |
+| 2025-26 | 64.000 | Reece James | Chelsea | pass | pass | 22.960 | 0 | 0.005 | 0.059 |
+| 2025-26 | 51.000 | Pedro Neto | Chelsea | set piece pass | set piece pass | 21.270 | 1 | 0.005 | 0.056 |
+| 2025-26 | 64.000 | Raúl Jiménez | Fulham | own touch/aerial | own touch/aerial | 24.900 | 0 | 0.121 | 0.077 |
+| 2025-26 | 7.000 | James Garner | Everton | own touch/aerial | own touch/aerial | 25.900 | 0 | 0.078 | 0.052 |
+| 2025-26 | 22.000 | Enzo Fernández | Chelsea | pass | pass | 25.700 | 0 | 0.101 | 0.109 |
+| 2025-26 | 79.000 | Dominik Szoboszlai | Liverpool | set piece pass | set piece pass | 26.510 | 1 | 0.004 | 0.054 |
+| 2025-26 | 33.000 | Tijjani Reijnders | Man City | set piece pass | set piece pass | 28.230 | 0 | 0.094 | 0.072 |
+| 2025-26 | 33.000 | Morgan Gibbs-White | Nottingham Forest | set piece pass | set piece pass | 24.190 | 1 | 0.005 | 0.055 |
+| 2025-26 | 76.000 | Yéremy Pino | Crystal Palace | opp clearance/duel | opp clearance/duel | 23.910 | 0 | 0.101 | 0.067 |
+| 2025-26 | 18.000 | Murillo | Nottingham Forest | set piece pass | set piece pass | 23.760 | 0 | 0.131 | 0.092 |
+| 2025-26 | 32.000 | Morgan Gibbs-White | Nottingham Forest | set piece pass | set piece pass | 25.490 | 0 | 0.120 | 0.079 |
+| 2025-26 | 46.000 | Lewis Hall | Newcastle | set piece pass | set piece pass | 26.820 | 0 | 0.100 | 0.077 |
+| 2025-26 | 28.000 | Phil Foden | Man City | own touch/aerial | own touch/aerial | 28.990 | 0 | 0.004 | 0.053 |
+
+VIF after the fix (design with raw distance and angle; top 8):
+
+| column | vif |
+|---|---|
+| assist_type=cross | 7.53 |
+| distance_m | 6.78 |
+| prev_opp_clearance_duel | 6.65 |
+| assist_type=none | 6.05 |
+| prev_cross | 5.36 |
+| poss_seconds_log | 4.55 |
+| shot_zone=outside box | 4.54 |
+| assist_type=other | 4.23 |
+
+No pair of columns has |r| > 0.8.
+
+## Candidates (development, out-of-fold)
+
+- **A**: v1.1's logistic regression, refitted after the fix (BASE + G3 + G1 without rebound).
+- **B**: A plus interactions, each added only if it lowers log loss in all 5 folds:
+
+| interaction | fold 1 Δ | fold 2 Δ | fold 3 Δ | fold 4 Δ | fold 5 Δ | folds better | kept |
+|---|---|---|---|---|---|---|---|
+| distance x body part | -0.00115 | -0.00122 | +0.00094 | -0.00126 | -0.00048 | 4/5 | no |
+| distance x previous event | +0.00019 | +0.00075 | -0.00035 | -0.00039 | +0.00021 | 2/5 | no |
+| distance x volley | -0.00010 | -0.00008 | +0.00028 | +0.00011 | -0.00014 | 3/5 | no |
+| six-yard box x pressure | +0.00012 | -0.00004 | -0.00005 | +0.00005 | +0.00003 | 2/5 | no |
+
+- **C**: HistGradientBoosting (xG non-increasing in distance), settings tuned inside each outer training fold on
+  an inner split (20% of the training matches held out), over 36 settings: 200/400/800 trees,
+  4/8/12 leaves, minimum leaf 30/100, learning rate 0.03/0.1. The outer fold is never seen by tuning.
+
+| fold | max_iter | max_leaf_nodes | min_samples_leaf | learning_rate | inner LL |
+|---|---|---|---|---|---|
+| 1 | 200 | 8 | 30 | 0.0300 | 0.2884 |
+| 2 | 200 | 12 | 100 | 0.0300 | 0.2962 |
+| 3 | 200 | 12 | 100 | 0.0300 | 0.2892 |
+| 4 | 800 | 8 | 100 | 0.0300 | 0.2973 |
+| 5 | 200 | 12 | 100 | 0.0300 | 0.2634 |
+
+- **D**: C with calibration fitted inside each training fold: the tuned model is fitted on the inner
+  training part, the calibrator (isotonic, or Platt on the logit) on its inner validation part, then the
+  model is refitted on the whole training fold and the calibrator applied.
+
+| candidate | fold 1 LL | fold 2 LL | fold 3 LL | fold 4 LL | fold 5 LL | pooled LL | Brier | AUC | pooled ECE |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 0.28298 | 0.28770 | 0.27697 | 0.27841 | 0.27921 | 0.28102 | 0.07976 | 0.76329 | 0.00520 |
+| B | 0.28298 | 0.28770 | 0.27697 | 0.27841 | 0.27921 | 0.28102 | 0.07976 | 0.76329 | 0.00520 |
+| C | 0.27912 | 0.28473 | 0.27637 | 0.28006 | 0.28045 | 0.28012 | 0.07952 | 0.76563 | 0.00324 |
+| D-isotonic | 0.27942 | 0.28482 | 0.27840 | 0.28642 | 0.28409 | 0.28262 | 0.07994 | 0.76156 | 0.00479 |
+| D-Platt | 0.27984 | 0.28505 | 0.27659 | 0.28056 | 0.28053 | 0.28049 | 0.07962 | 0.76463 | 0.00384 |
+
+## High-xG check per candidate (90% interval of goals from the predicted probabilities)
+
+**A**
+
+| bin | split | shots | goals | predicted | lo90 | hi90 | verdict |
+|---|---|---|---|---|---|---|---|
+| 0.4-0.6 | all | 401 | 173 | 191.89 | 175.00 | 208.00 | over-predicts beyond interval |
+| 0.4-0.6 | body: head | 45 | 27 | 21.66 | 16.00 | 27.00 | within interval |
+| 0.4-0.6 | body: left foot | 128 | 54 | 61.25 | 52.00 | 71.00 | within interval |
+| 0.4-0.6 | body: other | 7 | 4 | 3.73 | 2.00 | 6.00 | within interval |
+| 0.4-0.6 | body: right foot | 221 | 88 | 105.25 | 93.00 | 118.00 | over-predicts beyond interval |
+| 0.4-0.6 | rebound | 77 | 38 | 36.92 | 30.00 | 44.00 | within interval |
+| 0.4-0.6 | not rebound | 324 | 135 | 154.97 | 140.00 | 170.00 | over-predicts beyond interval |
+| 0.6-0.8 | all | 125 | 75 | 85.86 | 77.00 | 94.00 | over-predicts beyond interval |
+| 0.6-0.8 | body: head | 14 | 8 | 9.90 | 7.00 | 12.00 | within interval |
+| 0.6-0.8 | body: left foot | 40 | 24 | 27.10 | 22.00 | 32.00 | within interval |
+| 0.6-0.8 | body: other | 1 | 0 | 0.65 | 0.00 | 1.00 | within interval |
+| 0.6-0.8 | body: right foot | 70 | 43 | 48.20 | 42.00 | 54.00 | within interval |
+| 0.6-0.8 | rebound | 43 | 28 | 29.63 | 25.00 | 34.00 | within interval |
+| 0.6-0.8 | not rebound | 82 | 47 | 56.23 | 49.00 | 63.00 | over-predicts beyond interval |
+| 0.8-1.0 | all | 40 | 35 | 35.30 | 32.00 | 38.00 | within interval |
+| 0.8-1.0 | body: head | 4 | 3 | 3.57 | 2.00 | 4.00 | within interval |
+| 0.8-1.0 | body: left foot | 15 | 12 | 13.11 | 11.00 | 15.00 | within interval |
+| 0.8-1.0 | body: other | 1 | 1 | 0.91 | 0.00 | 1.00 | within interval |
+| 0.8-1.0 | body: right foot | 20 | 19 | 17.71 | 15.00 | 20.00 | within interval |
+| 0.8-1.0 | rebound | 14 | 12 | 12.52 | 11.00 | 14.00 | within interval |
+| 0.8-1.0 | not rebound | 26 | 23 | 22.79 | 20.00 | 25.00 | within interval |
+
+**B**
+
+| bin | split | shots | goals | predicted | lo90 | hi90 | verdict |
+|---|---|---|---|---|---|---|---|
+| 0.4-0.6 | all | 401 | 173 | 191.89 | 175.00 | 208.00 | over-predicts beyond interval |
+| 0.4-0.6 | body: head | 45 | 27 | 21.66 | 16.00 | 27.00 | within interval |
+| 0.4-0.6 | body: left foot | 128 | 54 | 61.25 | 52.00 | 71.00 | within interval |
+| 0.4-0.6 | body: other | 7 | 4 | 3.73 | 2.00 | 6.00 | within interval |
+| 0.4-0.6 | body: right foot | 221 | 88 | 105.25 | 93.00 | 118.00 | over-predicts beyond interval |
+| 0.4-0.6 | rebound | 77 | 38 | 36.92 | 30.00 | 44.00 | within interval |
+| 0.4-0.6 | not rebound | 324 | 135 | 154.97 | 140.00 | 170.00 | over-predicts beyond interval |
+| 0.6-0.8 | all | 125 | 75 | 85.86 | 77.00 | 94.00 | over-predicts beyond interval |
+| 0.6-0.8 | body: head | 14 | 8 | 9.90 | 7.00 | 12.00 | within interval |
+| 0.6-0.8 | body: left foot | 40 | 24 | 27.10 | 22.00 | 32.00 | within interval |
+| 0.6-0.8 | body: other | 1 | 0 | 0.65 | 0.00 | 1.00 | within interval |
+| 0.6-0.8 | body: right foot | 70 | 43 | 48.20 | 42.00 | 54.00 | within interval |
+| 0.6-0.8 | rebound | 43 | 28 | 29.63 | 25.00 | 34.00 | within interval |
+| 0.6-0.8 | not rebound | 82 | 47 | 56.23 | 49.00 | 63.00 | over-predicts beyond interval |
+| 0.8-1.0 | all | 40 | 35 | 35.30 | 32.00 | 38.00 | within interval |
+| 0.8-1.0 | body: head | 4 | 3 | 3.57 | 2.00 | 4.00 | within interval |
+| 0.8-1.0 | body: left foot | 15 | 12 | 13.11 | 11.00 | 15.00 | within interval |
+| 0.8-1.0 | body: other | 1 | 1 | 0.91 | 0.00 | 1.00 | within interval |
+| 0.8-1.0 | body: right foot | 20 | 19 | 17.71 | 15.00 | 20.00 | within interval |
+| 0.8-1.0 | rebound | 14 | 12 | 12.52 | 11.00 | 14.00 | within interval |
+| 0.8-1.0 | not rebound | 26 | 23 | 22.79 | 20.00 | 25.00 | within interval |
+
+**C**
+
+| bin | split | shots | goals | predicted | lo90 | hi90 | verdict |
+|---|---|---|---|---|---|---|---|
+| 0.4-0.6 | all | 365 | 164 | 171.84 | 156.00 | 187.00 | within interval |
+| 0.4-0.6 | body: head | 83 | 39 | 40.39 | 33.00 | 48.00 | within interval |
+| 0.4-0.6 | body: left foot | 99 | 44 | 45.96 | 38.00 | 54.00 | within interval |
+| 0.4-0.6 | body: other | 10 | 2 | 4.86 | 2.00 | 7.00 | within interval |
+| 0.4-0.6 | body: right foot | 173 | 79 | 80.63 | 70.00 | 91.00 | within interval |
+| 0.4-0.6 | rebound | 70 | 37 | 33.10 | 26.00 | 40.00 | within interval |
+| 0.4-0.6 | not rebound | 295 | 127 | 138.74 | 125.00 | 153.00 | within interval |
+| 0.6-0.8 | all | 149 | 104 | 100.50 | 91.00 | 110.00 | within interval |
+| 0.6-0.8 | body: head | 25 | 18 | 16.48 | 13.00 | 20.00 | within interval |
+| 0.6-0.8 | body: left foot | 41 | 28 | 27.58 | 23.00 | 32.00 | within interval |
+| 0.6-0.8 | body: other | 4 | 3 | 2.69 | 1.00 | 4.00 | within interval |
+| 0.6-0.8 | body: right foot | 79 | 55 | 53.76 | 47.00 | 60.00 | within interval |
+| 0.6-0.8 | rebound | 60 | 43 | 41.08 | 35.00 | 47.00 | within interval |
+| 0.6-0.8 | not rebound | 89 | 61 | 59.42 | 52.00 | 67.00 | within interval |
+| 0.8-1.0 | all | 9 | 6 | 7.52 | 6.00 | 9.00 | within interval |
+| 0.8-1.0 | body: head | 2 | 1 | 1.73 | 1.00 | 2.00 | within interval |
+| 0.8-1.0 | body: left foot | 4 | 3 | 3.35 | 2.00 | 4.00 | within interval |
+| 0.8-1.0 | body: other | 0 | 0 | 0.00 | 0.00 | 0.00 |  |
+| 0.8-1.0 | body: right foot | 3 | 2 | 2.45 | 1.00 | 3.00 | within interval |
+| 0.8-1.0 | rebound | 2 | 1 | 1.62 | 1.00 | 2.00 | within interval |
+| 0.8-1.0 | not rebound | 7 | 5 | 5.90 | 4.00 | 7.00 | within interval |
+
+**D-isotonic**
+
+| bin | split | shots | goals | predicted | lo90 | hi90 | verdict |
+|---|---|---|---|---|---|---|---|
+| 0.4-0.6 | all | 498 | 223 | 229.72 | 212.00 | 248.00 | within interval |
+| 0.4-0.6 | body: head | 111 | 50 | 51.62 | 43.00 | 60.00 | within interval |
+| 0.4-0.6 | body: left foot | 132 | 61 | 61.41 | 52.00 | 71.00 | within interval |
+| 0.4-0.6 | body: other | 15 | 5 | 7.11 | 4.00 | 10.00 | within interval |
+| 0.4-0.6 | body: right foot | 240 | 107 | 109.57 | 97.00 | 122.00 | within interval |
+| 0.4-0.6 | rebound | 89 | 54 | 42.07 | 34.00 | 50.00 | under-predicts beyond interval |
+| 0.4-0.6 | not rebound | 409 | 169 | 187.65 | 171.00 | 204.00 | over-predicts beyond interval |
+| 0.6-0.8 | all | 55 | 40 | 36.85 | 31.00 | 42.00 | within interval |
+| 0.6-0.8 | body: head | 9 | 7 | 6.09 | 4.00 | 8.00 | within interval |
+| 0.6-0.8 | body: left foot | 19 | 13 | 12.75 | 9.00 | 16.00 | within interval |
+| 0.6-0.8 | body: other | 0 | 0 | 0.00 | 0.00 | 0.00 |  |
+| 0.6-0.8 | body: right foot | 27 | 20 | 18.00 | 14.00 | 22.00 | within interval |
+| 0.6-0.8 | rebound | 14 | 11 | 9.32 | 6.00 | 12.00 | within interval |
+| 0.6-0.8 | not rebound | 41 | 29 | 27.53 | 22.95 | 32.00 | within interval |
+| 0.8-1.0 | all | 47 | 33 | 40.45 | 36.00 | 44.00 | over-predicts beyond interval |
+| 0.8-1.0 | body: head | 5 | 3 | 4.50 | 3.00 | 5.00 | within interval |
+| 0.8-1.0 | body: left foot | 13 | 9 | 11.36 | 9.00 | 13.00 | within interval |
+| 0.8-1.0 | body: other | 1 | 1 | 0.82 | 0.00 | 1.00 | within interval |
+| 0.8-1.0 | body: right foot | 28 | 20 | 23.78 | 21.00 | 27.00 | over-predicts beyond interval |
+| 0.8-1.0 | rebound | 27 | 16 | 23.05 | 20.00 | 26.00 | over-predicts beyond interval |
+| 0.8-1.0 | not rebound | 20 | 17 | 17.40 | 15.00 | 20.00 | within interval |
+
+**D-Platt**
+
+| bin | split | shots | goals | predicted | lo90 | hi90 | verdict |
+|---|---|---|---|---|---|---|---|
+| 0.4-0.6 | all | 349 | 163 | 165.98 | 151.00 | 181.00 | within interval |
+| 0.4-0.6 | body: head | 85 | 40 | 41.37 | 34.00 | 49.00 | within interval |
+| 0.4-0.6 | body: left foot | 94 | 43 | 44.15 | 36.00 | 52.00 | within interval |
+| 0.4-0.6 | body: other | 10 | 2 | 4.83 | 2.00 | 7.00 | within interval |
+| 0.4-0.6 | body: right foot | 160 | 78 | 75.64 | 65.00 | 86.00 | within interval |
+| 0.4-0.6 | rebound | 62 | 36 | 29.66 | 23.00 | 36.00 | within interval |
+| 0.4-0.6 | not rebound | 287 | 127 | 136.32 | 122.00 | 150.00 | within interval |
+| 0.6-0.8 | all | 137 | 93 | 92.25 | 83.00 | 101.00 | within interval |
+| 0.6-0.8 | body: head | 21 | 14 | 13.86 | 10.00 | 17.00 | within interval |
+| 0.6-0.8 | body: left foot | 40 | 29 | 27.00 | 22.00 | 32.00 | within interval |
+| 0.6-0.8 | body: other | 4 | 3 | 2.62 | 1.00 | 4.00 | within interval |
+| 0.6-0.8 | body: right foot | 72 | 47 | 48.76 | 42.00 | 55.00 | within interval |
+| 0.6-0.8 | rebound | 59 | 41 | 40.19 | 34.00 | 46.00 | within interval |
+| 0.6-0.8 | not rebound | 78 | 52 | 52.06 | 45.00 | 59.00 | within interval |
+| 0.8-1.0 | all | 6 | 4 | 5.00 | 3.00 | 6.00 | within interval |
+| 0.8-1.0 | body: head | 2 | 1 | 1.69 | 1.00 | 2.00 | within interval |
+| 0.8-1.0 | body: left foot | 2 | 1 | 1.70 | 1.00 | 2.00 | within interval |
+| 0.8-1.0 | body: other | 0 | 0 | 0.00 | 0.00 | 0.00 |  |
+| 0.8-1.0 | body: right foot | 2 | 2 | 1.61 | 1.00 | 2.00 | within interval |
+| 0.8-1.0 | rebound | 1 | 1 | 0.80 | 0.00 | 1.00 | within interval |
+| 0.8-1.0 | not rebound | 5 | 3 | 4.19 | 3.00 | 5.00 | within interval |
+
+## Decision
+
+Rule: the best pooled log loss among candidates that (i) beat A in at least 4 of 5 folds, (ii) have pooled
+ECE no worse than A's, and (iii) have goals inside the 90% interval in the 0.4-0.6 and 0.6-0.8 bins, or at
+most 50% of A's distance from it ("clearly closer"). Otherwise A.
+
+| candidate | folds_better_than_A | i | ii | iii | pooled_ll | meets_all |
+|---|---|---|---|---|---|---|
+| B | 0 | no | yes | no | 0.28102 | no |
+| C | 3 | no | yes | yes | 0.28012 | no |
+| D-isotonic | 2 | no | yes | yes | 0.28262 | no |
+| D-Platt | 3 | no | yes | yes | 0.28049 | no |
+
+**Decision: A.** No candidate met all three conditions; kept A. Failed: B: i, iii; C: i; D-isotonic: i; D-Platt: i.
+
+Note: with the first free-kick coding ("other" as its own column, VIF 17.8), C beat A in 4 of 5 folds and
+met all three conditions (pooled log loss 0.27992 vs 0.28145). After the fix, A improves in every fold and
+C beats it in only 3 of 5, so the decision changed to A. Part of C's earlier advantage was the collinear
+free-kick pair, which trees are not hurt by.
+
+config/xg_model.json: left on xg-v1.1 (no new candidate chosen); xg-v1.2 is listed but not current.
+
+## Variants (development, out-of-fold)
+
+- xg (main); xg_bigchance: main + the big-chance label, analysis only and never used for finishing ratings (a
+  human judgment that may be influenced by how the chance ended); xg_context: main + CONTEXT.
+
+| variant | log_loss | brier | auc | ece |
+|---|---|---|---|---|
+| main | 0.28102 | 0.07976 | 0.76329 | 0.00520 |
+| bigchance | 0.26487 | 0.07512 | 0.79078 | 0.00333 |
+| context | 0.28130 | 0.07981 | 0.76228 | 0.00525 |
+
+Intervals: 200 bootstrap refits by match with the chosen settings (no re-tuning per refit).
+
+Development calibration (pooled out-of-fold):
+
+| bin | n | observed | predicted |
+|---|---|---|---|
+| 0.0-0.1 | 13356 | 0.048 | 0.050 |
+| 0.1-0.2 | 3550 | 0.144 | 0.140 |
+| 0.2-0.3 | 1168 | 0.273 | 0.244 |
+| 0.3-0.4 | 538 | 0.336 | 0.345 |
+| 0.4-0.5 | 268 | 0.388 | 0.445 |
+| 0.5-0.6 | 133 | 0.519 | 0.546 |
+| 0.6-0.7 | 78 | 0.590 | 0.649 |
+| 0.7-0.8 | 47 | 0.617 | 0.750 |
+| 0.8-0.9 | 27 | 0.852 | 0.860 |
+| 0.9-1.0 | 13 | 0.923 | 0.929 |
+
+## Outputs
+
+- data/model/xg_v1.2/xg_shot_predictions.parquet: development seasons out-of-fold; 2026-27 from the final model
+  fitted on all development data, eval_status "not evaluated" (stored for the app, not compared with goals)
+- player_season_xg, team_match_xg, team_season_xg as in v1.1; for 2026-27 the goals-minus-xG columns are blank
+- sense checks (development seasons only): data/model/xg_v1.2/sense_checks.md
