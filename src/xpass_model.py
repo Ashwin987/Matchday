@@ -518,6 +518,14 @@ def write_card(dev, final, settings, players, version):
     if final.get("test"):
         test_block = [md(pd.DataFrame([{"model": k, **v} for k, v in final["test"].items()]), 5), "", "Main model by type:", "",
                       md(pd.DataFrame(final["test_calibration_by_type"]["main"]), 3)]
+        if final.get("recomputed"):
+            rc = final["recomputed"]
+            test_block = [f"**Note:** scored once on {final['scored_at']}; the final stage then crashed (in the sense checks)",
+                          "before saving the metrics. With the user's explicit one-off approval they were **recomputed on",
+                          f"{rc['date']} from the unchanged frozen models** (settings hash {final['settings_sha256'][:8]}... verified;",
+                          "main, FULL and context predictions are the per-pass outputs saved by the original run; the two",
+                          "baselines are deterministic refits on the development data). Nothing was re-tuned or refitted",
+                          "for xPass.", "", *test_block]
     else:
         test_block = [f"**Scored once on {final['scored_at']}; the metrics were not saved.** The final stage computed them",
                       "and wrote the guard marker, then failed later (in the sense checks) before writing its results. The",

@@ -93,11 +93,31 @@ Types with 1,000+ passes off by more than 0.03: none.
 
 ## Test: 2026-27 rounds 1-10 (scored once)
 
-**Scored once on 2026-11-17 19:16:04; the metrics were not saved.** The final stage computed them
-and wrote the guard marker, then failed later (in the sense checks) before writing its results. The
-guard now refuses to score these matches again, as required. Recovering the numbers (recomputing them
-from the frozen, hashed models) needs an explicit decision; until then the test result is unavailable.
-The guard now stores the metrics together with its marker, so this cannot happen again.
+**Note:** scored once on 2026-11-17 19:16:04; the final stage then crashed (in the sense checks)
+before saving the metrics. With the user's explicit one-off approval they were **recomputed on
+2026-11-18 from the unchanged frozen models** (settings hash 9a42ee33... verified;
+main, FULL and context predictions are the per-pass outputs saved by the original run; the two
+baselines are deterministic refits on the development data). Nothing was re-tuned or refitted
+for xPass.
+
+| model | log_loss | brier | auc | ece |
+|---|---|---|---|---|
+| main | 0.30382 | 0.09414 | 0.90036 | 0.00239 |
+| FULL variant | 0.25278 | 0.07798 | 0.93327 | 0.00316 |
+| context | 0.30378 | 0.09416 | 0.90044 | 0.00270 |
+| baseline: pass-type rate | 0.40388 | 0.12506 | 0.76943 | 0.00525 |
+| baseline: start + pass type | 0.39595 | 0.12309 | 0.80282 | 0.00976 |
+
+Main model by type:
+
+| group | passes | observed | predicted | difference | ece | flag |
+|---|---|---|---|---|---|---|
+| cross | 2541 | 0.216 | 0.215 | -0.001 | 0.020 | False |
+| keeper passes | 6142 | 0.729 | 0.736 | 0.007 | 0.011 | False |
+| long ball | 6158 | 0.464 | 0.469 | 0.005 | 0.019 | False |
+| open play | 73462 | 0.869 | 0.869 | 0.001 | 0.002 | False |
+| set pieces | 8611 | 0.686 | 0.688 | 0.002 | 0.006 | False |
+| through ball | 365 | 0.414 | 0.432 | 0.018 | 0.076 | False |
 
 ## Player outputs
 
