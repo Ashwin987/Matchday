@@ -13,3 +13,6 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+
+# Visuals built from data (src/viz/build_visuals.py); only the toolkit and template are committed
+reports/

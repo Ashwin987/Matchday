@@ -1,0 +1,207 @@
+"""Self-contained interactive HTML: inline SVG + vanilla JavaScript, no CDN, no external files, no URLs.
+
+Light / dark follows the system setting (prefers-color-scheme). Every page carries the footer.
+Builders take data in and return the path written:
+    shot_explorer(path, data, footer, title, subtitle)
+    player_comparison(path, data, footer, title, subtitle)
+`data` is columnar (see each builder) so a season of shots stays small.
+"""
+import json
+from pathlib import Path
+
+from . import style
+
+CSS = """
+:root{--surface:%(ls)s;--ink:%(li)s;--muted:%(lm)s;--faint:%(lf)s;--grid:%(lg)s;--line:%(lp)s;--accent:#2a78d6;
+--accent2:#eb6834;--panel:#ffffff;--border:#e2e1dc}
+@media (prefers-color-scheme: dark){:root{--surface:%(ds)s;--ink:%(di)s;--muted:%(dm)s;--faint:%(df)s;--grid:%(dg)s;
+--line:%(dp)s;--accent:#3987e5;--accent2:#d95926;--panel:#232321;--border:#3a3a37}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--surface);color:var(--ink);
+font:14px/1.45 "Segoe UI",Calibri,system-ui,sans-serif}
+main{max-width:1200px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px;font-weight:600}.sub{color:var(--muted);margin:0 0 12px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:8px 0 12px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+select,button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--border);border-radius:6px;
+padding:5px 8px;min-width:120px}button{cursor:pointer}button.on{border-color:var(--accent);color:var(--accent)}
+.stats{color:var(--muted);font-size:13px;margin-left:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid,.two{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px}
+svg{width:100%%;height:auto;display:block}
+.pl{fill:none;stroke:var(--line);stroke-width:.3}
+.tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--border);border-radius:8px;
+padding:8px 10px;font-size:12.5px;max-width:330px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:9}
+.tip b{font-weight:600}.tip .m{color:var(--muted)}
+table{border-collapse:collapse;width:100%%;font-size:12.5px}th,td{text-align:left;padding:4px 6px;
+border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:600}td.n,th.n{text-align:right}
+.list{max-height:520px;overflow:auto}.muted{color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto auto;gap:2px 14px;font-size:13px}.kv span:nth-child(odd){color:var(--muted)}
+.legend{font-size:12px;color:var(--muted);margin-top:6px}
+footer{color:var(--faint);font-size:11.5px;margin:18px 0 6px;text-align:right}
+""" % {"ls": style.THEMES["light"]["surface"], "li": style.THEMES["light"]["ink"], "lm": style.THEMES["light"]["muted"],
+       "lf": style.THEMES["light"]["faint"], "lg": style.THEMES["light"]["grid"], "lp": style.THEMES["light"]["pitch_line"],
+       "ds": style.THEMES["dark"]["surface"], "di": style.THEMES["dark"]["ink"], "dm": style.THEMES["dark"]["muted"],
+       "df": style.THEMES["dark"]["faint"], "dg": style.THEMES["dark"]["grid"], "dp": style.THEMES["dark"]["pitch_line"]}
+
+# Shared JS: a vertical attacking-half pitch in metres (goal at the top). sx = 68 - y, sy = 105 - x.
+JS_LIB = r"""
+const D = JSON.parse(document.getElementById('data').textContent);
+const SEQ_LIGHT = %(seq)s, SEQ_DARK = %(seqd)s;
+const dark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+function seq(v){const s=dark()?SEQ_DARK:SEQ_LIGHT;const i=Math.max(0,Math.min(s.length-1,Math.round(v*(s.length-1))));return s[i];}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fmt(v,d){return (v===null||v===undefined||isNaN(v))?'–':Number(v).toFixed(d===undefined?2:d);}
+function sx(y){return 68-y;} function sy(x){return 105-x;}
+function pitchHalf(){
+  const a=Math.sqrt(9.15*9.15-5.5*5.5);
+  return `<rect class="pl" x="0" y="0" width="68" height="52.5"/>`+
+   `<rect class="pl" x="13.84" y="0" width="40.32" height="16.5"/>`+
+   `<rect class="pl" x="24.84" y="0" width="18.32" height="5.5"/>`+
+   `<rect class="pl" x="30.34" y="-1.5" width="7.32" height="1.5"/>`+
+   `<circle cx="34" cy="11" r=".25" fill="var(--line)"/>`+
+   `<path class="pl" d="M ${34-a} 16.5 A 9.15 9.15 0 0 0 ${34+a} 16.5"/>`+
+   `<path class="pl" d="M 24.85 52.5 A 9.15 9.15 0 0 1 43.15 52.5"/>`;
+}
+function svgOpen(){return `<svg viewBox="-2 -3 72 57.5" role="img" aria-label="attacking half of the pitch">`;}
+const tip=document.createElement('div');tip.className='tip';document.body.appendChild(tip);
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth,h=tip.offsetHeight;
+  let x=e.clientX+14,y=e.clientY+14;if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;
+  tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){tip.style.display='none';}
+function opts(sel,items,all){sel.innerHTML=(all?`<option value="-1">${all}</option>`:'')+
+  items.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');}
+function shotTip(i){const S=D.shots,L=D.lk;
+  return `<b>${esc(L.players[S.p[i]])}</b> <span class="m">${esc(L.teams[S.t[i]])}</span><br>`+
+   `${esc(L.matches[S.m[i]])} · ${S.min[i]}' · ${esc(L.seasons[S.s[i]])}<br>`+
+   `xG <b>${fmt(S.xg[i])}</b> <span class="m">(90%% ${fmt(S.lo[i])}–${fmt(S.hi[i])})</span> · ${S.goal[i]?'<b>goal</b>':'no goal'}<br>`+
+   `<span class="m">${esc(L.bodies[S.b[i]])} · ${esc(L.situations[S.c[i]])}</span>`+
+   (S.con&&S.con[i]?`<br><span class="m">Main contributions (log-odds): ${esc(S.con[i])}</span>`:'');}
+function dot(i,cls){const S=D.shots,r=0.55+2.6*Math.sqrt(S.xg[i]);
+  return `<circle class="${cls||'shot'}" data-i="${i}" cx="${sx(S.y[i]).toFixed(2)}" cy="${sy(S.x[i]).toFixed(2)}" r="${r.toFixed(2)}" `+
+   `fill="${S.goal[i]?'var(--accent)':'none'}" stroke="var(--accent)" stroke-width=".35" fill-opacity=".85"/>`;}
+function bindTips(svg){svg.addEventListener('mousemove',e=>{const t=e.target;if(t.dataset&&t.dataset.i!==undefined){showTip(e,shotTip(+t.dataset.i));}
+  else if(t.dataset&&t.dataset.z!==undefined){showTip(e,t.dataset.tip);}else hideTip();});svg.addEventListener('mouseleave',hideTip);}
+function shotTable(ids,title){ids=ids.slice().sort((a,b)=>D.shots.xg[b]-D.shots.xg[a]);const S=D.shots,L=D.lk;
+  return `<h3 style="font-size:14px;margin:4px 0 6px">${esc(title)} <span class="muted">(${ids.length} shots, `+
+   `${ids.reduce((a,i)=>a+S.goal[i],0)} goals, xG ${fmt(ids.reduce((a,i)=>a+S.xg[i],0),1)})</span></h3>`+
+   `<div class="list"><table><tr><th>Player</th><th>Match</th><th class="n">Min</th><th class="n">xG</th><th class="n">90%%</th><th>Result</th></tr>`+
+   ids.slice(0,400).map(i=>`<tr><td>${esc(L.players[S.p[i]])}</td><td>${esc(L.matches[S.m[i]])}</td><td class="n">${S.min[i]}</td>`+
+   `<td class="n">${fmt(S.xg[i])}</td><td class="n">${fmt(S.lo[i])}–${fmt(S.hi[i])}</td><td>${S.goal[i]?'goal':''}</td></tr>`).join('')+
+   `</table>${ids.length>400?'<p class="muted">First 400 by xG.</p>':''}</div>`;}
+"""
+
+
+def _lib() -> str:
+    seq = style.SEQUENTIAL
+    return JS_LIB % {"seq": json.dumps(seq[2:]), "seqd": json.dumps(list(reversed(seq))[:-2])}
+
+
+def page(path, title: str, subtitle: str, footer: str, body: str, script: str, data: dict) -> Path:
+    """Write one self-contained HTML file and return its path."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    blob = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    html = (f"<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
+            f"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title>"
+            f"<style>{CSS}</style></head><body><main><h1>{title}</h1><p class=\"sub\">{subtitle}</p>{body}"
+            f"<footer>{footer}</footer></main>"
+            f"<script type=\"application/json\" id=\"data\">{blob}</script>"
+            f"<script>{_lib()}\n{script}</script></body></html>\n")
+    path.write_text(html, encoding="utf-8")
+    return path
+
+
+SHOT_EXPLORER_BODY = """
+<div class="controls">
+ <label>Season<select id="fs"></select></label><label>Team<select id="ft"></select></label>
+ <label>Player<select id="fp"></select></label><label>Body part<select id="fb"></select></label>
+ <label>Situation<select id="fc"></select></label>
+ <label>View<span><button id="vs" class="on">Shots</button> <button id="vz">Zones</button></span></label>
+ <div class="stats" id="st"></div></div>
+<div class="grid"><div class="card"><div id="pitch"></div>
+<div class="legend" id="lg"></div></div><div class="card" id="side"><p class="muted">Click a shot to list the
+shots of that team in that match; in zone view, click a zone to list its shots.</p></div></div>
+"""
+
+SHOT_EXPLORER_JS = r"""
+const S=D.shots,L=D.lk,N=S.x.length;let mode='shots';
+const fs=document.getElementById('fs'),ft=document.getElementById('ft'),fp=document.getElementById('fp'),
+ fb=document.getElementById('fb'),fc=document.getElementById('fc');
+opts(fs,L.seasons.map((s,i)=>[i,s]),'All seasons');opts(ft,L.teams.map((s,i)=>[i,s]).sort((a,b)=>a[1].localeCompare(b[1])),'All teams');
+opts(fb,L.bodies.map((s,i)=>[i,s]),'All');opts(fc,L.situations.map((s,i)=>[i,s]),'All');
+fs.value=String(L.seasons.length-1);
+function playersFor(){const t=+ft.value,s=+fs.value,seen=new Map();for(let i=0;i<N;i++){if((t<0||S.t[i]===t)&&(s<0||S.s[i]===s))
+  seen.set(S.p[i],(seen.get(S.p[i])||0)+S.xg[i]);}
+  opts(fp,[...seen.entries()].sort((a,b)=>b[1]-a[1]).map(([p,x])=>[p,`${L.players[p]} (${x.toFixed(1)} xG)`]),'All players');}
+function sel(){const s=+fs.value,t=+ft.value,p=+fp.value,b=+fb.value,c=+fc.value,out=[];
+  for(let i=0;i<N;i++){if((s<0||S.s[i]===s)&&(t<0||S.t[i]===t)&&(p<0||S.p[i]===p)&&(b<0||S.b[i]===b)&&(c<0||S.c[i]===c))out.push(i);}return out;}
+let zones={};
+function draw(){const ids=sel();let g='';
+  const xg=ids.reduce((a,i)=>a+S.xg[i],0),gl=ids.reduce((a,i)=>a+S.goal[i],0);
+  document.getElementById('st').textContent=`${ids.length.toLocaleString()} shots · ${gl} goals · ${xg.toFixed(1)} xG`;
+  if(mode==='shots'){ids.sort((a,b)=>S.xg[a]-S.xg[b]);g=ids.map(i=>dot(i)).join('');
+    document.getElementById('lg').textContent='Dot size = xG; filled = goal. Hover for details.';}
+  else{zones={};const Z=4;for(const i of ids){if(S.x[i]<52.5)continue;const zx=Math.floor((105-S.x[i])/Z),zy=Math.floor(S.y[i]/Z),k=zx+'_'+zy;
+      (zones[k]=zones[k]||{zx,zy,ids:[]}).ids.push(i);}
+    for(const k in zones){const z=zones[k],n=z.ids.length,m=z.ids.reduce((a,i)=>a+S.xg[i],0)/n,gg=z.ids.reduce((a,i)=>a+S.goal[i],0);
+      const tipz=`<b>${n} shots</b> · ${gg} goals<br>mean xG ${fmt(m)} · total ${fmt(m*n,1)}`;
+      g+=`<rect data-z="${k}" data-tip="${esc(tipz)}" x="${(68-(z.zy+1)*4).toFixed(1)}" y="${(z.zx*4).toFixed(1)}" width="4" height="4" `+
+        `fill="${seq(Math.min(1,m/0.4))}" fill-opacity="${Math.min(1,0.25+Math.log10(n+1)/2.2).toFixed(2)}" stroke="var(--surface)" stroke-width=".2"/>`;}
+    document.getElementById('lg').textContent='4 m zones: colour = mean xG per shot (darker = higher, scale tops out at 0.4); stronger = more shots.';}
+  document.getElementById('pitch').innerHTML=svgOpen()+pitchHalf()+g+'</svg>';
+  const svg=document.querySelector('#pitch svg');bindTips(svg);
+  svg.addEventListener('click',e=>{const t=e.target;const side=document.getElementById('side');
+    if(t.dataset.i!==undefined){const i=+t.dataset.i;const ids2=[];for(let j=0;j<N;j++)if(S.m[j]===S.m[i]&&S.t[j]===S.t[i])ids2.push(j);
+      side.innerHTML=shotTable(ids2,`${L.teams[S.t[i]]} in ${L.matches[S.m[i]]}`);}
+    else if(t.dataset.z!==undefined){side.innerHTML=shotTable(zones[t.dataset.z].ids,'Shots in this zone');}});}
+[fs,ft].forEach(x=>x.addEventListener('change',()=>{playersFor();draw();}));[fp,fb,fc].forEach(x=>x.addEventListener('change',draw));
+document.getElementById('vs').onclick=()=>{mode='shots';vs.classList.add('on');vz.classList.remove('on');draw();};
+document.getElementById('vz').onclick=()=>{mode='zones';vz.classList.add('on');vs.classList.remove('on');draw();};
+const vs=document.getElementById('vs'),vz=document.getElementById('vz');
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+playersFor();draw();
+"""
+
+
+def shot_explorer(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
+    """data = {"shots": {x, y, xg, lo, hi, goal, s, t, p, b, c, m, min, con}, "lk": {seasons, teams, players,
+    bodies, situations, matches}}; the short keys index into the lookup lists."""
+    return page(path, title, subtitle, footer, SHOT_EXPLORER_BODY, SHOT_EXPLORER_JS, data)
+
+
+PLAYER_BODY = """
+<div class="controls"><label>Player A<select id="pa"></select></label><label>Player B<select id="pb"></select></label>
+<label>Season<select id="ps"></select></label></div>
+<div class="two"><div class="card" id="ca"></div><div class="card" id="cb"></div></div>
+<div class="card" id="list" style="margin-top:16px"><p class="muted">Click a shot to list that player's shots.</p></div>
+"""
+
+PLAYER_JS = r"""
+const P=D.players,L=D.lk;const pa=document.getElementById('pa'),pb=document.getElementById('pb'),ps=document.getElementById('ps');
+opts(ps,L.seasons.map((s,i)=>[i,s]),'All seasons');
+function fill(){const s=+ps.value;const items=P.map((p,i)=>[i,p]).filter(([i,p])=>s<0||p.s===s).sort((a,b)=>b[1].npxg-a[1].npxg)
+   .map(([i,p])=>[i,`${p.name} — ${L.teams[p.t]} — ${L.seasons[p.s]} (${p.npxg.toFixed(1)} npxG)`]);
+  const a=pa.value,b=pb.value;opts(pa,items);opts(pb,items);
+  pa.value=items.some(x=>String(x[0])===a)?a:String(items[0][0]);pb.value=items.some(x=>String(x[0])===b)?b:String(items[1][0]);}
+function card(el,i,accent){const p=P[i];const beyond=p.beyond?`<b style="color:${accent}">beyond chance</b>`:'within chance';
+  el.innerHTML=`<h3 style="font-size:15px;margin:2px 0">${esc(p.name)} <span class="muted">${esc(L.teams[p.t])} · ${esc(L.seasons[p.s])}</span></h3>`+
+   svgOpen()+pitchHalf()+p.shots.slice().sort((a,b)=>D.shots.xg[a]-D.shots.xg[b]).map(j=>dot(j)).join('')+'</svg>'+
+   `<div class="kv"><span>Minutes</span><span>${Math.round(p.minutes).toLocaleString()}</span>`+
+   `<span>Non-penalty shots</span><span>${p.shots.length}</span><span>npxG (90% interval)</span><span>${fmt(p.npxg,1)} (${fmt(p.npxg_lo,1)}–${fmt(p.npxg_hi,1)})</span>`+
+   `<span>npxG per 90</span><span>${fmt(p.npxg90,2)}</span><span>Non-penalty goals</span><span>${p.goals}</span>`+
+   `<span>Goals − xG (noise band)</span><span>${p.gmx>=0?'+':''}${fmt(p.gmx,1)} (${fmt(p.gmx_lo,0)} to ${fmt(p.gmx_hi,0)}): ${beyond}</span>`+
+   `<span>xA</span><span>${fmt(p.xa,1)}</span></div>`;
+  const svg=el.querySelector('svg');bindTips(svg);svg.addEventListener('click',e=>{if(e.target.dataset.i!==undefined)
+    document.getElementById('list').innerHTML=shotTable(p.shots,`${p.name}, ${L.seasons[p.s]}`);});}
+function draw(){card(document.getElementById('ca'),+pa.value,'var(--accent)');card(document.getElementById('cb'),+pb.value,'var(--accent)');}
+ps.addEventListener('change',()=>{fill();draw();});[pa,pb].forEach(x=>x.addEventListener('change',draw));
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);fill();draw();
+"""
+
+
+def player_comparison(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
+    """data = {"shots": as in shot_explorer, "lk": lookups, "players": [{name, s, t, minutes, npxg, npxg_lo, npxg_hi,
+    npxg90, goals, gmx, gmx_lo, gmx_hi, beyond, xa, shots: [shot indices]}]}."""
+    return page(path, title, subtitle, footer, PLAYER_BODY, PLAYER_JS, data)
