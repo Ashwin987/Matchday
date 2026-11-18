@@ -188,3 +188,31 @@ def pitch_sequence(steps: list, stem, footer: str, title: str, final_text: str, 
             fig.text(0.02, 0.05, final_text, fontsize=10, color=t["ink"], fontweight="semibold")
 
     return animate(draw, n_frames, stem, footer, fps, size, theme=theme)
+
+
+def pass_reel(passes: list, stem, footer: str, title: str, frames_per_pass: int = 10, hold: int = 8, fps: int = FPS,
+              theme: str = "light", size=(8.0, 5.6)) -> list:
+    """A highlight reel: one pass at a time on a full pitch (attacking frame), the ball travelling from start to
+    end, then a short hold with its caption. passes: [{"x", "y", "end_x", "end_y", "caption", "value_label"}]."""
+    t = style.THEMES[theme]
+    blue = style.palette(theme)[0]
+    per = frames_per_pass + hold
+    n_frames = per * len(passes)
+
+    def draw(fig, i):
+        k, f = divmod(i, per)
+        p = passes[k]
+        ax = fig.add_axes([0.02, 0.1, 0.96, 0.76])
+        P.draw_pitch(ax, "full", "horizontal", theme)
+        frac = min(1.0, f / frames_per_pass)
+        bx = p["x"] + (p["end_x"] - p["x"]) * frac
+        by = p["y"] + (p["end_y"] - p["y"]) * frac
+        ax.plot([p["x"], bx], [p["y"], by], color=blue, lw=2.2, zorder=3)
+        ax.scatter([p["x"]], [p["y"]], s=44, color=blue, edgecolor=t["surface"], lw=1, zorder=4)
+        ax.scatter([bx], [by], s=60, color=t["ink"], edgecolor=t["surface"], lw=1.5, zorder=5)
+        fig.text(0.02, 0.945, title, fontsize=10.5, color=t["ink"], fontweight="semibold", va="center")
+        fig.text(0.02, 0.89, f"{k + 1} of {len(passes)}: {p['caption']}", fontsize=9, color=t["muted"], va="center")
+        if f >= frames_per_pass:
+            fig.text(0.02, 0.05, p["value_label"], fontsize=10, color=t["ink"], fontweight="semibold")
+
+    return animate(draw, n_frames, stem, footer, fps, size, theme=theme)

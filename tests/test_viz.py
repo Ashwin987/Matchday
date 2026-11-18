@@ -142,7 +142,7 @@ def test_built_files_carry_their_footer():
 @built
 def test_no_2026_27_goals_minus_xg_anywhere():
     for r in _manifest():
-        if r["section"] == "xg":
+        if r["section"] in ("xg", "xpass"):          # model visuals: development seasons only
             assert "2026-27" not in r["season"] and "2026-27" not in r["caption"], r["file"]
             p = VIS / r["file"]
             if p.suffix == ".html":

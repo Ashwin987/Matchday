@@ -26,7 +26,8 @@ OUT = ROOT / "reports" / "visuals"
 CLEAN = ROOT / "data" / "clean"
 DEV = ["2024-25", "2025-26"]
 TEMPLATE = Path(__file__).with_name("gallery_template.html")
-SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, out-of-fold)")]
+SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, out-of-fold)"),
+            ("xpass", "xPass model (xpass-v1, no team context; development seasons, out-of-fold)")]
 
 
 class Manifest:
@@ -37,6 +38,14 @@ class Manifest:
         self.rows.append({"file": Path(path).relative_to(OUT).as_posix(), "type": kind, "section": section,
                           "data_version": self.dv, "model_version": model or "", "created": date.today().isoformat(),
                           "season": season, "caption": caption})
+
+    def keep_other_sections(self, built: tuple) -> None:
+        """Keep rows from the existing manifest for sections this run does not build (so builds compose)."""
+        p = OUT / "manifest.csv"
+        if p.exists():
+            with p.open(encoding="utf-8") as fh:
+                old = [r for r in csv.DictReader(fh) if r["section"] not in built]
+            self.rows = old + [r for r in self.rows if r["section"] in built]
 
     def write(self) -> Path:
         p = OUT / "manifest.csv"
@@ -567,6 +576,7 @@ def _build(open_browser=True) -> dict:
     # k) goal build-up replays
     chosen_goals = goal_replays(np_s, m, dv, mv, man)
 
+    man.keep_other_sections(("data", "xg"))
     man.write()
     gallery = write_gallery(man, dv, mv)
     if open_browser:
@@ -748,11 +758,12 @@ def write_gallery(man: Manifest, dv: str, mv: str) -> Path:
                          f'<a href="{html.escape(f)}">{html.escape(name)}</a><span class="tag">{r["type"]}</span>{extra}'
                          f'<div class="c">{html.escape(r["caption"])}</div></div></div>')
         parts.append(f"<h2>{html.escape(label)}</h2><div class=\"grid\">{''.join(cards)}</div>")
+    models = sorted({r["model_version"] for r in man.rows if r["model_version"]})
     page = (tpl.replace("{{TITLE}}", "Visuals gallery")
-            .replace("{{SUBTITLE}}", f"Data and xG visuals. xG uses {mv} out-of-fold predictions for 2024-25 and 2025-26 only; "
-                                     f"2026-27 is not evaluated.")
+            .replace("{{SUBTITLE}}", "Data and model visuals. Model visuals use out-of-fold predictions for 2024-25 and 2025-26; "
+                                     "nothing compares 2026-27 outcomes with a model here.")
             .replace("{{SECTIONS}}", "\n".join(parts))
-            .replace("{{FOOTER}}", f"{dv} · {mv} · built {date.today().isoformat()} · {len(man.rows)} files"))
+            .replace("{{FOOTER}}", f"{dv} · {' · '.join(models) or mv} · built {date.today().isoformat()} · {len(man.rows)} files"))
     p = OUT / "index.html"
     p.write_text(page, encoding="utf-8")
     return p

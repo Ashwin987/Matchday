@@ -112,7 +112,8 @@ def place_labels(ax, xs, ys, texts, fontsize: float = 7.2, color: str | None = N
         for dx, dy, ha in offsets:
             a = ax.annotate(t, (x, y), xytext=(dx, dy), textcoords="offset points", ha=ha, fontsize=fontsize, color=color)
             bb = a.get_window_extent(r)
-            if not any(bb.overlaps(b) for b in taken):
+            inside = ax.bbox.x0 <= bb.x0 and bb.x1 <= ax.bbox.x1 and ax.bbox.y0 <= bb.y0 and bb.y1 <= ax.bbox.y1
+            if inside and not any(bb.overlaps(b) for b in taken):
                 chosen = a
                 taken.append(bb)
                 break
@@ -139,3 +140,17 @@ def spread(values, min_gap: float, upper: float | None = None) -> list:
     for k, i in enumerate(order):
         out[i] = pos[k]
     return out
+
+
+def short_name(name: str) -> str:
+    """Surname for labels, keeping particles: 'Virgil van Dijk' -> 'van Dijk', 'Enzo Le Fée' -> 'Le Fée'."""
+    parts = str(name).split()
+    if len(parts) < 2:
+        return str(name)
+    out = [parts[-1]]
+    for w in reversed(parts[:-1]):
+        if w.lower() in ("van", "de", "den", "der", "le", "la", "da", "dos", "di", "von", "el", "al", "ten"):
+            out.insert(0, w)
+        else:
+            break
+    return " ".join(out)

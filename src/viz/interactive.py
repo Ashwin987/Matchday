@@ -205,3 +205,104 @@ def player_comparison(path, data: dict, footer: str, title: str, subtitle: str) 
     """data = {"shots": as in shot_explorer, "lk": lookups, "players": [{name, s, t, minutes, npxg, npxg_lo, npxg_hi,
     npxg90, goals, gmx, gmx_lo, gmx_hi, beyond, xa, shots: [shot indices]}]}."""
     return page(path, title, subtitle, footer, PLAYER_BODY, PLAYER_JS, data)
+
+
+
+# ------------------------------------------------------------------------------------------- pass maps
+# Full horizontal pitch in metres: sx = x, sy = 68 - y (attacking left to right).
+PASS_LIB = r"""
+function pitchFull(){let s=`<rect class="pl" x="0" y="0" width="105" height="68"/>`+
+  `<line class="pl" x1="52.5" y1="0" x2="52.5" y2="68"/><circle class="pl" cx="52.5" cy="34" r="9.15"/>`;
+  for(const [g,d] of [[0,1],[105,-1]]){const bx=d>0?0:105-16.5,sx6=d>0?0:105-5.5;
+    s+=`<rect class="pl" x="${bx}" y="13.84" width="16.5" height="40.32"/><rect class="pl" x="${sx6}" y="24.84" width="5.5" height="18.32"/>`+
+       `<circle cx="${g+d*11}" cy="34" r=".3" fill="var(--line)"/>`;}
+  return s;}
+function svgFull(){return `<svg viewBox="-2 -2 109 72" role="img" aria-label="pitch, attacking left to right">`;}
+const PS=D.passes,PL=D.players,LK=D.lk;
+function passLine(i,w){const x=PS.x[i]/10,y=68-PS.y[i]/10,ex=PS.ex[i]/10,ey=68-PS.ey[i]/10,xp=PS.xp[i]/1000;
+  const c=seq(Math.min(1,(1-xp)/0.8));
+  return `<g data-i="${i}"><line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-width="${w||.35}" `+
+   `${PS.ok[i]?'':'stroke-dasharray="1.2 .8"'} stroke-linecap="round" opacity=".9"/>`+
+   `<circle cx="${ex}" cy="${ey}" r=".45" fill="${PS.ok[i]?c:'none'}" stroke="${c}" stroke-width=".2"/>`+
+   `<line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}" stroke="transparent" stroke-width="1.6"/></g>`;}
+function passTip(i){const p=PL[PS.p[i]];return `<b>${esc(p.name)}</b> <span class="m">${esc(p.team)} · ${esc(p.season)}</span><br>`+
+  `${esc(LK.matches[PS.m[i]])} · ${PS.mi[i]}'<br>xPass <b>${(PS.xp[i]/1000).toFixed(2)}</b> · ${PS.ok[i]?'completed':'<b>not completed</b>'}`+
+  `<br><span class="m">${esc(LK.types[PS.ty[i]])}</span>`;}
+function bindPassTips(svg){svg.addEventListener('mousemove',e=>{const g=e.target.closest('[data-i]');if(g)showTip(e,passTip(+g.dataset.i));else hideTip();});
+  svg.addEventListener('mouseleave',hideTip);}
+"""
+
+PASS_EXPLORER_BODY = """
+<div class="controls"><label>Season<select id="fs"></select></label><label>Player<select id="fp"></select></label>
+<label>Type<select id="ft"></select></label><label>Outcome<select id="fo"><option value="-1">All</option>
+<option value="1">Completed</option><option value="0">Not completed</option></select></label>
+<label>xPass below<select id="fx"><option value="1">any</option><option value="0.8">0.8</option><option value="0.5">0.5</option>
+<option value="0.3">0.3</option></select></label><div class="stats" id="st"></div></div>
+<div class="card"><div id="pitch"></div><div class="legend">Line colour = difficulty (darker = lower xPass); dashed with an open
+end = not completed. Attacking left to right. Hover a pass for details.</div></div>
+<div class="card" id="side" style="margin-top:16px"></div>
+"""
+
+PASS_EXPLORER_JS = r"""
+const fs=document.getElementById('fs'),fp=document.getElementById('fp'),ft=document.getElementById('ft'),fo=document.getElementById('fo'),fx=document.getElementById('fx');
+opts(fs,LK.seasons.map(s=>[s,s]));opts(ft,LK.types.map((s,i)=>[i,s]),'All types');
+function players(){const s=fs.value;opts(fp,PL.map((p,i)=>[i,p]).filter(([i,p])=>p.season===s).sort((a,b)=>b[1].passes-a[1].passes)
+  .map(([i,p])=>[i,`${p.name} (${p.team}, ${p.passes.toLocaleString()} passes)`]));}
+function draw(){const p=+fp.value,t=+ft.value,o=+fo.value,x=+fx.value;const ids=[];
+  for(const i of PL[p].ids){if((t<0||PS.ty[i]===t)&&(o<0||PS.ok[i]===o)&&(PS.xp[i]/1000<x))ids.push(i);}
+  ids.sort((a,b)=>PS.xp[b]-PS.xp[a]);
+  const ok=ids.reduce((a,i)=>a+PS.ok[i],0),ex=ids.reduce((a,i)=>a+PS.xp[i]/1000,0);
+  document.getElementById('st').textContent=`${ids.length.toLocaleString()} passes · ${ok.toLocaleString()} completed · ${ex.toFixed(1)} expected · `+
+    `${ids.length?((ok-ex)/ids.length*100).toFixed(1):'–'} over expected per 100`;
+  document.getElementById('pitch').innerHTML=svgFull()+pitchFull()+ids.map(i=>passLine(i)).join('')+'</svg>';
+  bindPassTips(document.querySelector('#pitch svg'));
+  const q=PL[p];document.getElementById('side').innerHTML=`<div class="kv"><span>Player</span><span>${esc(q.name)}, ${esc(q.team)}, ${esc(q.season)} (${esc(q.pos)})</span>`+
+   `<span>All passes</span><span>${q.passes.toLocaleString()}</span><span>PCOE per 100 (90% interval)</span><span>${fmt(q.pcoe100,1)} `+
+   `(${fmt(q.lo100,1)} to ${fmt(q.hi100,1)})</span><span>Difficulty (mean 1 − xPass)</span><span>${fmt(q.difficulty,3)}</span></div>`;}
+fs.addEventListener('change',()=>{players();draw();});[fp,ft,fo,fx].forEach(x=>x.addEventListener('change',draw));
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);players();draw();
+"""
+
+PROFILE_BODY = """
+<div class="controls"><label>Player A<select id="pa"></select></label><label>Player B<select id="pb"></select></label>
+<label>Season<select id="ps"></select></label><label>Show<select id="sh"><option value="hard">Passes with xPass below 0.6</option>
+<option value="all">All passes</option></select></label></div>
+<div class="two"><div class="card" id="ca"></div><div class="card" id="cb"></div></div>
+"""
+
+PROFILE_JS = r"""
+const pa=document.getElementById('pa'),pb=document.getElementById('pb'),ps=document.getElementById('ps'),sh=document.getElementById('sh');
+opts(ps,LK.seasons.map(s=>[s,s]),'Both seasons');
+function fill(){const s=ps.value;const items=PL.map((p,i)=>[i,p]).filter(([i,p])=>s==='-1'||p.season===s).sort((a,b)=>b[1].passes-a[1].passes)
+  .map(([i,p])=>[i,`${p.name} — ${p.team} — ${p.season}`]);const a=pa.value,b=pb.value;opts(pa,items);opts(pb,items);
+  pa.value=items.some(x=>String(x[0])===a)?a:String(items[0][0]);pb.value=items.some(x=>String(x[0])===b)?b:String(items[1][0]);}
+function bars(q){const rows=[['Open play','op'],['Crosses','cr'],['Long balls','lb'],['Progressive','pr']];
+  const W=300,H=rows.length*26+24,mx=8,X=v=>W/2+Math.max(-mx,Math.min(mx,v))/mx*(W/2-20);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="max-width:420px"><line x1="${W/2}" y1="4" x2="${W/2}" y2="${H-18}" stroke="var(--faint)" stroke-width="1"/>`;
+  rows.forEach(([lab,k],j)=>{const t=q.types[k];const y=16+j*26;if(!t||!t.n){s+=`<text x="4" y="${y}" font-size="11" fill="var(--muted)">${lab}: none</text>`;return;}
+    s+=`<line x1="${X(t.lo)}" y1="${y}" x2="${X(t.hi)}" y2="${y}" stroke="var(--faint)" stroke-width="5" stroke-linecap="round" opacity=".45"/>`+
+       `<circle cx="${X(t.v)}" cy="${y}" r="4.5" fill="var(--accent)"/><text x="4" y="${y-7}" font-size="10.5" fill="var(--muted)">${lab} · ${t.n} passes · `+
+       `${t.v>=0?'+':''}${t.v.toFixed(1)} per 100</text>`;});
+  return s+`<text x="${W/2}" y="${H-4}" font-size="10" fill="var(--muted)" text-anchor="middle">PCOE per 100 passes (bar: 90% interval; axis ±8)</text></svg>`;}
+function card(el,i){const q=PL[i];const show=sh.value;const ids=q.ids.filter(j=>show==='all'||PS.xp[j]<600);
+  el.innerHTML=`<h3 style="font-size:15px;margin:2px 0">${esc(q.name)} <span class="muted">${esc(q.team)} · ${esc(q.season)} · ${esc(q.pos)}</span></h3>`+
+   svgFull()+pitchFull()+ids.map(j=>passLine(j,.3)).join('')+'</svg>'+
+   `<div class="kv"><span>Passes</span><span>${q.passes.toLocaleString()} (${ids.length.toLocaleString()} shown)</span>`+
+   `<span>PCOE per 100 (90%)</span><span>${fmt(q.pcoe100,1)} (${fmt(q.lo100,1)} to ${fmt(q.hi100,1)})</span>`+
+   `<span>Difficulty</span><span>${fmt(q.difficulty,3)} (mean 1 − xPass)</span></div>`+bars(q);
+  bindPassTips(el.querySelector('svg'));}
+function draw(){card(document.getElementById('ca'),+pa.value);card(document.getElementById('cb'),+pb.value);}
+ps.addEventListener('change',()=>{fill();draw();});[pa,pb,sh].forEach(x=>x.addEventListener('change',draw));
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);fill();draw();
+"""
+
+
+def pass_explorer(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
+    """data = {"passes": {x, y, ex, ey (decimetres), xp (xPass x 1000), ok, ty, mi, m, p}, "players": [{name, team,
+    season, pos, passes, pcoe100, lo100, hi100, difficulty, types, ids}], "lk": {seasons, types, matches}}."""
+    return page(path, title, subtitle, footer, PASS_EXPLORER_BODY, PASS_LIB + PASS_EXPLORER_JS, data)
+
+
+def passing_profile(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
+    """Two players side by side: pass maps, PCOE per 100 by type with intervals, difficulty (data as pass_explorer)."""
+    return page(path, title, subtitle, footer, PROFILE_BODY, PASS_LIB + PROFILE_JS, data)
