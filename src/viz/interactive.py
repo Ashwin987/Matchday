@@ -306,3 +306,68 @@ def pass_explorer(path, data: dict, footer: str, title: str, subtitle: str) -> P
 def passing_profile(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
     """Two players side by side: pass maps, PCOE per 100 by type with intervals, difficulty (data as pass_explorer)."""
     return page(path, title, subtitle, footer, PROFILE_BODY, PASS_LIB + PROFILE_JS, data)
+
+
+# ------------------------------------------------------------------------------------------- team style
+TEAM_STYLE_BODY = """
+<div class="controls"><label>Team<select id="tt"></select></label><label>Season<select id="ss"></select></label>
+<label>Match-by-match line<select id="dd"></select></label><div class="stats" id="st"></div></div>
+<div class="grid"><div class="card"><h3 style="font-size:14px;margin:2px 0 6px" id="h1"></h3><div id="tab"></div>
+<div class="legend">Percentile among the season's 20 teams (0 = lowest value, 100 = highest). Click a row to draw it
+match by match.</div></div>
+<div class="card"><h3 style="font-size:14px;margin:2px 0 6px" id="h2"></h3><div id="line"></div>
+<div class="legend" id="lg2"></div></div></div>
+"""
+
+TEAM_STYLE_JS = r"""
+const L=D.lk,DS=D.desc,TS=D.ts,M=D.m;
+const tt=document.getElementById('tt'),ss=document.getElementById('ss'),dd=document.getElementById('dd');
+opts(tt,L.teams.map((t,i)=>[i,t]).sort((a,b)=>a[1].localeCompare(b[1])));
+opts(dd,DS.map((d,i)=>[i,`${d.label} (${d.family})`]));
+function seasonsFor(){const t=+tt.value;const items=TS.map((x,i)=>[i,x]).filter(([i,x])=>x.t===t).map(([i,x])=>[x.s,L.seasons[x.s]]);
+  const keep=ss.value;opts(ss,items);ss.value=items.some(x=>String(x[0])===keep)?keep:String(items[items.length-1][0]);}
+function tsIndex(){const t=+tt.value,s=+ss.value;return TS.findIndex(x=>x.t===t&&x.s===s);}
+function bar(p){const w=120;return `<svg viewBox="0 0 ${w} 12" style="width:${w}px;height:12px;display:inline-block;vertical-align:middle">`+
+  `<rect x="0" y="5" width="${w}" height="2" fill="var(--grid)"/><line x1="${w/2}" x2="${w/2}" y1="2" y2="10" stroke="var(--faint)" stroke-width="1"/>`+
+  `<circle cx="${(p/100*(w-8)+4).toFixed(1)}" cy="6" r="4" fill="var(--accent)" stroke="var(--panel)" stroke-width="1.5"/></svg>`;}
+function table(k){const x=TS[k];let fam='',h='<table><tr><th>Descriptor</th><th class="n">Value</th><th>Percentile</th><th class="n"></th></tr>';
+  DS.forEach((d,i)=>{if(d.family!==fam){fam=d.family;h+=`<tr><td colspan="4" class="muted" style="padding-top:8px"><b>${esc(fam)}</b></td></tr>`;}
+    const p=x.pct[i];h+=`<tr data-d="${i}" style="cursor:pointer${+dd.value===i?';background:var(--grid)':''}"><td title="${esc(d.note)}">${esc(d.label)}</td>`+
+      `<td class="n">${fmt(x.v[i],d.dec)}</td><td>${p===null?'–':bar(p)}</td><td class="n">${p===null?'':Math.round(p)}</td></tr>`;});
+  return h+'</table>';}
+function lineChart(k,di){const ids=[];for(let j=0;j<M.ts.length;j++)if(M.ts[j]===k)ids.push(j);
+  const d=DS[di],vals=ids.map(j=>M.v[di][j]),ok=vals.filter(v=>v!==null);if(!ok.length)return '<p class="muted">No values.</p>';
+  const med=D.med[TS[k].s][di];let lo=Math.min(...ok,med),hi=Math.max(...ok,med);const pad=(hi-lo)*0.1||1;lo-=pad;hi+=pad;
+  const Wd=560,Ht=300,l=46,r=12,t=12,b=34,n=ids.length;const X=i=>l+(n>1?i/(n-1):0.5)*(Wd-l-r),Y=v=>t+(1-(v-lo)/(hi-lo))*(Ht-t-b);
+  let g=`<svg viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${esc(d.label)} match by match">`;
+  for(let q=0;q<=4;q++){const v=lo+(hi-lo)*q/4,y=Y(v);g+=`<line x1="${l}" x2="${Wd-r}" y1="${y}" y2="${y}" stroke="var(--grid)"/>`+
+    `<text x="${l-6}" y="${y+4}" font-size="11" text-anchor="end" fill="var(--muted)">${fmt(v,d.dec)}</text>`;}
+  g+=`<line x1="${l}" x2="${Wd-r}" y1="${Y(med)}" y2="${Y(med)}" stroke="var(--faint)" stroke-dasharray="4 3"/>`+
+     `<text x="${Wd-r}" y="${Y(med)-5}" font-size="11" text-anchor="end" fill="var(--muted)">league median per match</text>`;
+  let path='';ids.forEach((j,i)=>{const v=M.v[di][j];if(v===null)return;path+=(path?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);});
+  g+=`<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  ids.forEach((j,i)=>{const v=M.v[di][j];if(v===null)return;g+=`<circle data-j="${j}" data-n="${i+1}" cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="4.5" `+
+    `fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/><circle data-j="${j}" data-n="${i+1}" cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="10" fill="transparent"/>`;});
+  for(let i=0;i<n;i+=Math.max(1,Math.round(n/10)))g+=`<text x="${X(i)}" y="${Ht-b+16}" font-size="11" text-anchor="middle" fill="var(--muted)">${i+1}</text>`;
+  g+=`<text x="${(l+Wd-r)/2}" y="${Ht-4}" font-size="11" text-anchor="middle" fill="var(--muted)">match (date order)</text></svg>`;return g;}
+function draw(){const k=tsIndex();if(k<0)return;const x=TS[k],di=+dd.value;
+  document.getElementById('h1').textContent=`${L.teams[x.t]} · ${L.seasons[x.s]} · ${x.n} matches`;
+  document.getElementById('st').textContent=`season values pool every match (sums of components, then the ratio)`;
+  document.getElementById('tab').innerHTML=table(k);
+  document.getElementById('h2').textContent=`${DS[di].label}, match by match`;
+  document.getElementById('line').innerHTML=lineChart(k,di);
+  document.getElementById('lg2').textContent=DS[di].note+' Hover a point for the opponent and score.';
+  document.querySelectorAll('#tab tr[data-d]').forEach(r=>r.onclick=()=>{dd.value=r.dataset.d;draw();});
+  const svg=document.querySelector('#line svg');if(svg){svg.addEventListener('mousemove',e=>{const t=e.target;if(t.dataset&&t.dataset.j!==undefined){
+    const j=+t.dataset.j;showTip(e,`<b>Match ${t.dataset.n}</b> · ${esc(M.date[j])}<br>${M.home[j]?'v':'at'} <b>${esc(L.teams[M.opp[j]])}</b> · ${esc(M.score[j])}<br>`+
+    `${esc(DS[di].label)}: <b>${fmt(M.v[di][j],DS[di].dec)}</b>`);}else hideTip();});svg.addEventListener('mouseleave',hideTip);}}
+tt.addEventListener('change',()=>{seasonsFor();draw();});[ss,dd].forEach(x=>x.addEventListener('change',draw));
+tt.value=String(D.start.t);seasonsFor();ss.value=String(D.start.s);draw();
+"""
+
+
+def team_style_explorer(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
+    """data = {"lk": {teams, seasons}, "desc": [{key, label, family, note, dec}], "ts": [{t, s, n, v: [..], pct: [..]}],
+    "m": {ts, date, opp, home, score, v: [[per descriptor, per match]]}, "med": {season idx: [median per descriptor]},
+    "start": {t, s}}."""
+    return page(path, title, subtitle, footer, TEAM_STYLE_BODY, TEAM_STYLE_JS, data)

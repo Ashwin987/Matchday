@@ -216,3 +216,47 @@ def pass_reel(passes: list, stem, footer: str, title: str, frames_per_pass: int 
             fig.text(0.02, 0.05, p["value_label"], fontsize=10, color=t["ink"], fontweight="semibold")
 
     return animate(draw, n_frames, stem, footer, fps, size, theme=theme)
+
+
+def panels_reveal(panels: list, stem, footer: str, title: str, xlabel: str, labels: list | None = None,
+                  frames_per_point: int = 3, hold: int = 18, fps: int = FPS, theme: str = "light", size=(8.0, 5.6)) -> list:
+    """Stacked panels sharing one x axis (never two y-scales on one axis), revealed point by point.
+    panels: [{"ylabel", "y": values per x (1..n), "smooth": rolling values or None, "ref": (value, label) or None,
+    "invert": bool (draw the axis upside down, e.g. PPDA where lower = more pressing), "fmt": "{:.1f}"}].
+    labels: one caption per point (e.g. 'MD 7 v Arsenal'), shown above the panels."""
+    t = style.THEMES[theme]
+    cols = style.palette(theme)
+    n = len(panels[0]["y"])
+    xs = np.arange(1, n + 1)
+    n_frames = n * frames_per_point + hold
+
+    def draw(fig, i):
+        k = min(n, i // frames_per_point + 1)
+        fig.text(0.02, 0.955, title, fontsize=10.5, color=t["ink"], fontweight="semibold", va="center")
+        if labels:
+            fig.text(0.02, 0.91, labels[k - 1], fontsize=9, color=t["muted"], va="center")
+        h = 0.74 / len(panels)
+        for j, p in enumerate(panels):
+            ax = fig.add_axes([0.1, 0.1 + (len(panels) - 1 - j) * (h + 0.025), 0.74, h - 0.02])
+            y = np.asarray(p["y"], float)
+            lo, hi = np.nanmin(y), np.nanmax(y)
+            pad = (hi - lo) * 0.12 + 1e-9
+            if p.get("ref"):
+                ax.axhline(p["ref"][0], color=t["axis"], lw=1, ls="--", zorder=1)
+                ax.text(n + 0.6, p["ref"][0], p["ref"][1], fontsize=7, color=t["muted"], va="center", clip_on=False)
+            ax.scatter(xs[:k], y[:k], s=14, color=cols[j], alpha=0.55, lw=0, zorder=2)
+            if p.get("smooth") is not None:
+                sm = np.asarray(p["smooth"], float)
+                ax.plot(xs[:k], sm[:k], color=cols[j], lw=2.2, zorder=3)
+            ax.scatter([xs[k - 1]], [y[k - 1]], s=40, color=cols[j], edgecolor=t["surface"], lw=1.2, zorder=4)
+            ax.text(xs[k - 1] + 0.4, y[k - 1], p.get("fmt", "{:.1f}").format(y[k - 1]), fontsize=8, color=t["ink"],
+                    va="center", zorder=5)
+            ax.set_xlim(0.5, n + 0.5)
+            ax.set_ylim((hi + pad, lo - pad) if p.get("invert") else (lo - pad, hi + pad))
+            ax.set_ylabel(p["ylabel"], fontsize=8.5)
+            if j < len(panels) - 1:
+                ax.set_xticklabels([])
+            else:
+                ax.set_xlabel(xlabel)
+
+    return animate(draw, n_frames, stem, footer, fps, size, theme=theme)

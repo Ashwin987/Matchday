@@ -27,7 +27,8 @@ CLEAN = ROOT / "data" / "clean"
 DEV = ["2024-25", "2025-26"]
 TEMPLATE = Path(__file__).with_name("gallery_template.html")
 SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, out-of-fold)"),
-            ("xpass", "xPass model (xpass-v1, no team context; development seasons, out-of-fold)")]
+            ("xpass", "xPass model (xpass-v1, no team context; development seasons, out-of-fold)"),
+            ("context", "Team context (context-v1; descriptive, rebuilt from events, all seasons)")]
 
 
 class Manifest:
