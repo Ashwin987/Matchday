@@ -391,3 +391,35 @@ Possessions from throw-ins, goal kicks and own-half free kicks are therefore eit
 **Output files:**
 - `phase_v1_3_examples.csv`: 5 example possessions per phase, development seasons.
 - `phase_v1_3_by_began_how.csv`: phase counts by how the possession began.
+
+# context-v1.4: phases (labels only)
+
+**Code:** [src/context_v14.py](../src/context_v14.py). It writes `possession_phases_v1_4.parquet`, which carries every v1.3 column unchanged.
+
+**The possession definition is unchanged:** `xg_features.possessions` is still the one used by xG and xPass. v1.4 changes labels only.
+
+## Rule 1: brief loss
+
+Our possession counts as a **continuation** of our previous possession when all of these hold:
+- it began with an open-play change of possession;
+- the opponent's possession just before it, in the same period, was brief: one event of the opponent's own, or under 2 s;
+- that opponent possession contained no completed opponent pass;
+- the possession before that one, also in the same period, was ours.
+
+**What happens to a continuation:**
+- It takes that earlier possession's v1.4 phase. Phases are resolved in order, so a chain of continuations carries the first phase through.
+- It is flagged `recovered_after_brief_loss`, and `continues_poss_seq` records which possession it continues.
+- It is never a new counter or high regain on its own.
+
+## Rule 2: counter progression
+
+**What counts toward the 30 m in 10 s:** only ground gained while we keep the ball. That is the furthest x reached by our events: the event's x, plus the end x of a completed pass. WhoScored has no carry events, so a carry shows up as our next event further upfield and is counted that way.
+
+**Where the count stops:** at the first lost ball.
+- Our failed pass or offside pass: its start counts, its end does not.
+- Our failed take-on, dispossession or failed touch: it counts at its own x.
+- An opponent's tackle: nothing after it counts.
+
+**Outputs:**
+- `kept_advance_10s_m` replaces `advance_10s_m` in the counter rule.
+- `kept_stop` says what ended the count.
