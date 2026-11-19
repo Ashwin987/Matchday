@@ -261,7 +261,8 @@ def _build(open_browser=True) -> dict:
 
 
 def build_v11(open_browser=False) -> dict:
-    """context-v1.1 visuals only, added to the existing manifest and gallery (v1 visuals are left as they are)."""
+    """Block and line visuals (context-v1.2: no deprecated measure is drawn), added to the existing manifest and
+    gallery; v1 visuals are left as they are."""
     with style.theme("light"):
         return _build_v11(open_browser)
 
@@ -270,47 +271,51 @@ def _build_v11(open_browser=False) -> dict:
     import csv
     import context_v11 as v11
     dv = cl.data_version()
-    t = pd.read_parquet(cl.OUT / "team_match_style_v1_1.parquet")
+    import context_v12 as v12
+    t = pd.read_parquet(cl.OUT / "team_match_style_v1_2.parquet")
     rec = pd.read_parquet(cl.OUT / "opponent_receptions_v1_1.parquet")
     w = json.loads((cl.OUT / "mix_weights_v1_1.json").read_text())["weights"]
-    ps = v11.pooled_season(t, w).reset_index()
+    ps = v11.pooled_season(t, w)
+    ps["offside_trap_usage"] = t.groupby(["season", "team"]).offside_trap_usage.sum()
+    ps = ps.reset_index()
     th, cols = style.THEMES["light"], style.palette("light")
     scol = {s: cols[i] for i, s in enumerate(SEASONS)}
-    MV = v11.V11
+    MV = v12.V12
     new = []
 
-    # 1. offside line height vs mix-adjusted block height, every team-season, labelled
+    # 1. offside-trap usage (offsides against per match) vs mix-adjusted block height, every team-season, labelled.
+    #    The v1.1 offside line (where offside passes were aimed) is deprecated in context-v1.2 and not drawn.
+    ps["trap_per_match"] = ps.offside_trap_usage / ps.matches
     foot = style.footer_text(dv, MV, "2024-25 to 2026-27", len(t), "team-matches")
     fig = style.figure("slide")
     ax = fig.add_axes([0.07, 0.1, 0.9, 0.78])
     for s in SEASONS:
         e = ps[ps.season == s]
-        ax.scatter(e.block_height_mix_m, e.offside_line_m, s=40 if s != "2026-27" else 28, color=scol[s],
+        ax.scatter(e.block_height_mix_m, e.trap_per_match, s=40 if s != "2026-27" else 28, color=scol[s],
                    edgecolor=th["surface"], lw=1, zorder=3,
                    label=f"{s} ({'10' if s == '2026-27' else '38'} matches per team)")
     ax.axvline(ps.block_height_mix_m.median(), color=th["axis"], lw=0.9, ls="--", zorder=1)
-    ax.axhline(ps.offside_line_m.median(), color=th["axis"], lw=0.9, ls="--", zorder=1)
+    ax.axhline(ps.trap_per_match.median(), color=th["axis"], lw=0.9, ls="--", zorder=1)
     pad_x = (ps.block_height_mix_m.max() - ps.block_height_mix_m.min()) * 0.06
-    pad_y = (ps.offside_line_m.max() - ps.offside_line_m.min()) * 0.06
+    pad_y = (ps.trap_per_match.max() - ps.trap_per_match.min()) * 0.06
     ax.set_xlim(ps.block_height_mix_m.min() - pad_x, ps.block_height_mix_m.max() + pad_x)
-    ax.set_ylim(ps.offside_line_m.min() - pad_y, ps.offside_line_m.max() + pad_y)
-    style.place_labels(ax, ps.block_height_mix_m.tolist(), ps.offside_line_m.tolist(),
+    ax.set_ylim(ps.trap_per_match.min() - pad_y, ps.trap_per_match.max() + pad_y)
+    style.place_labels(ax, ps.block_height_mix_m.tolist(), ps.trap_per_match.tolist(),
                        [f"{a} {short_season(s)}" for a, s in zip(ps.team, ps.season)], fontsize=6.5)
     ax.set_xlabel("mix-adjusted block height (m from own goal line): defensive-action heights at the league action mix")
-    ax.set_ylabel("offside line (m from own goal line): mean position of opponents caught offside")
-    ax.legend(loc="upper left", fontsize=8)
-    fig.text(0.07, 0.955, "Defensive line from offsides vs block height, every team-season", fontsize=11.5,
+    ax.set_ylabel("offside-trap usage: opponents caught offside per match")
+    ax.legend(loc="upper center", fontsize=8)
+    fig.text(0.07, 0.955, "Offside-trap usage vs block height, every team-season", fontsize=11.5,
              fontweight="semibold", color=th["ink"], va="center")
-    fig.text(0.07, 0.917, f"Season values pool every match. Dashed lines: medians. Offsides per team-season: "
-             f"{int(ps.offsides_against.min())}-{int(ps.offsides_against.max())} (2026-27 has few: read with care).",
-             fontsize=8.5, color=th["muted"], va="center")
-    p = style.save(fig, OUT / "offside_line_vs_block_height.png", foot)
-    new.append((p, "static", "Offside line height vs mix-adjusted block height for every team-season, labelled.",
-                "2024-25 to 2026-27"))
+    fig.text(0.07, 0.917, "Season values pool every match. Dashed lines: medians. 2026-27 has 10 matches per team: read "
+             "with care.", fontsize=8.5, color=th["muted"], va="center")
+    p = style.save(fig, OUT / "offside_trap_usage_vs_block_height.png", foot)
+    new.append((p, "static", "Offside-trap usage (opponents caught offside per match) vs mix-adjusted block height, "
+                "every team-season, labelled.", "2024-25 to 2026-27"))
 
-    # 2. heatmap of opponent receptions: 3 highest-line and 3 deepest teams of 2025-26 (offside line, pooled)
-    s25 = ps[ps.season == "2025-26"].sort_values("offside_line_m", ascending=False)
-    picks = [(r.team, "high line") for r in s25.head(3).itertuples()] + [(r.team, "deep line") for r in s25.tail(3).itertuples()]
+    # 2. heatmap of opponent receptions: the 3 highest and 3 deepest blocks of 2025-26 (mix-adjusted, pooled)
+    s25 = ps[ps.season == "2025-26"].sort_values("block_height_mix_m", ascending=False)
+    picks = [(r.team, "high block") for r in s25.head(3).itertuples()] + [(r.team, "deep block") for r in s25.tail(3).itertuples()]
     ids = t[t.season == "2025-26"].drop_duplicates("team").set_index("team").team_id
     r25 = rec[rec.season == "2025-26"]
     bx, by = np.linspace(0, 105, 22), np.linspace(0, 68, 15)
@@ -331,9 +336,9 @@ def _build_v11(open_browser=False) -> dict:
                   aspect="auto")
         row = s25[s25.team == team].iloc[0]
         ax.axvline(row.block_height_mix_m, color=cols[1], lw=1.6, zorder=3)
-        ax.axvline(row.offside_line_m, color=th["ink"], lw=1.4, ls="--", zorder=3)
-        ax.set_title(f"{team} ({kind})\noffside line {row.offside_line_m:.1f} m · block {row.block_height_mix_m:.1f} m · "
-                     f"{row.recv_share_behind_block:.0%} received >5 m behind the block", fontsize=8.2, loc="left")
+        ax.axvline(row.block_height_mix_m - v11.BEHIND_M, color=th["ink"], lw=1.2, ls="--", zorder=3)
+        ax.set_title(f"{team} ({kind})\nblock {row.block_height_mix_m:.1f} m · {row.trap_per_match:.1f} offsides against "
+                     f"per match · {row.recv_share_behind_block:.0%} received >5 m behind the block", fontsize=8.2, loc="left")
         im = ax.images[-1]
         ax.text(1, -4, f"{n:,} opponent receptions · own goal on the left", fontsize=7, color=th["muted"])
     cax = fig.add_axes([0.74, 0.872, 0.22, 0.011])
@@ -341,15 +346,16 @@ def _build_v11(open_browser=False) -> dict:
     cb.set_label("% of opponent receptions per cell", fontsize=7.5)
     cb.ax.xaxis.set_label_position("top")
     cb.ax.tick_params(labelsize=7)
-    fig.text(0.02, 0.955, "Where opponents received the ball, 2025-26: the three highest and three deepest defensive lines",
+    fig.text(0.02, 0.955, "Where opponents received the ball, 2025-26: the three highest and three deepest blocks",
              fontsize=11.5, fontweight="semibold", color=th["ink"], va="center")
     fig.text(0.02, 0.918, "Defending team's frame (own goal at x = 0, left). Colour = share of the team's opponent receptions "
-             "in each 5 m cell (same scale in all panels). Orange line: mix-adjusted block height; dashed: offside line.",
+             "in each 5 m cell (same scale in all panels). Orange: mix-adjusted block height; dashed: 5 m behind it.",
              fontsize=8.5, color=th["muted"], va="center")
     p = style.save(fig, OUT / "opponent_receptions_high_vs_deep.png",
                    style.footer_text(dv, MV, "2025-26", int(sum(g[1] for g in grids.values())), "receptions"))
-    new.append((p, "static", "Heatmaps of opponent receptions against the 3 highest-line and 3 deepest teams of 2025-26.",
+    new.append((p, "static", "Heatmaps of opponent receptions against the 3 highest and 3 deepest blocks of 2025-26.",
                 "2025-26"))
+    retired = {"context/offside_line_vs_block_height.png"}      # drew the deprecated v1.1 offside line
 
     man = bv.Manifest(dv)
     with (bv.OUT / "manifest.csv").open(encoding="utf-8") as fh:
@@ -357,7 +363,7 @@ def _build_v11(open_browser=False) -> dict:
     names = {Path(p).relative_to(bv.OUT).as_posix() for p, *_ in new}
     for p, kind, cap, season in new:
         man.add(p, kind, "context", MV, cap, season)
-    man.rows = [r for r in old if r["file"] not in names] + man.rows
+    man.rows = [r for r in old if r["file"] not in names | retired] + man.rows
     man.write()
     gallery = bv.write_gallery(man, dv, MV)
     if open_browser:

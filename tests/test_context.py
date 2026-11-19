@@ -276,7 +276,7 @@ def test_context_visuals_are_in_the_manifest_with_footers_and_no_urls():
             "team_style_explorer.html", "pressing_through_season.gif"} <= files
     for r in rows:
         p = VIS / r["file"]
-        assert p.exists() and p.stat().st_size > 0 and r["model_version"] in ("context-v1", "context-v1.1")
+        assert p.exists() and p.stat().st_size > 0 and r["model_version"] in ("context-v1", "context-v1.1", "context-v1.2")
         if p.suffix == ".png":
             foot = Image.open(p).info.get("Description", "")
         elif p.suffix == ".gif":

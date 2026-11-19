@@ -313,3 +313,49 @@ The manager of both teams is read from every saved match page: `managerName` in 
 - offsides against equal to the opponent's offsides;
 - the opponent's completed passes and crosses;
 - receptions equal to completed passes − restarts + completed open-play crosses.
+
+# context-v1.2
+
+**What changed:** phases v1.2 and the offside measures.
+
+**Earlier files are not modified.** v1.2 writes new files that carry every earlier column unchanged:
+- `possession_phases_v1_2.parquet`
+- `team_match_style_v1_2.parquet`
+
+**Code:** [src/context_v12.py](../src/context_v12.py)
+
+## Phases v1.2
+
+**Turnover requirement:** counter and high regain need a real open-play turnover. A possession counts as one when both of these hold:
+- it was won in open play (`won_by` is "high regain" or "other regain");
+- the gaining team made a tackle (a Tackle event, i.e. a won tackle), an interception, a ball recovery or a won aerial duel, either as the possession's first event or among the three in-play events before it (same period).
+
+**A restart never starts a turnover.** The phase is the first rule that matches:
+
+| Phase | Rule |
+|---|---|
+| Set piece | Corner, free kick in the attacking half, or penalty (as in v1.1) |
+| Counter | Turnover, then ≥ 30 m toward goal within 10 s |
+| High regain | Turnover starting at x ≥ 70 |
+| Settled attack | ≥ 20 s or ≥ 8 passes |
+| Transition other | Everything else |
+
+Possessions from throw-ins, goal kicks and own-half free kicks are therefore either settled attack or transition other. The `restart_type` and `turnover_event` columns are kept.
+
+## Offside measures
+
+**`offside_trap_usage`:** offsides against per match, meaning the opponent's `OffsideGiven` events. It equals the v1.1 column `offsides_against` and is split by game state.
+
+**`provoked_line_height_m`:** the mean x of the defending team's `OffsideProvoked` events, i.e. the position of the defender who played the attacker offside, in that team's own frame.
+- **Rule:** kept only if its split-half reliability is ≥ 0.6 in both development seasons.
+- **Result: rejected.** Split-half was 0.40 in 2024-25 and 0.44 in 2025-26.
+- Its values are kept for diagnosis only, in `provoked_line_rejected_v1_2.parquet`.
+
+**`offside_line_m` (v1.1) is deprecated.** It is where offside passes were aimed, not where the line was, and its split-half is 0.31–0.41.
+- The column stays in the tables.
+- Nothing downstream uses it, and a test checks this.
+- `measure_registry_v1_2.json` records the decision.
+
+**Visuals:**
+- The block visuals now show offside-trap usage against block height.
+- The heatmaps pick teams by mix-adjusted block height.
