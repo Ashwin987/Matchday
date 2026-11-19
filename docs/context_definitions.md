@@ -359,3 +359,35 @@ Possessions from throw-ins, goal kicks and own-half free kicks are therefore eit
 **Visuals:**
 - The block visuals now show offside-trap usage against block height.
 - The heatmaps pick teams by mix-adjusted block height.
+
+# context-v1.3: phases
+
+**Code:** [src/context_v13.py](../src/context_v13.py). It writes `possession_phases_v1_3.parquet`, which carries every v1.2 column unchanged.
+
+**What can start a counter or high regain:** any open-play change of possession. That means the possession was won in open play (`won_by` is "high regain" or "other regain") and it did not start from a restart. It does not matter how the ball changed hands:
+- the opponent's failed or intercepted pass;
+- a dispossession;
+- a lost duel or take-on;
+- a loose ball collected;
+- one of our defensive actions.
+
+**Restarts never start one:** throw-ins, goal kicks, kick-offs, free kicks, corners and penalties.
+
+**Rules kept from earlier versions:**
+- Counter: at least 30 m toward goal within 10 s.
+- High regain: starts at x ≥ 70.
+- Set piece: as in v1.1.
+- Restarts: as in v1.2, so a throw-in, goal kick or own-half free kick possession is either a settled attack or transition other.
+
+**`began_how`** describes how each possession began, as a check; it does not affect the phase. It is worked out from the start event and the three in-play events before it, and the first matching category wins:
+1. failed or intercepted pass;
+2. dispossession;
+3. lost duel or take-on;
+4. our defensive action, including keeper sweeps, pickups, claims and punches;
+5. loose ball collected.
+
+`began_events` lists the events it was worked out from.
+
+**Output files:**
+- `phase_v1_3_examples.csv`: 5 example possessions per phase, development seasons.
+- `phase_v1_3_by_began_how.csv`: phase counts by how the possession began.
