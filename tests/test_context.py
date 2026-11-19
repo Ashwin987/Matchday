@@ -276,7 +276,7 @@ def test_context_visuals_are_in_the_manifest_with_footers_and_no_urls():
             "team_style_explorer.html", "pressing_through_season.gif"} <= files
     for r in rows:
         p = VIS / r["file"]
-        assert p.exists() and p.stat().st_size > 0 and r["model_version"] == "context-v1"
+        assert p.exists() and p.stat().st_size > 0 and r["model_version"] in ("context-v1", "context-v1.1")
         if p.suffix == ".png":
             foot = Image.open(p).info.get("Description", "")
         elif p.suffix == ".gif":
@@ -287,5 +287,5 @@ def test_context_visuals_are_in_the_manifest_with_footers_and_no_urls():
             foot = re.search(r"<footer>(.*?)</footer>", t).group(1)
         else:
             foot = p.read_bytes().decode("latin-1")
-        assert r["data_version"] in foot and "context-v1" in foot, r["file"]
+        assert r["data_version"] in foot and r["model_version"] in foot, r["file"]
     assert "context" in (VIS / "index.html").read_text(encoding="utf-8")

@@ -97,7 +97,7 @@ def data_version() -> str:
 
 # --------------------------------------------------------------------------------------------- loading
 def load_inputs(match_ids=None) -> dict:
-    cols = ["match_id", "event_uid", "period", "minute", "second", "team_id", "player_id", "type", "outcome", "is_touch",
+    cols = ["match_id", "event_uid", "period", "minute", "second", "team_id", "player_id", "player_name", "type", "outcome", "is_touch",
             "x_m", "y_m", "end_x_m", "end_y_m", "is_own_goal", "qualifiers"]
     filt = [("match_id", "in", sorted(match_ids))] if match_ids is not None else None
     ev = pd.read_parquet(CLEAN / "events_all.parquet", columns=cols, filters=filt)

@@ -218,3 +218,98 @@ Rules are checked in this order, and the first one that matches wins:
   - dates fall inside 1 July – 30 June;
   - no overlapping spells;
   - every match is covered by exactly one spell.
+
+# context-v1.1
+
+**What changed:** managers, the phase fix, and block and line measures.
+
+**The v1 files are not modified.** v1.1 writes new files that carry every v1 column unchanged; this is tested against both column values and file hashes:
+- `team_match_style_v1_1.parquet`
+- `possession_phases_v1_1.parquet`
+
+**Code:**
+- [src/context_v11.py](../src/context_v11.py)
+- [src/context_managers.py](../src/context_managers.py)
+
+## Managers
+
+### The filled file
+
+`data/context/managers_filled.csv` holds one row per manager spell, and a team-season may have several. It is read by `context_managers.load_managers` and is never modified.
+
+**Dates:**
+- A blank `start_date` means the team's first match of that season.
+- A blank `end_date` means the team's last match of that season.
+
+**Team names:** these are mapped to the data's names, either exactly or through `TEAM_ALIASES`. The full mapping is in `manager_team_mapping.csv`.
+
+**Validation fails, listing every problem, unless:**
+- every team name maps to a team in the data;
+- every team-season in the data has at least one spell;
+- every spell has a manager;
+- dates fall inside 1 July – 30 June;
+- each spell starts on or before it ends;
+- no spells overlap;
+- every league match is covered by exactly one spell.
+
+**Same-day handovers:** if one spell ends and the next starts on the same date, and the team has no match that day, this is not an overlap. It is recorded in the `handover_day` column.
+
+### Cross-check
+
+The manager of both teams is read from every saved match page: `managerName` in the `matchCentreData` object. This is read-only and goes to `page_managers.parquet`.
+
+**When names agree:** they are compared without accents or case. They agree when every word of the shorter name appears in the longer one; pages often give full names, e.g. "Marco Alexandre Saraiva da Silva" for "Marco Silva".
+
+**Output:** `manager_by_match.parquet`, one row per team per league match, with these columns:
+- `manager`: the value to use;
+- `source`: "both agree", "page" or "table";
+- `disagreement`;
+- `table_ambiguous`;
+- both raw values.
+
+**Which value is used:**
+- Where the page and table disagree, the page value is used and the row is flagged.
+- A match that a table failing validation covers with two spells is marked `table_ambiguous`, and the page value is used.
+
+**Disagreements** are listed in `manager_disagreements.csv`; the validation result is in `managers_validation.txt`.
+
+## Phases v1.1
+
+**Set piece** is now only a possession that starts from:
+- a corner;
+- a free kick in the attacking half (start x ≥ 52.5; direct free-kick shots included);
+- a penalty.
+
+**Other restarts:** possessions starting from a throw-in, a goal kick or an own-half free kick take the phase of what follows. The v1 rules (counter, high regain, settled attack, transition other) apply with the restart in place of the regain. For example:
+- a goal kick followed by 30 m toward goal within 10 s is a counter;
+- a throw-in taken at x ≥ 70 is a high regain.
+
+**Kick-offs** keep their v1 label.
+
+**Restart type:** `restart_type` records how each possession started, with one of these values: corner, free kick (attacking half), free kick (own half), penalty, throw-in, goal kick, kick-off, none.
+
+## Block and line measures
+
+**Frame:** every x is in the defending team's frame, measured in metres from its own goal line. Opponent events are rotated with x → 105 − x.
+
+**Game state:** each measure is split by the defending team's game state (leading, level, trailing). The components are stored as well, so season values pool sums.
+
+| Measure | Definition |
+|---|---|
+| `tackle_height_m`, `interception_height_m`, `clearance_height_m`, `block_action_height_m` | Mean x of each verified action type: tackles attempted, interceptions, clearances, blocks. |
+| `block_height_mix_m` | Σ w_k × height_k, with fixed weights w_k equal to each type's league share among the four types over the development seasons (`mix_weights_v1_1.json`). A type with no action in that match or state is left out, and the remaining weights are rescaled. |
+| `offsides_against` | Count of the opponent's `OffsideGiven` events: the player caught offside, which is the event the verified tables count as offsides. |
+| `offside_line_m` | Mean of 105 − x over those events. |
+| `recv_mean_x_m` | Mean x of the opponent's completed open-play passes, where they were received (105 − end x). |
+| `recv_share_def_third` | Share of those passes received at x < 35. |
+| `recv_share_behind_block` | Share received more than 5 m behind that match's `block_height_mix_m`. |
+
+**Offside coordinate:** `OffsideGiven.x` (attacker frame) equals the end point of the linked `OffsidePass` in 99.9% of cases. It is where the offside pass was aimed, not where the attacker stood when the ball was played, so it is a noisy proxy for the line. Balls played to the byline give "lines" near the goal line, and 11 of 2,824 positions lie in the attacker's own half. See `offside_coordinate_check.csv`.
+
+**Receptions** are the opponent's completed passes under the verified pass definition (not Cross, ThrowIn or KeeperThrow), minus restarts (corner, free kick, goal kick), plus completed open-play crosses.
+
+**Verification** (`verification_v1_1.csv`) requires 0 mismatches against the verified tables on:
+- the counts behind (a);
+- offsides against equal to the opponent's offsides;
+- the opponent's completed passes and crosses;
+- receptions equal to completed passes − restarts + completed open-play crosses.
