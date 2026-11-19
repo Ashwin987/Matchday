@@ -371,3 +371,64 @@ def team_style_explorer(path, data: dict, footer: str, title: str, subtitle: str
     "m": {ts, date, opp, home, score, v: [[per descriptor, per match]]}, "med": {season idx: [median per descriptor]},
     "start": {t, s}}."""
     return page(path, title, subtitle, footer, TEAM_STYLE_BODY, TEAM_STYLE_JS, data)
+
+
+# ------------------------------------------------------------------------------------------ style ratings
+STYLE_RATINGS_BODY = """
+<div class="controls"><label>Team<select id="tt"></select></label><label>Metric<select id="mm"></select></label>
+<label>Show<span><button id="sa" class="on">All seasons</button></span></label><div class="stats" id="st"></div></div>
+<div class="card"><h3 style="font-size:14px;margin:2px 0 6px" id="h1"></h3><div id="c1"></div>
+<div class="legend" id="lg1"></div></div>
+<div class="card" style="margin-top:16px"><h3 style="font-size:14px;margin:2px 0 6px" id="h2"></h3><div id="c2"></div>
+<div class="legend" id="lg2"></div></div>
+"""
+
+STYLE_RATINGS_JS = r"""
+const L=D.lk,M=D.metrics,R=D.rows;
+const tt=document.getElementById('tt'),mm=document.getElementById('mm');
+opts(tt,L.teams.map((t,i)=>[i,t]).sort((a,b)=>a[1].localeCompare(b[1])));opts(mm,M.map((m,i)=>[i,m.label]));
+tt.value=String(D.start.t);mm.value='0';
+function rowsFor(t){const out=[];for(let i=0;i<R.t.length;i++)if(R.t[i]===t)out.push(i);return out;}
+function chart(ids,get,lo,hi,obs,title,unit,changes,zero){
+  const W=1100,H=300,l=56,r=12,t=14,b=34,n=ids.length;if(!n)return '<p class="muted">No matches.</p>';
+  let vmin=Infinity,vmax=-Infinity;ids.forEach((i,k)=>{[get(i),lo(i),hi(i),obs?obs(i):null].forEach(v=>{if(v!==null&&!isNaN(v)){vmin=Math.min(vmin,v);vmax=Math.max(vmax,v);}});});
+  if(zero){vmin=Math.min(vmin,0);vmax=Math.max(vmax,0);}const pad=(vmax-vmin)*0.08||1;vmin-=pad;vmax+=pad;
+  const X=k=>l+(n>1?k/(n-1):0.5)*(W-l-r),Y=v=>t+(1-(v-vmin)/(vmax-vmin))*(H-t-b);
+  let g=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">`;
+  for(let q=0;q<=4;q++){const v=vmin+(vmax-vmin)*q/4;g+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/>`+
+    `<text x="${l-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${fmt(v,2)}</text>`;}
+  if(zero)g+=`<line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--faint)"/>`;
+  let prev=null;ids.forEach((i,k)=>{const s=R.s[i];if(prev!==null&&s!==prev)g+=`<line x1="${X(k-0.5)}" x2="${X(k-0.5)}" y1="${t}" y2="${H-b}" stroke="var(--faint)" stroke-dasharray="2 3"/>`+
+    `<text x="${X(k-0.5)+4}" y="${t+11}" font-size="11" fill="var(--muted)">${esc(L.seasons[s])}</text>`;prev=s;});
+  if(prev!==null)g+=`<text x="${l+4}" y="${t+11}" font-size="11" fill="var(--muted)">${esc(L.seasons[R.s[ids[0]]])}</text>`;
+  changes.forEach(k=>{g+=`<line x1="${X(k)}" x2="${X(k)}" y1="${t}" y2="${H-b}" stroke="var(--accent2)" stroke-width="1.5"/>`+
+    `<text x="${X(k)+3}" y="${H-b-4}" font-size="10.5" fill="var(--accent2)">${esc(L.managers[R.mg[ids[k]]])}</text>`;});
+  let band='',top='',bot='';ids.forEach((i,k)=>{top+=(k?'L':'M')+X(k).toFixed(1)+' '+Y(hi(i)).toFixed(1);});
+  for(let k=n-1;k>=0;k--)bot+='L'+X(k).toFixed(1)+' '+Y(lo(ids[k])).toFixed(1);
+  g+=`<path d="${top}${bot}Z" fill="var(--accent)" fill-opacity=".15" stroke="none"/>`;
+  let line='';ids.forEach((i,k)=>{line+=(k?'L':'M')+X(k).toFixed(1)+' '+Y(get(i)).toFixed(1);});
+  g+=`<path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  if(obs)ids.forEach((i,k)=>{const v=obs(i);if(v!==null&&!isNaN(v))g+=`<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.6" fill="var(--faint)" fill-opacity=".7"/>`;});
+  ids.forEach((i,k)=>{g+=`<rect data-i="${i}" x="${(X(k)-Math.max(2,(W-l-r)/n/2)).toFixed(1)}" y="${t}" width="${Math.max(4,(W-l-r)/n).toFixed(1)}" height="${H-t-b}" fill="transparent"/>`;});
+  g+=`<text x="${(l+W-r)/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="var(--muted)">matches in date order (dashed: new season; orange: manager change)</text></svg>`;return g;}
+function tipFor(i,m){return `<b>${esc(R.d[i])}</b> · ${R.h[i]?'v':'at'} <b>${esc(L.teams[R.o[i]])}</b> · ${esc(R.res[i])}<br>`+
+  `manager: ${esc(L.managers[R.mg[i]])}<br>pre-match rating a: <b>${fmt(R.a[m][i],3)}</b> (80%: ${fmt(R.a[m][i]-1.2816*R.as[m][i],3)} to ${fmt(R.a[m][i]+1.2816*R.as[m][i],3)})`+
+  (R.b[m]?`<br>opponent effect b: ${fmt(R.b[m][i],3)}`:'')+`<br>observed: ${fmt(R.y[m][i],3)}${R.lc[i]?'<br><span class="m">low confidence (first 5 matches)</span>':''}`;}
+function draw(){const t=+tt.value,m=+mm.value,met=M[m],ids=rowsFor(t);const changes=[];
+  ids.forEach((i,k)=>{if(k&&R.mg[i]!==R.mg[ids[k-1]]&&R.s[i]===R.s[ids[k-1]])changes.push(k);});
+  document.getElementById('h1').textContent=`${L.teams[t]}: ${met.label}, pre-match rating a (own style, vs an average opponent) with 80% band`;
+  document.getElementById('c1').innerHTML=chart(ids,i=>R.a[m][i],i=>R.a[m][i]-1.2816*R.as[m][i],i=>R.a[m][i]+1.2816*R.as[m][i],null,met.label,'',changes,true);
+  document.getElementById('lg1').textContent=met.note+' Hover a match for the opponent, result and values.';
+  const has=!!R.b[m];document.getElementById('h2').textContent=has?`${L.teams[t]}: opponent effect b (what ${L.teams[t]} does to its opponents' ${met.label}) with 80% band; grey dots: observed ${met.label}`:`${met.label} is zero-sum: no separate opponent effect (the opponent enters as minus its own rating)`;
+  document.getElementById('c2').innerHTML=has?chart(ids,i=>R.b[m][i],i=>R.b[m][i]-1.2816*R.bs[m][i],i=>R.b[m][i]+1.2816*R.bs[m][i],null,met.label,'',changes,true):'';
+  document.getElementById('lg2').textContent=has?'b > 0: opponents show more of this metric against this team than against an average team.':'';
+  document.getElementById('st').textContent=`${ids.length} matches · rating units: ${met.unit}`;
+  document.querySelectorAll('#c1 svg,#c2 svg').forEach(svg=>{svg.addEventListener('mousemove',e=>{const x=e.target;if(x.dataset&&x.dataset.i!==undefined)showTip(e,tipFor(+x.dataset.i,m));else hideTip();});svg.addEventListener('mouseleave',hideTip);});}
+[tt,mm].forEach(x=>x.addEventListener('change',draw));draw();
+"""
+
+
+def style_ratings_explorer(path, data: dict, footer: str, title: str, subtitle: str) -> Path:
+    """data = {"lk": {teams, seasons, managers}, "metrics": [{label, note, unit}], "rows": {t, o, s, d, h, res, mg, lc,
+    a: [[per metric]], as: [[...]], b: [[...] or null], bs: [...], y: [[...]]}, "start": {t}}; rows in date order."""
+    return page(path, title, subtitle, footer, STYLE_RATINGS_BODY, STYLE_RATINGS_JS, data)
