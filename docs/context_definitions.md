@@ -423,3 +423,40 @@ Our possession counts as a **continuation** of our previous possession when all 
 **Outputs:**
 - `kept_advance_10s_m` replaces `advance_10s_m` in the counter rule.
 - `kept_stop` says what ended the count.
+
+# context-v1.5: phases (labels only)
+
+**Code:** [src/context_v15.py](../src/context_v15.py). It writes `possession_phases_v1_5.parquet`, which carries every v1.4 column unchanged. The possession definition is unchanged.
+
+## Counter progression
+
+`progress_10s_m` replaces v1.4 rule 2. It is the **net** metres gained toward goal by our kept-ball actions that start within the first 10 s of the possession, counted through the whole possession.
+
+**How each action counts:**
+
+| Action | Contribution |
+|---|---|
+| Completed pass | end x − start x (negative for a backward pass) |
+| Carry | x of our next event − where our previous action left the ball (a completed pass's end x, otherwise the previous event's x) |
+| Successful take-on | 0 itself; its gain comes through the carry that follows |
+| Failed pass, failed take-on, other failed action | 0, and the count carries on |
+
+**Two conditions on carries:**
+- no opponent event may come between the two actions;
+- the previous action must have kept the ball.
+
+So the movement after a failed action, once the opponent has touched the ball, is never counted as a carry.
+
+**Counter:** an open-play change of possession and `progress_10s_m` ≥ 30.
+
+**Everything else is unchanged:**
+- all other rules are as in v1.3;
+- v1.4's brief-loss rule, including set-piece continuations, still applies on top;
+- the continuation flags are identical to v1.4, which is tested.
+
+## Diagnosis
+
+`counter_goals_lost_in_v1_4.csv` lists the development-season goals that were counters in v1.3 but not in v1.4, with:
+- the reason (rule 1 or rule 2);
+- for rule 2, the event that stopped the count;
+- the goal's v1.5 phase.
