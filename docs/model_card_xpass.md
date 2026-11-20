@@ -304,11 +304,16 @@ The clean v1 vs v2 comparison runs ONCE on 2026-27 matches from round 11 onwards
 - **By-type check made noise-aware:** a pass type (>= 1,000 passes) fails only if the challenger's ECE minus v1's exceeds the 95th percentile of that difference across 200 bootstrap resamples of development matches. Everything else in the rule is unchanged.
 - **Reason:** the fixed 0.002 by-type tolerance failed even the no-context model (path a, v1's features retuned) on through balls (ECE 0.05140 vs v1 0.04641, 2,544 development passes), so it measures noise in small pass types rather than an effect of team context.
 
-| pass type | dev passes | dev ECE diff (b - v1) | bootstrap mean | 95th pct (limit) |
-|---|---|---|---|---|
-| cross | 18948 | -0.00292 | -0.00307 | 0.00047 |
-| keeper passes | 43676 | -0.00012 | 0.00018 | 0.00179 |
-| long ball | 46541 | -0.00235 | -0.00186 | 0.00024 |
-| open play | 558687 | 0.00016 | 0.00027 | 0.00073 |
-| set pieces | 63433 | 0.00020 | 0.00000 | 0.00133 |
-| through ball | 2544 | 0.00520 | 0.00554 | 0.01606 |
+### Amendment 2 (2026-11-20, before any 2026-27 round 11+ match existed locally)
+
+- **Limits recomputed at the test-set size:** 200 bootstrap sets of 100 development matches each replace resamples of the full development set. These are the limits in force; the full-development limits are kept for the record. Everything else in the registration is unchanged.
+- **Reason:** limits must match the test-set size.
+
+| pass type | dev passes | dev ECE diff (b - v1) | limit, full dev (superseded) | passes per 100-match set (median) | limit, 100-match sets (in force) |
+|---|---|---|---|---|---|
+| cross | 18948 | -0.00292 | 0.00047 | 2498 | 0.00713 |
+| keeper passes | 43676 | -0.00012 | 0.00179 | 5746 | 0.00365 |
+| long ball | 46541 | -0.00235 | 0.00024 | 6107 | 0.00404 |
+| open play | 558687 | 0.00016 | 0.00073 | 73662 | 0.00112 |
+| set pieces | 63433 | 0.00020 | 0.00133 | 8345 | 0.00356 |
+| through ball | 2544 | 0.00520 | 0.01606 | 335 | 0.03243 |

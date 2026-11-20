@@ -206,23 +206,31 @@ def freeze_challenger(d) -> dict:
     return {"settings": s, "sha256": h}
 
 
-def type_noise_thresholds(d, p_new, p_v1, seed: int = xm.SEED + 3) -> pd.DataFrame:
+TEST_SIZE = 100            # matches in the pre-registered clean test
+
+
+def type_noise_thresholds(d, p_new, p_v1, seed: int = xm.SEED + 3, n_matches: int | None = None) -> pd.DataFrame:
     """Per pass type: ECE(challenger) - ECE(v1) on N_BOOT_TYPE bootstrap resamples of development matches; the 95th
-    percentile is the noise-aware limit for the by-type check."""
+    percentile is the noise-aware limit for the by-type check. n_matches=None resamples as many matches as the
+    development set has (first amendment); n_matches=100 resamples sets the size of the clean test (second)."""
     mids = np.array(sorted(d.match_id.unique()))
     pos = d.match_id.map({m: i for i, m in enumerate(mids)}).values
     rng = np.random.default_rng(seed)
+    size = len(mids) if n_matches is None else n_matches
     y, g = d.completed.values.astype(float), d.calib_group.values
     groups = sorted(set(g))
     idx = {k: np.flatnonzero(g == k) for k in groups}
     diffs = {k: [] for k in groups}
+    npass = {k: [] for k in groups}
     for _ in range(N_BOOT_TYPE):
-        w = np.bincount(rng.integers(0, len(mids), len(mids)), minlength=len(mids))[pos].astype(float)
+        w = np.bincount(rng.integers(0, len(mids), size), minlength=len(mids))[pos].astype(float)
         for k, ix in idx.items():
             if w[ix].sum() > 0:
                 diffs[k].append(weighted_ece(y[ix], p_new[ix], w[ix]) - weighted_ece(y[ix], p_v1[ix], w[ix]))
+                npass[k].append(w[ix].sum())
     ones = np.ones(len(d))
-    return pd.DataFrame([{"group": k, "passes_dev": len(idx[k]),
+    return pd.DataFrame([{"group": k, "passes_dev": len(idx[k]), "matches_per_resample": size,
+                          "median_passes_per_resample": float(np.median(npass[k])),
                           "observed_diff_dev": weighted_ece(y[idx[k]], p_new[idx[k]], ones[idx[k]]) - weighted_ece(y[idx[k]], p_v1[idx[k]], ones[idx[k]]),
                           "boot_mean": float(np.mean(diffs[k])), "boot_p95": float(np.percentile(diffs[k], 95)),
                           "resamples": len(diffs[k])} for k in groups])
@@ -268,6 +276,42 @@ def amend_preregistration() -> dict:
            "original_registration": old}
     PREREG.write_text(json.dumps(new, indent=1), encoding="utf-8", newline="\n")
     return {"thresholds": thr, "challenger": ch, "prereg": new}
+
+
+def amend_limits_test_size() -> dict:
+    """Second amendment: by-type limits from bootstrap sets of TEST_SIZE development matches (the clean test's size).
+    Refuses if any round 11+ match exists, if the first amendment is missing, or if this one was already made."""
+    late = round11_matches()
+    if late:
+        raise RuntimeError(f"{len(late)} 2026-27 round 11+ matches already exist locally; the pre-registration can no longer be amended")
+    pr = json.loads(PREREG.read_text(encoding="utf-8"))
+    if "amendment" not in pr:
+        raise RuntimeError("the first amendment is missing")
+    if "amendment_2" in pr:
+        raise RuntimeError("the test-set-size limits were already registered")
+    d, _ = xm.dev_frame(m2.load(slim=True))
+    d = xm.as_goal(d)
+    oof = pd.read_parquet(OUT / "oof_dev.parquet")
+    assert (oof.event_uid.values == d.event_uid.values).all()
+    thr = type_noise_thresholds(d, oof[f"oof_{PATH_B_KEY}"].values, oof.xpass_v1.values, seed=xm.SEED + 4, n_matches=TEST_SIZE)
+    thr.to_csv(OUT / "prereg_type_thresholds_test_size.csv", index=False)
+    today = time.strftime("%Y-%m-%d")
+    chk = pr["by_type_ece_check"]
+    pr["by_type_ece_check"] = {
+        "definition": "a pass type fails only if ECE(challenger) - ECE(v1) on the new matches exceeds the 95th percentile of "
+                      f"that difference across {N_BOOT_TYPE} bootstrap resamples of {TEST_SIZE} development matches each (the "
+                      "size of the clean test); applies to pass types with >= 1,000 passes",
+        "resamples": N_BOOT_TYPE, "matches_per_resample": TEST_SIZE, "seed": xm.SEED + 4,
+        "file": "data/model/xpass_v2/prereg_type_thresholds_test_size.csv",
+        "p95_limits": {r.group: r.boot_p95 for r in thr.itertuples()},
+        "superseded_full_development_limits": {k: chk[k] for k in ("definition", "resamples", "seed", "file", "p95_limits")}}
+    pr["amended_on"] = today
+    pr["amendment_2"] = {"date": today, "round_11_plus_matches_present": 0,
+                         "changes": [f"by-type 95th-percentile limits recomputed from bootstrap sets of {TEST_SIZE} development "
+                                     "matches instead of resamples of the full development set; everything else unchanged"],
+                         "reason": "limits must match the test-set size"}
+    PREREG.write_text(json.dumps(pr, indent=1), encoding="utf-8", newline="\n")
+    return {"thresholds": thr, "prereg": pr}
 
 
 def rebuild_card() -> None:
@@ -454,10 +498,27 @@ def write_card(settings, h, dev, style, pos, surf, big, pathb: dict | None = Non
                   "- **By-type check made noise-aware:** a pass type (>= 1,000 passes) fails only if the challenger's ECE minus "
                   f"v1's exceeds the 95th percentile of that difference across {pr['by_type_ece_check']['resamples']} bootstrap "
                   "resamples of development matches. Everything else in the rule is unchanged.",
-                  f"- **Reason:** {a['reason']}.", "",
-                  md(thr.rename(columns={"group": "pass type", "passes_dev": "dev passes", "observed_diff_dev": "dev ECE diff (b - v1)",
-                                         "boot_mean": "bootstrap mean", "boot_p95": "95th pct (limit)"})
-                     [["pass type", "dev passes", "dev ECE diff (b - v1)", "bootstrap mean", "95th pct (limit)"]], 5), ""]
+                  f"- **Reason:** {a['reason']}.", ""]
+        if "amendment_2" in pr:
+            a2 = pr["amendment_2"]
+            t2 = pd.read_csv(OUT / "prereg_type_thresholds_test_size.csv")
+            both = thr[["group", "passes_dev", "observed_diff_dev", "boot_p95"]].merge(
+                t2[["group", "median_passes_per_resample", "boot_p95"]], on="group", suffixes=("_full", "_test"))
+            both["median_passes_per_resample"] = both.median_passes_per_resample.round().astype(int).astype(str)
+            both["passes_dev"] = both.passes_dev.astype(str)
+            lines += [f"### Amendment 2 ({a2['date']}, before any 2026-27 round 11+ match existed locally)", "",
+                      f"- **Limits recomputed at the test-set size:** 200 bootstrap sets of {TEST_SIZE} development matches "
+                      "each replace resamples of the full development set. These are the limits in force; the full-development "
+                      "limits are kept for the record. Everything else in the registration is unchanged.",
+                      f"- **Reason:** {a2['reason']}.", "",
+                      md(both.rename(columns={"group": "pass type", "passes_dev": "dev passes", "observed_diff_dev": "dev ECE diff (b - v1)",
+                                              "boot_p95_full": "limit, full dev (superseded)",
+                                              "median_passes_per_resample": f"passes per {TEST_SIZE}-match set (median)",
+                                              "boot_p95_test": f"limit, {TEST_SIZE}-match sets (in force)"}), 5), ""]
+        else:
+            lines += [md(thr.rename(columns={"group": "pass type", "passes_dev": "dev passes", "observed_diff_dev": "dev ECE diff (b - v1)",
+                                             "boot_mean": "bootstrap mean", "boot_p95": "95th pct (limit)"})
+                         [["pass type", "dev passes", "dev ECE diff (b - v1)", "bootstrap mean", "95th pct (limit)"]], 5), ""]
     card = xm.CARD.read_text(encoding="utf-8")
     if CARD_MARK.strip() in card:
         card = card[:card.index(CARD_MARK.strip())].rstrip("\n")

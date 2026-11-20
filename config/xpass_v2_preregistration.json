@@ -49,17 +49,32 @@
  "test_set": "2026-27 matches from round 11 onwards, run once when at least 100 such matches are saved",
  "rule": "the challenger replaces v1 only if its log loss beats v1's in >= 4 of 5 match-grouped folds of the new matches, its pooled ECE is no more than 0.002 above v1's (the clarified \"no worse\"), no pass type with >= 1,000 passes has |predicted - observed| > 0.03, and no pass type with >= 1,000 passes fails the noise-aware ECE check",
  "by_type_ece_check": {
-  "definition": "a pass type fails only if ECE(challenger) - ECE(v1) on the new matches exceeds the 95th percentile of that difference across 200 bootstrap resamples of development matches (computed at amendment, below); applies to pass types with >= 1,000 passes",
+  "definition": "a pass type fails only if ECE(challenger) - ECE(v1) on the new matches exceeds the 95th percentile of that difference across 200 bootstrap resamples of 100 development matches each (the size of the clean test); applies to pass types with >= 1,000 passes",
   "resamples": 200,
-  "seed": 20244,
-  "file": "data/model/xpass_v2/prereg_type_thresholds.csv",
+  "matches_per_resample": 100,
+  "seed": 20245,
+  "file": "data/model/xpass_v2/prereg_type_thresholds_test_size.csv",
   "p95_limits": {
-   "cross": 0.0004736481323993828,
-   "keeper passes": 0.0017892768096645188,
-   "long ball": 0.00024338874994093765,
-   "open play": 0.0007272060563770467,
-   "set pieces": 0.0013270033073653892,
-   "through ball": 0.016056691831596567
+   "cross": 0.007130037103634105,
+   "keeper passes": 0.003650430093738023,
+   "long ball": 0.004036795383444386,
+   "open play": 0.0011158918806839135,
+   "set pieces": 0.003562835207492422,
+   "through ball": 0.03243211573010078
+  },
+  "superseded_full_development_limits": {
+   "definition": "a pass type fails only if ECE(challenger) - ECE(v1) on the new matches exceeds the 95th percentile of that difference across 200 bootstrap resamples of development matches (computed at amendment, below); applies to pass types with >= 1,000 passes",
+   "resamples": 200,
+   "seed": 20244,
+   "file": "data/model/xpass_v2/prereg_type_thresholds.csv",
+   "p95_limits": {
+    "cross": 0.0004736481323993828,
+    "keeper passes": 0.0017892768096645188,
+    "long ball": 0.00024338874994093765,
+    "open play": 0.0007272060563770467,
+    "set pieces": 0.0013270033073653892,
+    "through ball": 0.016056691831596567
+   }
   }
  },
  "both models frozen": {
@@ -87,5 +102,13 @@
    "xpass-v1": "data/model/xpass_v1/settings.json",
    "xpass-v2": "data/model/xpass_v2/settings.json"
   }
+ },
+ "amendment_2": {
+  "date": "2026-11-20",
+  "round_11_plus_matches_present": 0,
+  "changes": [
+   "by-type 95th-percentile limits recomputed from bootstrap sets of 100 development matches instead of resamples of the full development set; everything else unchanged"
+  ],
+  "reason": "limits must match the test-set size"
  }
 }

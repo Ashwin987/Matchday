@@ -177,10 +177,11 @@ def test_preregistration_amended_for_path_b_with_noise_aware_type_check():
     s = (OUT / "challenger_path_b" / "settings.json").read_bytes()
     assert hashlib.sha256(s).hexdigest() == pr["challenger_settings_sha256"] == (OUT / "challenger_path_b" / "settings.sha256").read_text()
     lim = pr["by_type_ece_check"]
+    full = lim.get("superseded_full_development_limits", lim)            # first amendment's limits (kept after amendment 2)
     thr = pd.read_csv(OUT / "prereg_type_thresholds.csv")
-    assert lim["resamples"] == 200 and (thr.resamples == 200).all()
-    assert set(lim["p95_limits"]) == set(xm.CALIB_GROUP.values()) == set(thr.group)
-    assert all(np.isclose(lim["p95_limits"][r.group], r.boot_p95) for r in thr.itertuples())
+    assert full["resamples"] == 200 and (thr.resamples == 200).all()
+    assert set(full["p95_limits"]) == set(xm.CALIB_GROUP.values()) == set(thr.group)
+    assert all(np.isclose(full["p95_limits"][r.group], r.boot_p95) for r in thr.itertuples())
     assert pr["original_registration"]["settings_sha256"] == m2.settings_and_hash()[1]     # the original is kept
     with pytest.raises(RuntimeError):
         o.amend_preregistration()                                                            # never amended twice
@@ -202,3 +203,46 @@ def test_weighted_ece_matches_v1_ece_with_unit_weights():
     w = rng.integers(0, 3, 5000).astype(float)
     rep = np.repeat(np.arange(5000), w.astype(int))
     assert np.isclose(o.weighted_ece(y, p, w), v1.ece(y[rep], p[rep]))                     # weights = copied rows
+
+
+amended2 = pytest.mark.skipif(not (PREREG.exists() and "amendment_2" in json.loads(PREREG.read_text())), reason="not amended twice")
+
+
+@amended2
+def test_limits_in_force_are_at_test_set_size_and_full_dev_limits_kept():
+    import xpass_v2_outputs as o
+    pr = json.loads(PREREG.read_text())
+    a2, lim = pr["amendment_2"], pr["by_type_ece_check"]
+    assert a2["reason"] == "limits must match the test-set size" and a2["round_11_plus_matches_present"] == 0 and a2["date"]
+    t = pd.read_csv(OUT / "prereg_type_thresholds_test_size.csv")
+    assert lim["matches_per_resample"] == 100 == o.TEST_SIZE and (t.matches_per_resample == 100).all() and (t.resamples == 200).all()
+    assert set(lim["p95_limits"]) == set(t.group) == set(xm.CALIB_GROUP.values())
+    assert all(np.isclose(lim["p95_limits"][r.group], r.boot_p95) for r in t.itertuples())
+    full = pd.read_csv(OUT / "prereg_type_thresholds.csv").set_index("group")
+    assert all(np.isclose(lim["superseded_full_development_limits"]["p95_limits"][g], full.boot_p95[g]) for g in full.index)
+    # everything else in the registration is unchanged by amendment 2
+    for k in ("challenger_settings_sha256", "challenger_features", "challenger_gbm_params", "rule", "test_set", "amendment",
+              "original_registration", "both models frozen"):
+        assert k in pr
+    assert pr["amendment"]["date"] <= a2["date"]
+    with pytest.raises(RuntimeError, match="already"):
+        o.amend_limits_test_size()
+
+
+def test_amendment_2_refuses_once_round_11_matches_exist(monkeypatch):
+    import xpass_v2_outputs as o
+    monkeypatch.setattr(o, "round11_matches", lambda: {1999999})
+    with pytest.raises(RuntimeError, match="round 11"):
+        o.amend_limits_test_size()
+
+
+def test_test_size_bootstrap_draws_100_matches():
+    import xpass_v2_outputs as o
+    rng = np.random.default_rng(1)
+    n = 300 * 50
+    d = pd.DataFrame({"match_id": np.repeat(np.arange(300), 50), "completed": rng.integers(0, 2, n),
+                      "calib_group": rng.choice(["open play", "cross"], n)})
+    p = rng.random(n)
+    t = o.type_noise_thresholds(d, p, p * 0.9, n_matches=100)
+    assert (t.matches_per_resample == 100).all()
+    assert np.isclose(t.median_passes_per_resample.sum(), 100 * 50, rtol=0.05)       # ~100 matches x 50 passes
