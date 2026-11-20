@@ -1,0 +1,2 @@
+# Model cards keep LF line endings on every checkout: their earlier sections are protected by byte-level hash tests
+docs/model_card_*.md text eol=lf

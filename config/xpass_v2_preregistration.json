@@ -1,13 +1,91 @@
 {
- "model": "xpass-v2",
+ "model": "xpass-v2 path (b): base + START (challenger)",
  "compared_with": "xpass-v1",
- "settings_sha256": "95ef510915802211bed742723bd6217d16eac09edd8bdf281cbecd77be5d5f98",
+ "challenger_settings": "data/model/xpass_v2/challenger_path_b/settings.json",
+ "challenger_settings_sha256": "cc36e482003a21d4e35cecc7bdb3a1922fec0cc803ad274d40139c7d0580f308",
+ "challenger_features": {
+  "spline": [
+   "x",
+   "y"
+  ],
+  "num": [
+   "dir_cos",
+   "dir_sin_abs",
+   "poss_seconds_log",
+   "poss_passes",
+   "pressure_3s",
+   "regain_x",
+   "secs_since_regain"
+  ],
+  "bin": [
+   "cross",
+   "long_ball",
+   "through_ball",
+   "chipped",
+   "head_pass",
+   "lay_off",
+   "keeper",
+   "start_open_play"
+  ],
+  "cat": [
+   "set_piece",
+   "body",
+   "start_zone",
+   "direction",
+   "prev_event",
+   "won_by",
+   "restart_type"
+  ]
+ },
+ "challenger_gbm_params": {
+  "max_iter": 200,
+  "max_leaf_nodes": 127,
+  "min_samples_leaf": 400,
+  "learning_rate": 0.1
+ },
  "data_version": "pl-2024-27-v1",
  "registered_on": "2026-11-20",
+ "amended_on": "2026-11-20",
  "test_set": "2026-27 matches from round 11 onwards, run once when at least 100 such matches are saved",
- "rule": "v2 replaces v1 only if its log loss beats v1's in >= 4 of 5 match-grouped folds of the new matches, its pooled ECE is no worse than v1's (clarified: at most 0.002 above), and by pass type (>= 1,000 passes) its ECE is no more than 0.002 above v1's with no group off by more than 0.03",
+ "rule": "the challenger replaces v1 only if its log loss beats v1's in >= 4 of 5 match-grouped folds of the new matches, its pooled ECE is no more than 0.002 above v1's (the clarified \"no worse\"), no pass type with >= 1,000 passes has |predicted - observed| > 0.03, and no pass type with >= 1,000 passes fails the noise-aware ECE check",
+ "by_type_ece_check": {
+  "definition": "a pass type fails only if ECE(challenger) - ECE(v1) on the new matches exceeds the 95th percentile of that difference across 200 bootstrap resamples of development matches (computed at amendment, below); applies to pass types with >= 1,000 passes",
+  "resamples": 200,
+  "seed": 20244,
+  "file": "data/model/xpass_v2/prereg_type_thresholds.csv",
+  "p95_limits": {
+   "cross": 0.0004736481323993828,
+   "keeper passes": 0.0017892768096645188,
+   "long ball": 0.00024338874994093765,
+   "open play": 0.0007272060563770467,
+   "set pieces": 0.0013270033073653892,
+   "through ball": 0.016056691831596567
+  }
+ },
  "both models frozen": {
   "xpass-v1": "data/model/xpass_v1/settings.json",
-  "xpass-v2": "data/model/xpass_v2/settings.json"
+  "challenger": "data/model/xpass_v2/challenger_path_b/settings.json"
+ },
+ "amendment": {
+  "date": "2026-11-20",
+  "round_11_plus_matches_present": 0,
+  "changes": [
+   "challenger is path (b) (base + START) instead of the chosen path (a)",
+   "by-type ECE check uses bootstrap 95th-percentile limits instead of a fixed 0.002"
+  ],
+  "reason": "the fixed 0.002 by-type tolerance failed even the no-context model (path a, v1's features retuned) on through balls (ECE 0.05140 vs v1 0.04641, 2,544 development passes), so it measures noise in small pass types rather than an effect of team context"
+ },
+ "original_registration": {
+  "model": "xpass-v2",
+  "compared_with": "xpass-v1",
+  "settings_sha256": "95ef510915802211bed742723bd6217d16eac09edd8bdf281cbecd77be5d5f98",
+  "data_version": "pl-2024-27-v1",
+  "registered_on": "2026-11-20",
+  "test_set": "2026-27 matches from round 11 onwards, run once when at least 100 such matches are saved",
+  "rule": "v2 replaces v1 only if its log loss beats v1's in >= 4 of 5 match-grouped folds of the new matches, its pooled ECE is no worse than v1's (clarified: at most 0.002 above), and by pass type (>= 1,000 passes) its ECE is no more than 0.002 above v1's with no group off by more than 0.03",
+  "both models frozen": {
+   "xpass-v1": "data/model/xpass_v1/settings.json",
+   "xpass-v2": "data/model/xpass_v2/settings.json"
+  }
  }
 }

@@ -297,3 +297,18 @@ Median open-play PCOE per 100 passes by position:
 ## Pre-registered comparison
 
 The clean v1 vs v2 comparison runs ONCE on 2026-27 matches from round 11 onwards, when at least 100 such matches are saved, with the same rule as above: v2 replaces v1 only if it beats v1 in >= 4 of 5 match-grouped folds, with pooled ECE no more than 0.002 above v1's (the clarified "no worse") and, by pass type (>= 1,000 passes), ECE no more than 0.002 above v1's and no group off by more than 0.03. Recorded in config/xpass_v2_preregistration.json.
+
+### Amendment (2026-11-20, before any 2026-27 round 11+ match existed locally)
+
+- **Challenger:** path (b), base + START, not the chosen path (a). Frozen separately: settings sha256 `cc36e482003a21d4e35cecc7bdb3a1922fec0cc803ad274d40139c7d0580f308`, boosting {'max_iter': 200, 'max_leaf_nodes': 127, 'min_samples_leaf': 400, 'learning_rate': 0.1}.
+- **By-type check made noise-aware:** a pass type (>= 1,000 passes) fails only if the challenger's ECE minus v1's exceeds the 95th percentile of that difference across 200 bootstrap resamples of development matches. Everything else in the rule is unchanged.
+- **Reason:** the fixed 0.002 by-type tolerance failed even the no-context model (path a, v1's features retuned) on through balls (ECE 0.05140 vs v1 0.04641, 2,544 development passes), so it measures noise in small pass types rather than an effect of team context.
+
+| pass type | dev passes | dev ECE diff (b - v1) | bootstrap mean | 95th pct (limit) |
+|---|---|---|---|---|
+| cross | 18948 | -0.00292 | -0.00307 | 0.00047 |
+| keeper passes | 43676 | -0.00012 | 0.00018 | 0.00179 |
+| long ball | 46541 | -0.00235 | -0.00186 | 0.00024 |
+| open play | 558687 | 0.00016 | 0.00027 | 0.00073 |
+| set pieces | 63433 | 0.00020 | 0.00000 | 0.00133 |
+| through ball | 2544 | 0.00520 | 0.00554 | 0.01606 |

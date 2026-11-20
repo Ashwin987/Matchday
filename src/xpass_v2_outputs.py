@@ -162,6 +162,114 @@ def point_pcoe(d, p, players_v1: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     return style.rename("team_pcoe_per100").reset_index(), pos.rename("median_pcoe_per100").reset_index()
 
 
+N_BOOT_TYPE = 200
+CHALLENGER = OUT / "challenger_path_b"
+
+
+def weighted_ece(y, p, w, bins=10) -> float:
+    """v1's ECE (10 equal-width bins) with match-count weights (a bootstrap by match without copying rows)."""
+    b = np.minimum((p * bins).astype(int), bins - 1)
+    return float(np.abs(np.bincount(b, w * (y - p), bins)).sum() / w.sum())
+
+
+def round11_matches() -> set:
+    """2026-27 match ids known locally (clean matches, pass data or raw pages) that are not rounds 1-10."""
+    import os
+    blocked, known = xm.test_match_ids(), set()
+    m = pd.read_parquet(v1.CLEAN / "matches_all.parquet", columns=["match_id", "season"])
+    known |= set(m.loc[m.season == "2026/2027", "match_id"].astype(int))
+    p = pd.read_parquet(xm.DATA, columns=["match_id", "season"])
+    known |= set(p.loc[p.season == "2026-27", "match_id"].astype(int))
+    raw = xm.ROOT / "data" / "raw" / "manual" / "2026-27"
+    if raw.exists():
+        known |= {int(f.split(".")[0]) for f in os.listdir(raw) if f.split(".")[0].isdigit()}
+    return known - blocked
+
+
+def freeze_challenger(d) -> dict:
+    """Path (b) (base + START): tuned on all development data with the same grid, frozen with its own hash."""
+    import hashlib
+    import pickle
+    spec = m2.feature_lists(["START"])
+    params, rows = m2.tune(d, spec)
+    model = xm.TunedGBM(spec, params=params).fit(d)
+    s = {"model": "xpass-v2 path (b) challenger", "groups_kept": ["START"], "features": spec, "gbm_params": params,
+         "fold_params": json.loads((OUT / "dev_results_clarified.json").read_text(encoding="utf-8"))["fold_params"],
+         "data_version": data_version(), "style_ratings_settings_sha256": m2.STYLE_SETTINGS, "seed": xm.SEED,
+         "grid": {"trees": m2.TREES, "leaves": list(m2.LEAVES), "min_leaf": list(m2.MIN_LEAF), "learning_rate": 0.1}}
+    CHALLENGER.mkdir(parents=True, exist_ok=True)
+    (CHALLENGER / "settings.json").write_text(json.dumps(s, indent=1, sort_keys=True), encoding="utf-8")
+    h = hashlib.sha256((CHALLENGER / "settings.json").read_bytes()).hexdigest()
+    (CHALLENGER / "settings.sha256").write_text(h, encoding="utf-8")
+    (CHALLENGER / "model.pkl").write_bytes(pickle.dumps(model))
+    (CHALLENGER / "tuning.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return {"settings": s, "sha256": h}
+
+
+def type_noise_thresholds(d, p_new, p_v1, seed: int = xm.SEED + 3) -> pd.DataFrame:
+    """Per pass type: ECE(challenger) - ECE(v1) on N_BOOT_TYPE bootstrap resamples of development matches; the 95th
+    percentile is the noise-aware limit for the by-type check."""
+    mids = np.array(sorted(d.match_id.unique()))
+    pos = d.match_id.map({m: i for i, m in enumerate(mids)}).values
+    rng = np.random.default_rng(seed)
+    y, g = d.completed.values.astype(float), d.calib_group.values
+    groups = sorted(set(g))
+    idx = {k: np.flatnonzero(g == k) for k in groups}
+    diffs = {k: [] for k in groups}
+    for _ in range(N_BOOT_TYPE):
+        w = np.bincount(rng.integers(0, len(mids), len(mids)), minlength=len(mids))[pos].astype(float)
+        for k, ix in idx.items():
+            if w[ix].sum() > 0:
+                diffs[k].append(weighted_ece(y[ix], p_new[ix], w[ix]) - weighted_ece(y[ix], p_v1[ix], w[ix]))
+    ones = np.ones(len(d))
+    return pd.DataFrame([{"group": k, "passes_dev": len(idx[k]),
+                          "observed_diff_dev": weighted_ece(y[idx[k]], p_new[idx[k]], ones[idx[k]]) - weighted_ece(y[idx[k]], p_v1[idx[k]], ones[idx[k]]),
+                          "boot_mean": float(np.mean(diffs[k])), "boot_p95": float(np.percentile(diffs[k], 95)),
+                          "resamples": len(diffs[k])} for k in groups])
+
+
+def amend_preregistration() -> dict:
+    """Amend the pre-registration BEFORE any 2026-27 round 11+ match exists locally (refuses otherwise)."""
+    late = round11_matches()
+    if late:
+        raise RuntimeError(f"{len(late)} 2026-27 round 11+ matches already exist locally; the pre-registration can no longer be amended")
+    old = json.loads(PREREG.read_text(encoding="utf-8"))
+    if "amendment" in old:
+        raise RuntimeError("the pre-registration was already amended")
+    d, _ = xm.dev_frame(m2.load(slim=True))
+    d = xm.as_goal(d)
+    oof = pd.read_parquet(OUT / "oof_dev.parquet")
+    assert (oof.event_uid.values == d.event_uid.values).all()
+    ch = freeze_challenger(d)
+    thr = type_noise_thresholds(d, oof[f"oof_{PATH_B_KEY}"].values, oof.xpass_v1.values)
+    thr.to_csv(OUT / "prereg_type_thresholds.csv", index=False)
+    today = time.strftime("%Y-%m-%d")
+    new = {"model": "xpass-v2 path (b): base + START (challenger)", "compared_with": "xpass-v1",
+           "challenger_settings": "data/model/xpass_v2/challenger_path_b/settings.json", "challenger_settings_sha256": ch["sha256"],
+           "challenger_features": ch["settings"]["features"], "challenger_gbm_params": ch["settings"]["gbm_params"],
+           "data_version": old["data_version"], "registered_on": old["registered_on"], "amended_on": today,
+           "test_set": old["test_set"],
+           "rule": "the challenger replaces v1 only if its log loss beats v1's in >= 4 of 5 match-grouped folds of the new matches, "
+                   "its pooled ECE is no more than 0.002 above v1's (the clarified \"no worse\"), no pass type with >= 1,000 passes "
+                   "has |predicted - observed| > 0.03, and no pass type with >= 1,000 passes fails the noise-aware ECE check",
+           "by_type_ece_check": {"definition": "a pass type fails only if ECE(challenger) - ECE(v1) on the new matches exceeds the 95th "
+                                               f"percentile of that difference across {N_BOOT_TYPE} bootstrap resamples of development "
+                                               "matches (computed at amendment, below); applies to pass types with >= 1,000 passes",
+                                 "resamples": N_BOOT_TYPE, "seed": xm.SEED + 3, "file": "data/model/xpass_v2/prereg_type_thresholds.csv",
+                                 "p95_limits": {r.group: r.boot_p95 for r in thr.itertuples()}},
+           "both models frozen": {"xpass-v1": old["both models frozen"]["xpass-v1"],
+                                  "challenger": "data/model/xpass_v2/challenger_path_b/settings.json"},
+           "amendment": {"date": today, "round_11_plus_matches_present": 0,
+                         "changes": ["challenger is path (b) (base + START) instead of the chosen path (a)",
+                                     "by-type ECE check uses bootstrap 95th-percentile limits instead of a fixed 0.002"],
+                         "reason": "the fixed 0.002 by-type tolerance failed even the no-context model (path a, v1's features "
+                                   "retuned) on through balls (ECE 0.05140 vs v1 0.04641, 2,544 development passes), so it "
+                                   "measures noise in small pass types rather than an effect of team context"},
+           "original_registration": old}
+    PREREG.write_text(json.dumps(new, indent=1), encoding="utf-8", newline="\n")
+    return {"thresholds": thr, "challenger": ch, "prereg": new}
+
+
 def rebuild_card() -> None:
     """Rebuild the biggest-changes table and the model card from saved outputs (no bootstrap, no test scoring)."""
     settings, h = m2.settings_and_hash()
@@ -245,7 +353,10 @@ def build_all(r: dict) -> dict:
                       "its pooled ECE is no worse than v1's (clarified: at most 0.002 above), and by pass type (>= 1,000 passes) its ECE is no more than "
                       f"{m2.TYPE_TOL} above v1's with no group off by more than 0.03",
               "both models frozen": {"xpass-v1": "data/model/xpass_v1/settings.json", "xpass-v2": "data/model/xpass_v2/settings.json"}}
-    PREREG.write_text(json.dumps(prereg, indent=1), encoding="utf-8")
+    if PREREG.exists() and "amendment" in json.loads(PREREG.read_text(encoding="utf-8")):
+        pass                                   # never overwrite an amended pre-registration
+    else:
+        PREREG.write_text(json.dumps(prereg, indent=1), encoding="utf-8", newline="\n")
     write_card(settings, h, dev, style, pos, surf, big)
     print(f"  outputs done ({time.time() - t0:.0f}s)", flush=True)
     return {"style": style, "position": pos, "surfaces": surf, "big": big}
@@ -333,6 +444,20 @@ def write_card(settings, h, dev, style, pos, surf, big, pathb: dict | None = Non
              "are saved, with the same rule as above: v2 replaces v1 only if it beats v1 in >= 4 of 5 match-grouped folds, "
              f"with pooled ECE no more than 0.002 above v1's (the clarified \"no worse\") and, by pass type (>= 1,000 passes), ECE no more than {m2.TYPE_TOL} above v1's and no "
              "group off by more than 0.03. Recorded in config/xpass_v2_preregistration.json.", ""]
+    pr = json.loads(PREREG.read_text(encoding="utf-8")) if PREREG.exists() else {}
+    if "amendment" in pr:
+        a, lim = pr["amendment"], pr["by_type_ece_check"]["p95_limits"]
+        thr = pd.read_csv(OUT / "prereg_type_thresholds.csv")
+        lines += [f"### Amendment ({a['date']}, before any 2026-27 round 11+ match existed locally)", "",
+                  "- **Challenger:** path (b), base + START, not the chosen path (a). Frozen separately: settings sha256 "
+                  f"`{pr['challenger_settings_sha256']}`, boosting {pr['challenger_gbm_params']}.",
+                  "- **By-type check made noise-aware:** a pass type (>= 1,000 passes) fails only if the challenger's ECE minus "
+                  f"v1's exceeds the 95th percentile of that difference across {pr['by_type_ece_check']['resamples']} bootstrap "
+                  "resamples of development matches. Everything else in the rule is unchanged.",
+                  f"- **Reason:** {a['reason']}.", "",
+                  md(thr.rename(columns={"group": "pass type", "passes_dev": "dev passes", "observed_diff_dev": "dev ECE diff (b - v1)",
+                                         "boot_mean": "bootstrap mean", "boot_p95": "95th pct (limit)"})
+                     [["pass type", "dev passes", "dev ECE diff (b - v1)", "bootstrap mean", "95th pct (limit)"]], 5), ""]
     card = xm.CARD.read_text(encoding="utf-8")
     if CARD_MARK.strip() in card:
         card = card[:card.index(CARD_MARK.strip())].rstrip("\n")

@@ -426,6 +426,12 @@ def main() -> int:
         r = stage_test()
         print("test scored:", json.dumps(r["results"]["xpass-v2"], default=float))
         xpass_v2_outputs.build_all(r)
+    elif stage == "amend":          # amend the pre-registration (refuses if any round 11+ match exists), then the card
+        import xpass_v2_outputs
+        r = xpass_v2_outputs.amend_preregistration()
+        print(r["thresholds"].round(5).to_string())
+        print("challenger", r["challenger"]["settings"]["gbm_params"], r["challenger"]["sha256"])
+        xpass_v2_outputs.rebuild_card()
     elif stage == "card":           # biggest changes + model card from saved outputs (no bootstrap, no scoring)
         import xpass_v2_outputs
         xpass_v2_outputs.rebuild_card()

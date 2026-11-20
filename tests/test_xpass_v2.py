@@ -161,3 +161,44 @@ def test_both_selection_paths_recorded_and_choice_follows_the_rule():
     assert s["selection_path"] == {"a": "strict", "b": "clarified"}[dev["chosen_path"]]
     if dev["chosen_path"] == "b":
         assert s["groups_kept"] == b["groups_kept"] and s["features"] == m2.feature_lists(b["groups_kept"])
+
+
+PREREG = ROOT / "config" / "xpass_v2_preregistration.json"
+amended = pytest.mark.skipif(not (PREREG.exists() and "amendment" in json.loads(PREREG.read_text())), reason="not amended")
+
+
+@amended
+def test_preregistration_amended_for_path_b_with_noise_aware_type_check():
+    import xpass_v2_outputs as o
+    pr = json.loads(PREREG.read_text())
+    a = pr["amendment"]
+    assert a["round_11_plus_matches_present"] == 0 and a["date"] and "through ball" in a["reason"]
+    assert pr["challenger_features"] == m2.feature_lists(["START"])
+    s = (OUT / "challenger_path_b" / "settings.json").read_bytes()
+    assert hashlib.sha256(s).hexdigest() == pr["challenger_settings_sha256"] == (OUT / "challenger_path_b" / "settings.sha256").read_text()
+    lim = pr["by_type_ece_check"]
+    thr = pd.read_csv(OUT / "prereg_type_thresholds.csv")
+    assert lim["resamples"] == 200 and (thr.resamples == 200).all()
+    assert set(lim["p95_limits"]) == set(xm.CALIB_GROUP.values()) == set(thr.group)
+    assert all(np.isclose(lim["p95_limits"][r.group], r.boot_p95) for r in thr.itertuples())
+    assert pr["original_registration"]["settings_sha256"] == m2.settings_and_hash()[1]     # the original is kept
+    with pytest.raises(RuntimeError):
+        o.amend_preregistration()                                                            # never amended twice
+
+
+def test_amendment_refuses_once_round_11_matches_exist(monkeypatch):
+    import xpass_v2_outputs as o
+    monkeypatch.setattr(o, "round11_matches", lambda: {1999999})
+    with pytest.raises(RuntimeError, match="round 11"):
+        o.amend_preregistration()
+
+
+def test_weighted_ece_matches_v1_ece_with_unit_weights():
+    import xpass_v2_outputs as o
+    rng = np.random.default_rng(0)
+    p = rng.random(5000)
+    y = (rng.random(5000) < p).astype(float)
+    assert np.isclose(o.weighted_ece(y, p, np.ones(5000)), v1.ece(y, p))
+    w = rng.integers(0, 3, 5000).astype(float)
+    rep = np.repeat(np.arange(5000), w.astype(int))
+    assert np.isclose(o.weighted_ece(y, p, w), v1.ece(y[rep], p[rep]))                     # weights = copied rows
