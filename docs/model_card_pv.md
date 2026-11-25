@@ -275,3 +275,123 @@ Mean value by type and third (start location; development):
 - Tuning used a 6-point design and fold settings fixed from the starting set (section 3).
 - Restarts that follow the end of an opponent's attack (goal kicks, keeper pickups and claims) receive large DEFENSIVE value: the previous state is the opponent's attack, so the restart collects the credit for the danger ending (a known VAEP property). Goalkeepers' and goal-kick takers' totals are inflated by it; compare them within position.
 - Team-match totals average above zero (the first action after a period start or a goal is valued against 0, and the restart credit above), so summed value is best compared between teams, not read as goals.
+
+<!-- pv-v1.1 -->
+
+---
+
+# pv-v1.1: xG shots, restart baseline
+
+- **Model version:** pv-v1.1; the pv-v1 classifiers and predictions are reused unchanged (no retraining). pv-v1's outputs above are unchanged.
+- **Code:** src/pv_v11.py (`values`, `boot`, `tables`, `freeze`); outputs in data/model/pv_v1_1/.
+- **Two kinds of columns.** `match_*` = pv-v1's outcome-based values (for describing games). `rating_*` = values for player ratings: shots valued by xG, restarts against a dead-ball baseline, own goals removed (own_goal_value).
+
+## Rules and how many actions each changed (all seasons; development totals of value)
+
+| rule | actions | value_changed | dev_actions | match_value_total_dev | rating_value_total_dev |
+|---|---|---|---|---|---|
+| shot: xG - P(scores) before | 22086 | 22086 | 19353 | 819.41 | 350.01 |
+| own goal: moved to own_goal_value | 86 | 86 | 73 | -57.12 | 0.00 |
+| restart baseline: goal_kick | 12883 | 12883 | 11312 | 269.99 | 0.00 |
+| restart baseline: throw_in | 29614 | 29614 | 26116 | 100.86 | 0.00 |
+| restart baseline: corner | 8622 | 8622 | 7674 | 103.56 | -0.00 |
+| restart baseline: free_kick | 20739 | 20738 | 18174 | 26.60 | 1.06 |
+| restart baseline: keeper_restart | 44 | 44 | 38 | 0.16 | 0.00 |
+| all other actions (unchanged) | 1326026 | 0 | 1171371 |  |  |
+
+Restart baselines by type (development; zone baselines in restart_baseline.json):
+
+| restart type | dev restarts | baseline P(scores) | baseline P(concedes) |
+|---|---|---|---|
+| corner | 7674 | 0.0463 | 0.0016 |
+| free_kick | 18174 | 0.0108 | 0.0015 |
+| goal_kick | 11312 | 0.0036 | 0.0023 |
+| keeper_restart | 38 | 0.0056 | 0.0029 |
+| throw_in | 26116 | 0.0066 | 0.0017 |
+
+## Goalkeepers in the top 15 per season (900+ minutes, value per 90)
+
+| season | gk_in_top15_before (pv-v1 value) | gk_in_top15_after (pv-v1.1 rating) | gk_share_before | gk_share_after |
+|---|---|---|---|---|
+| 2024-25 | 1 | 0 | 0.07 | 0.00 |
+| 2025-26 | 2 | 0 | 0.13 | 0.00 |
+| 2026-27 | 9 | 6 | 0.60 | 0.40 |
+
+## Match level
+
+| scope | team-matches | corr(rating value, goal diff) | corr(rating value, xG diff) | corr(rating build-up only, goal diff) | corr(rating build-up only, xG diff) | corr(match value, goal diff) [pv-v1] | corr(match build-up only, goal diff) [pv-v1] | mean team-match rating value | mean team-match match value |
+|---|---|---|---|---|---|---|---|---|---|
+| development | 1520 | 0.437 | 0.729 | 0.390 | 0.602 | 0.736 | 0.360 | 1.765 | 2.366 |
+| 2026-27 (test) | 200 | 0.327 | 0.704 | 0.347 | 0.605 | 0.687 | 0.323 | 1.681 | 2.197 |
+
+Build-up only = every action except shots and own goals. Rating values still include each shot's xG minus the starting P(scores), so they track xG difference more closely than goal difference.
+
+## Top 15 per season by rating value per 90 (90% intervals from 50 refits)
+
+### 2024-25
+
+| player_name | team | position_group | minutes | rating_value | rating_value_per90 | rating_value_lo_per90 | rating_value_hi_per90 | match_value_per90 |
+|---|---|---|---|---|---|---|---|---|
+| Bukayo Saka | Arsenal | winger | 1886.120 | 7.868 | 0.375 | 0.351 | 0.406 | 0.451 |
+| Trent Alexander-Arnold | Liverpool | full-back | 2572.370 | 9.348 | 0.327 | 0.306 | 0.346 | 0.428 |
+| Harvey Barnes | Newcastle | winger | 1974.730 | 6.729 | 0.307 | 0.289 | 0.325 | 0.476 |
+| Cole Palmer | Chelsea | attacking midfield | 3522.170 | 11.939 | 0.305 | 0.279 | 0.326 | 0.381 |
+| Mateo Kovacic | Man City | defensive midfield | 2376.700 | 8.047 | 0.305 | 0.288 | 0.325 | 0.472 |
+| James Maddison | Tottenham | central midfield | 1973.110 | 6.561 | 0.299 | 0.275 | 0.328 | 0.528 |
+| Marcos Senesi | Bournemouth | centre-back | 1221.070 | 4.025 | 0.297 | 0.273 | 0.320 | 0.259 |
+| Adam Wharton | Crystal Palace | central midfield | 1408.450 | 4.611 | 0.295 | 0.274 | 0.319 | 0.305 |
+| Ismaïla Sarr | Crystal Palace | attacking midfield | 2948.110 | 9.414 | 0.287 | 0.272 | 0.301 | 0.312 |
+| Bruno Fernandes | Man Utd | attacking midfield | 3311.430 | 10.521 | 0.286 | 0.264 | 0.307 | 0.329 |
+| Martin Ødegaard | Arsenal | central midfield | 2518.700 | 7.976 | 0.285 | 0.261 | 0.308 | 0.266 |
+| Mikkel Damsgaard | Brentford | attacking midfield | 3124.960 | 9.717 | 0.280 | 0.262 | 0.298 | 0.294 |
+| Noni Madueke | Chelsea | winger | 2218.740 | 6.614 | 0.268 | 0.243 | 0.291 | 0.279 |
+| Mohamed Salah | Liverpool | winger | 3696.040 | 10.914 | 0.266 | 0.228 | 0.297 | 0.510 |
+| James Ward-Prowse | West Ham | central midfield | 1122.100 | 3.221 | 0.258 | 0.243 | 0.278 | 0.287 |
+
+### 2025-26
+
+| player_name | team | position_group | minutes | rating_value | rating_value_per90 | rating_value_lo_per90 | rating_value_hi_per90 | match_value_per90 |
+|---|---|---|---|---|---|---|---|---|
+| Bruno Fernandes | Man Utd | attacking midfield | 3397.370 | 14.881 | 0.394 | 0.372 | 0.424 | 0.412 |
+| Jérémy Doku | Man City | wide midfield | 1950.790 | 7.836 | 0.362 | 0.328 | 0.401 | 0.494 |
+| Bukayo Saka | Arsenal | winger | 2474.520 | 8.977 | 0.327 | 0.303 | 0.352 | 0.397 |
+| Noah Okafor | Leeds | winger | 1702.870 | 6.170 | 0.326 | 0.306 | 0.348 | 0.478 |
+| Cole Palmer | Chelsea | attacking midfield | 2172.620 | 7.618 | 0.316 | 0.277 | 0.344 | 0.336 |
+| Adam Wharton | Crystal Palace | central midfield | 2799.160 | 9.596 | 0.309 | 0.291 | 0.331 | 0.318 |
+| Martin Ødegaard | Arsenal | central midfield | 1511.800 | 5.181 | 0.308 | 0.288 | 0.329 | 0.310 |
+| Marcos Senesi | Bournemouth | centre-back | 3670.900 | 12.528 | 0.307 | 0.285 | 0.330 | 0.327 |
+| Estêvão | Chelsea | winger | 949.960 | 3.190 | 0.302 | 0.262 | 0.333 | 0.268 |
+| Rayan | Bournemouth | winger | 1187.000 | 3.969 | 0.301 | 0.278 | 0.331 | 0.504 |
+| Rayan Cherki | Man City | attacking midfield | 1985.630 | 6.607 | 0.299 | 0.271 | 0.333 | 0.359 |
+| Anthony Gordon | Newcastle | winger | 1951.280 | 6.302 | 0.291 | 0.273 | 0.310 | 0.282 |
+| Enzo Fernández | Chelsea | defensive midfield | 3483.650 | 11.126 | 0.287 | 0.269 | 0.305 | 0.326 |
+| David Brooks | Bournemouth | winger | 1375.380 | 4.328 | 0.283 | 0.260 | 0.307 | 0.130 |
+| Curtis Jones | Liverpool | defensive midfield | 2204.870 | 6.884 | 0.281 | 0.263 | 0.299 | 0.242 |
+
+### 2026-27 (test season, rounds 1-10)
+
+| player_name | team | position_group | minutes | rating_value | rating_value_per90 | rating_value_lo_per90 | rating_value_hi_per90 | match_value_per90 |
+|---|---|---|---|---|---|---|---|---|
+| Jan Paul van Hecke | Tottenham | centre-back | 982.600 | 4.401 | 0.403 | 0.378 | 0.434 | 0.484 |
+| Konstantinos Tzolakis | Hull | goalkeeper | 976.580 | 3.718 | 0.343 | 0.310 | 0.373 | 0.570 |
+| James Trafford | Leeds | goalkeeper | 970.650 | 2.840 | 0.263 | 0.237 | 0.287 | 0.411 |
+| David Raya | Arsenal | goalkeeper | 987.600 | 2.861 | 0.261 | 0.232 | 0.289 | 0.348 |
+| James Hill | Bournemouth | centre-back | 988.540 | 2.770 | 0.252 | 0.222 | 0.282 | 0.254 |
+| Zion Suzuki | Aston Villa | goalkeeper | 900.050 | 2.521 | 0.252 | 0.230 | 0.272 | 0.298 |
+| Granit Xhaka | Sunderland | defensive midfield | 900.350 | 2.483 | 0.248 | 0.223 | 0.276 | 0.278 |
+| Bryan Mbeumo | Man Utd | winger | 972.520 | 2.673 | 0.247 | 0.222 | 0.271 | 0.371 |
+| Jérémy Jacquet | Liverpool | centre-back | 929.220 | 2.542 | 0.246 | 0.223 | 0.267 | 0.220 |
+| Carl Rushworth | Coventry | goalkeeper | 978.320 | 2.668 | 0.245 | 0.226 | 0.261 | 0.458 |
+| Kiernan Dewsbury-Hall | Everton | attacking midfield | 973.680 | 2.532 | 0.234 | 0.211 | 0.254 | 0.433 |
+| Jordan Pickford | Everton | goalkeeper | 997.460 | 2.449 | 0.221 | 0.191 | 0.247 | 0.306 |
+| Murillo | Nottingham Forest | centre-back | 976.000 | 2.389 | 0.220 | 0.197 | 0.245 | 0.157 |
+| Pascal Groß | Brighton | defensive midfield | 955.310 | 2.221 | 0.209 | 0.180 | 0.239 | 0.308 |
+| Virgil van Dijk | Liverpool | centre-back | 983.880 | 2.263 | 0.207 | 0.187 | 0.230 | 0.285 |
+
+## Top 15 per season and position: data/model/pv_v1_1/sense_top15_position.csv
+
+## Limits
+
+- Shot ratings use xg-v1.2, which over-predicts shots rated 0.4-0.8 by about 10% (see the xG card).
+- The restart baseline removes the credit a restart collected for the opponent's attack ending, and also any credit for winning the restart; that credit stays in the match columns only.
+- Keeper restarts after a dead ball are rare: most dead balls near goal restart as goal kicks.
