@@ -31,7 +31,8 @@ SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, ou
             ("context", "Team context (context-v1; descriptive, rebuilt from events, all seasons)"),
             ("style_ratings", "Style axes, archetypes and dynamic ratings (style-ratings-v1)"),
             ("xpass_v2", "xPass v2: xPass with pre-match team context (xpass-v2; development seasons, out-of-fold)"),
-            ("pv", "Possession value (pv-v1, VAEP-style; development seasons out-of-fold)")]
+            ("pv", "Possession value (pv-v1, VAEP-style; development seasons out-of-fold)"),
+            ("roles", "Player roles (roles-v1; descriptive, no outcome columns; role names are drafts)")]
 
 
 class Manifest:
