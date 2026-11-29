@@ -98,5 +98,152 @@
   },
   "registered": "2026-11-24"
  },
- "settings_sha256": "030f125e17e1b3f98ed3bfe33f236ea16f6aa2269904345cbe460fad98f90edc"
+ "settings_sha256": "030f125e17e1b3f98ed3bfe33f236ea16f6aa2269904345cbe460fad98f90edc",
+ "amendment_1": {
+  "title": "AMENDMENT 1: screened features",
+  "written": "2026-11-29",
+  "status": "written after the 2024-25 feature screen and BEFORE any system-fit model was fitted or any 2025-26 / 2026-27 outcome was read; the registration above is unchanged",
+  "screen": {
+   "data": "2024-25 only: outfield player-matches with >= 30 minutes and a roles-v1 season role",
+   "target": "deviation from the player's 2024-25 minutes-weighted season average; outcomes (1) primary, (4), (5)",
+   "model": "RandomForestRegressor(500 trees, min_samples_leaf 50, seed 20241, other settings default), minutes-weighted; 5-fold match-grouped CV (xg_model.make_folds, seed 20241); permutation importance on the held-out fold (20 repeats, increase in minutes-weighted MSE; multi-column features permuted together); HistGradientBoosting cross-check",
+   "rule": "a candidate not already pre-registered is added only if its permutation importance for outcome (1) is > 0 in all 5 folds AND its |Pearson correlation| with every pre-registered covariate is < 0.8; ranked by mean importance; at most 6",
+   "held_out_r2": {
+    "y1_rating_p90": 0.01304,
+    "y4_pcoe_p100": 0.00182,
+    "y5_npxg_xa_p90": 0.08045
+   },
+   "candidates_outcome_1": {
+    "own_archetype": {
+     "mean_importance": -2.1036476590620763e-06,
+     "fold_min": -6.760092439605549e-06,
+     "fold_max": 1.046370688232226e-06,
+     "folds_positive": 2,
+     "max_abs_corr_with_preregistered": 0.658,
+     "passes": false
+    },
+    "own_tempo": {
+     "mean_importance": 7.43144447595243e-06,
+     "fold_min": -3.3330167065126484e-05,
+     "fold_max": 4.265003465383603e-05,
+     "folds_positive": 3,
+     "max_abs_corr_with_preregistered": 0.27,
+     "passes": false
+    },
+    "own_pressing": {
+     "mean_importance": -2.4924910944799336e-05,
+     "fold_min": -6.144706671186162e-05,
+     "fold_max": -5.996372570055488e-06,
+     "folds_positive": 0,
+     "max_abs_corr_with_preregistered": 0.668,
+     "passes": false
+    },
+    "own_field_tilt": {
+     "mean_importance": -2.0591700860227056e-05,
+     "fold_min": -5.415083473607613e-05,
+     "fold_max": 1.655750313373644e-06,
+     "folds_positive": 1,
+     "max_abs_corr_with_preregistered": 0.718,
+     "passes": false
+    },
+    "own_counter_share": {
+     "mean_importance": -2.0810541944099974e-05,
+     "fold_min": -4.767407615253911e-05,
+     "fold_max": -2.310854390923968e-06,
+     "folds_positive": 0,
+     "max_abs_corr_with_preregistered": 0.349,
+     "passes": false
+    },
+    "own_width": {
+     "mean_importance": -2.0936767560446843e-05,
+     "fold_min": -5.546501544630954e-05,
+     "fold_max": 2.832108440163628e-06,
+     "folds_positive": 2,
+     "max_abs_corr_with_preregistered": 0.247,
+     "passes": false
+    },
+    "own_crossing": {
+     "mean_importance": -3.0220070166137557e-05,
+     "fold_min": -4.846865322739279e-05,
+     "fold_max": -1.4386527844230043e-05,
+     "folds_positive": 0,
+     "max_abs_corr_with_preregistered": 0.526,
+     "passes": false
+    },
+    "own_block_height": {
+     "mean_importance": -9.807897616412528e-06,
+     "fold_min": -3.426375085528906e-05,
+     "fold_max": 6.930947716410341e-06,
+     "folds_positive": 2,
+     "max_abs_corr_with_preregistered": 0.867,
+     "passes": false
+    },
+    "own_offside_trap": {
+     "mean_importance": -3.34664456870004e-05,
+     "fold_min": -0.0001122247964982,
+     "fold_max": -7.667136204178581e-06,
+     "folds_positive": 0,
+     "max_abs_corr_with_preregistered": 0.406,
+     "passes": false
+    },
+    "mates_rating_p90": {
+     "mean_importance": -3.020186910021535e-05,
+     "fold_min": -8.953207043067637e-05,
+     "fold_max": 6.102170450341671e-05,
+     "folds_positive": 2,
+     "max_abs_corr_with_preregistered": 0.286,
+     "passes": false
+    },
+    "target_cf_started": {
+     "mean_importance": -1.4144756462770858e-06,
+     "fold_min": -7.178900295874008e-06,
+     "fold_max": 5.798090240608303e-06,
+     "folds_positive": 2,
+     "max_abs_corr_with_preregistered": 0.377,
+     "passes": false
+    },
+    "opp_strength": {
+     "mean_importance": 0.0005364483390626199,
+     "fold_min": 0.0001563776068784,
+     "fold_max": 0.0007679490249154,
+     "folds_positive": 5,
+     "max_abs_corr_with_preregistered": 0.659,
+     "passes": true
+    },
+    "days_rest": {
+     "mean_importance": 2.0101780518021057e-05,
+     "fold_min": -1.5191181662809613e-05,
+     "fold_max": 4.613623049468559e-05,
+     "folds_positive": 4,
+     "max_abs_corr_with_preregistered": 0.049,
+     "passes": false
+    },
+    "minutes_prev7": {
+     "mean_importance": -2.4189842026236396e-06,
+     "fold_min": -1.320499087510245e-05,
+     "fold_max": 2.842569080227508e-06,
+     "folds_positive": 3,
+     "max_abs_corr_with_preregistered": 0.065,
+     "passes": false
+    },
+    "since_manager_change": {
+     "mean_importance": 4.4283416788880314e-07,
+     "fold_min": -5.007960771550441e-07,
+     "fold_max": 2.3362807178455013e-06,
+     "folds_positive": 3,
+     "max_abs_corr_with_preregistered": 0.264,
+     "passes": false
+    }
+   }
+  },
+  "features_added": [
+   {
+    "name": "opp_strength",
+    "definition": "opponent's non-penalty xG difference per match over its earlier allowed matches (up to 38, across seasons), shrunk toward 0 with 5 pseudo-matches; pre-match"
+   }
+  ],
+  "how_added": "each added feature enters M0 as a main effect and M1 (and so M2) as role x feature interactions; standardised with development means and SDs (categorical: dummy coded, reference = first level)",
+  "fit_score_values": "added team features are set to team T's latest pre-match value (before its most recent match up to round 10); added player / situation / opponent features to their development means"
+ },
+ "amendment_1_sha256": "03fdb84dace89ccb421944cf74a422382176551fc23be1ae37375d800452399f"
 }

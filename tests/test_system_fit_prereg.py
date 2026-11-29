@@ -28,13 +28,15 @@ def test_registration_hash_matches():
 @need
 def test_guard_scores_once(tmp_path):
     marker = tmp_path / "scored.json"
+    real_before = reg.MARKER.read_bytes() if reg.MARKER.exists() else None
     calls = []
     assert guard.score_test_once("mover_test", lambda: calls.append(1) or {"ok": 1}, marker) == {"ok": 1}
     with pytest.raises(RuntimeError):
         guard.score_test_once("mover_test", lambda: calls.append(1), marker)
     with pytest.raises(ValueError):
         guard.score_test_once("other", lambda: None, marker)
-    assert calls == [1] and not reg.MARKER.exists()
+    real_after = reg.MARKER.read_bytes() if reg.MARKER.exists() else None
+    assert calls == [1] and real_after == real_before          # the real marker is never touched by this test
 
 
 def test_write_never_overwrites():

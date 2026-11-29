@@ -142,6 +142,9 @@ def verify() -> str:
     h = hashlib.sha256(canonical(body["registration"])).hexdigest()
     if h != body["settings_sha256"]:
         raise ValueError("system-fit registration changed after it was written")
+    for k in [k for k in body if k.startswith("amendment_") and not k.endswith("_sha256")]:
+        if hashlib.sha256(canonical(body[k])).hexdigest() != body.get(f"{k}_sha256"):
+            raise ValueError(f"system-fit {k} changed after it was written")
     return h
 
 
