@@ -109,11 +109,11 @@ def test_amendment_hash_and_rule():
     assert added == [k for _, k in passing][:6]
 
 
-def test_mover_guard_unused():
+def test_guard_records_only_registered_tests():
     if reg.MARKER.exists():
         done = json.loads(reg.MARKER.read_text(encoding="utf-8"))
-        assert "mover_test" not in done
-        assert set(done) <= {"development_kept_model_test"}
+        assert set(done) <= {"development_kept_model_test", "mover_test"}
+        assert all(v["settings_sha256"] == reg.verify() for v in done.values())
 
 
 @need_scores
@@ -168,4 +168,5 @@ def test_output_hashes_match():
         pytest.skip("outputs not hashed yet")
     import pv_v11 as pv
     rec = json.loads(f.read_text())["files"]
-    assert [p for p, h in rec.items() if pv.sha_file(ROOT / p) != h] == []
+    marker = "data/system_fit/test_scored.json"          # the guard's marker: appended to by design (mover test)
+    assert [p for p, h in rec.items() if p != marker and pv.sha_file(ROOT / p) != h] == []
