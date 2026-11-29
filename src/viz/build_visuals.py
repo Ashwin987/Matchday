@@ -33,7 +33,8 @@ SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, ou
             ("xpass_v2", "xPass v2: xPass with pre-match team context (xpass-v2; development seasons, out-of-fold)"),
             ("pv", "Possession value (pv-v1, VAEP-style; development seasons out-of-fold)"),
             ("pv_v1_1", "Possession value v1.1 (rating values: xG shots, restart baseline; development seasons out-of-fold)"),
-            ("roles", "Player roles (roles-v1; descriptive, no outcome columns; role names are drafts)")]
+            ("roles", "Player roles (roles-v1; descriptive, no outcome columns; role names are drafts)"),
+            ("system_fit", "System fit v1 (feature screen on 2024-25, risk profile, pre-registered system-fit model)")]
 
 
 class Manifest:
