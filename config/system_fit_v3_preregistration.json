@@ -72,5 +72,35 @@
   },
   "registered": "2026-11-30"
  },
- "settings_sha256": "7f066c47f8b207ea8d8c5092b6f88bb62723688c716116da4f3efd2d4f57313d"
+ "settings_sha256": "7f066c47f8b207ea8d8c5092b6f88bb62723688c716116da4f3efd2d4f57313d",
+ "amendment_2": {
+  "title": "AMENDMENT 2: confirmatory hypotheses H-D (competition for the ball) and H-E (age)",
+  "written": "2026-11-30",
+  "numbering": "the v3 registration has no amendment 1; this amendment is numbered 2 as instructed",
+  "honesty_statement": "H-D and H-E are chosen from football reasoning (a player who is no longer his team's main ball-user loses the actions his value came from; older players adapt less well to a new team), NOT from looking at mover outcomes. No displacement, age or residual relation has been computed for any mover before this amendment was written. The registration above is unchanged.",
+  "where_they_run": "ONLY in the confirmatory test, on the same fresh-data gate as the registered confirmatory run: 2026-27 matches from round 11 onwards, run only when >= 30 movers have >= 450 post-move minutes (confirmatory_gate); each scored once (score_once('H_D_confirmatory'), score_once('H_E_confirmatory'))",
+  "movers_and_residual": "the confirmatory movers and residual of the registered confirmatory run: residual = actual post-move rating value per 90 (outcome 1, round 11 onwards) minus the M0 prediction from the mover-test pre-move fits; weights = post-move minutes",
+  "intervals": "95% percentile bootstrap over movers, 2,000 resamples; a resample with no spread in a regressor is skipped",
+  "H_D_competition_for_the_ball": {
+   "usage": "a player's on-ball actions (the roles-v1 on-ball action set) divided by all his team's on-ball actions while he was on the pitch, over his pre-move-season league matches for that team (>= 30-minute outfield player-matches, as in roles-v1)",
+   "displacement": "the mover's pre-move usage (old team) minus the highest pre-move usage among the new team's players in his roles-v1 role (the new team's >= 900-minute units in that role in the pre-move season; January movers: its 2025-26 units plus its 2026-27 rounds 1-10 units), the mover excluded",
+   "no_role_player": "a mover whose new team has no such player is left out of H-D; the number left out is reported",
+   "model": "WLS of the residual on displacement (with intercept)",
+   "success_rule": "SUCCESS only if the 95% bootstrap interval of the displacement slope is entirely above 0 (players who would no longer be the main ball-user underperform the M0 forecast)",
+   "seed": 20294,
+   "n_boot": 2000
+  },
+  "H_E_age": {
+   "status": "registered",
+   "age_data": "WhoScored matchCentreData saved in data/raw/manual/<season>/<match_id>.htm(l): every player entry (home/away players) has an integer \"age\" in years (no birth date); confirmed present in allowed pages of 2024-25, 2025-26 and 2026-27 rounds 1-10; read-only, nothing fetched",
+   "definition": "age at the move = the integer age (years) WhoScored records for the player on the saved page of his last pre-move league match (January movers: his last match for the old team)",
+   "model": "WLS of the confirmatory residual on (age - mean age of the confirmatory movers) and its square; weights = post-move minutes",
+   "tested_coefficient": "the linear term (the age slope at the movers' mean age)",
+   "success_rule": "SUCCESS only if the 95% bootstrap interval of the age slope is entirely below 0",
+   "seed": 20295,
+   "n_boot": 2000
+  },
+  "no_late_data": "no 2026-27 match after round 10 has been analysed for this amendment; the age check read only saved pages of allowed matches (roles.allowed_matches)"
+ },
+ "amendment_2_sha256": "4bb1a837a4f0ef9fe420cc138ff3ba51734a7d6dc3db28e718498c2b86907066"
 }

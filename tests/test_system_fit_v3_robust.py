@@ -81,7 +81,15 @@ def test_registered_v3_untouched():
     prior = json.loads(f.read_text())
     assert any(k.startswith("data/system_fit_v3/") for k in prior)
     assert "config/system_fit_v3_preregistration.json" in prior
-    assert [k for k, h in prior.items() if pv.sha_file(ROOT / k) != h] == []
+    changed = [k for k, h in prior.items() if pv.sha_file(ROOT / k) != h]
+    cfg = "config/system_fit_v3_preregistration.json"
+    if cfg in changed:                     # amendment 2 (2026-11-30) appended; the registration itself must be intact
+        import system_fit_v3_prereg as reg
+        body = json.loads((ROOT / cfg).read_text(encoding="utf-8"))
+        assert reg.verify() == "7f066c47f8b207ea8d8c5092b6f88bb62723688c716116da4f3efd2d4f57313d"
+        assert set(body) == {"registration", "settings_sha256", "amendment_2", "amendment_2_sha256"}
+        changed.remove(cfg)
+    assert changed == []
 
 
 def test_output_hashes():

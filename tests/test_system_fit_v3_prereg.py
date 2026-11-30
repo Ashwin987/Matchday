@@ -49,6 +49,29 @@ def test_confirmatory_gate_opens_at_threshold():
     reg.confirmatory_gate(11, 30)
 
 
+def test_amendment_2():
+    body = json.loads(reg.CFG.read_text(encoding="utf-8"))
+    if "amendment_2" not in body:
+        pytest.skip("amendment 2 not written")
+    assert reg.verify() == "7f066c47f8b207ea8d8c5092b6f88bb62723688c716116da4f3efd2d4f57313d"
+    assert reg.verify_amendment_2() == body["amendment_2_sha256"]
+    a = body["amendment_2"]
+    assert "NOT from looking at mover outcomes" in a["honesty_statement"]
+    assert a["H_D_competition_for_the_ball"]["seed"] == 20294 and a["H_E_age"]["seed"] == 20295
+    assert {"H_D_confirmatory", "H_E_confirmatory"} <= set(reg.CONFIRMATORY_TESTS)
+    with pytest.raises(SystemExit):
+        reg.write_amendment_2("x")
+    done = json.loads(reg.MARKER.read_text(encoding="utf-8")) if reg.MARKER.exists() else {}
+    assert not set(done) & set(reg.CONFIRMATORY_TESTS)          # nothing confirmatory has run
+
+
+def test_no_late_matches_analysed():
+    sys.path.insert(0, str(ROOT / "src"))
+    import roles as rl
+    a = rl.allowed_matches()
+    assert rl.MAX_ROUND_2026 == 10 and (a.season == "2026-27").sum() == 100
+
+
 def test_never_overwritten():
     if not reg.CFG.exists():
         pytest.skip("not written")
