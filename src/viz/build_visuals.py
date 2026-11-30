@@ -38,7 +38,8 @@ SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, ou
             ("movers", "Mover test (pre-registered, scored once; M1 comparisons are exploratory)"),
             ("system_fit_v2", "System fit v2 (pre-registered IV design and manager-change event study; development data only)"),
             ("system_fit_v3", "System fit v3 (pre-registered profile and mismatch tests on the previously used mover sample; illustrations exploratory)"),
-            ("system_fit_v3_robust", "System fit v3 robustness (exploratory robustness checks; registered v3 verdicts unchanged)")]
+            ("system_fit_v3_robust", "System fit v3 robustness (exploratory robustness checks; registered v3 verdicts unchanged)"),
+            ("scouting", "Scouting cards (descriptive and exploratory; current data 2025-26 + 2026-27 rounds 1-10)")]
 
 
 class Manifest:
