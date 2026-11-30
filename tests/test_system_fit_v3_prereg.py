@@ -65,6 +65,21 @@ def test_amendment_2():
     assert not set(done) & set(reg.CONFIRMATORY_TESTS)          # nothing confirmatory has run
 
 
+def test_amendment_3():
+    body = json.loads(reg.CFG.read_text(encoding="utf-8"))
+    if "amendment_3" not in body:
+        pytest.skip("amendment 3 not written")
+    assert reg.verify_amendment_3() == body["amendment_3_sha256"]
+    reg.verify_amendment_2()
+    a = body["amendment_3"]
+    assert [a[k]["seed"] for k in ("H_A2_new_team_vs_league_template", "H_B2_relative_mismatch", "H_C_unusualness")] == \
+        [20291, 20292, 20293]
+    assert "9027c8f" in a["motivation"]
+    assert {"H_A2_confirmatory", "H_B2_confirmatory", "H_C_confirmatory"} <= set(reg.CONFIRMATORY_TESTS)
+    with pytest.raises(SystemExit):
+        reg.write_amendment_3()
+
+
 def test_no_late_matches_analysed():
     sys.path.insert(0, str(ROOT / "src"))
     import roles as rl

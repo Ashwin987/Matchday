@@ -87,7 +87,8 @@ def test_registered_v3_untouched():
         import system_fit_v3_prereg as reg
         body = json.loads((ROOT / cfg).read_text(encoding="utf-8"))
         assert reg.verify() == "7f066c47f8b207ea8d8c5092b6f88bb62723688c716116da4f3efd2d4f57313d"
-        assert set(body) == {"registration", "settings_sha256", "amendment_2", "amendment_2_sha256"}
+        assert set(body) <= {"registration", "settings_sha256", "amendment_2", "amendment_2_sha256",
+                             "amendment_3", "amendment_3_sha256"}                    # amendment 3: 2026-11-30
         changed.remove(cfg)
     assert changed == []
 

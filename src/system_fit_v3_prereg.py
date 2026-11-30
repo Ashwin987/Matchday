@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CFG = ROOT / "config" / "system_fit_v3_preregistration.json"
 MARKER = ROOT / "data" / "system_fit_v3" / "scored.json"
 TESTS = ("H_A_primary", "H_B_primary")
-CONFIRMATORY_TESTS = ("H_A_confirmatory", "H_B_confirmatory", "H_D_confirmatory", "H_E_confirmatory")   # D, E: amendment 2
+CONFIRMATORY_TESTS = ("H_A_confirmatory", "H_B_confirmatory", "H_D_confirmatory", "H_E_confirmatory",   # D, E: amendment 2
+                      "H_A2_confirmatory", "H_B2_confirmatory", "H_C_confirmatory")                       # amendment 3
 CONFIRM_MIN_ROUND = 11          # post-move matches for the confirmatory run: 2026-27 round 11 onwards only
 CONFIRM_MIN_MOVERS = 30
 CONFIRM_MIN_MINUTES = 450
@@ -208,6 +209,70 @@ def verify_amendment_2() -> str:
     h = hashlib.sha256(canonical(body["amendment_2"])).hexdigest()
     if h != body["amendment_2_sha256"]:
         raise ValueError("amendment 2 changed after it was written")
+    return h
+
+
+def amendment_3() -> dict:
+    """Amendment 3 (written 2026-11-30): three more confirmatory-only tests motivated by the exploratory robustness
+    check (commit 9027c8f). No outcome is computed here."""
+    common = "95% percentile bootstrap over the confirmatory movers, 2,000 resamples"
+    return {
+        "title": "AMENDMENT 3: confirmatory tests H-A2 (new team vs league template), H-B2 (relative mismatch), H-C (unusualness)",
+        "written": "2026-11-30",
+        "motivation": "the EXPLORATORY robustness check (commit 9027c8f, data/system_fit_v3_robust/): on the previously used "
+                      "mover sample a league-template blend predicted post-move profiles at least as well as the new-team "
+                      "blend, and the H-B mismatch slope was not specific to the new team (unusualness absorbed it). These "
+                      "tests are motivated by that check and therefore can only be confirmed on fresh data.",
+        "honesty_statement": "Written after seeing the exploratory robustness results on the previously used sample; no fresh "
+                             "(2026-27 round 11+) data has been read. The registration and amendment 2 are unchanged.",
+        "where_they_run": "ONLY in the confirmatory test, on the same fresh-data gate (2026-27 matches from round 11 onwards; "
+                          "run only when >= 30 movers have >= 450 post-move minutes; confirmatory_gate); each scored once "
+                          "(score_once('H_A2_confirmatory'), score_once('H_B2_confirmatory'), score_once('H_C_confirmatory'))",
+        "movers_and_residual": "the confirmatory movers, profiles, templates, residual and weights of the registered "
+                               "confirmatory run (residual = actual post-move rating value per 90 from round 11 minus the M0 "
+                               "prediction; weights = post-move minutes)",
+        "H_A2_new_team_vs_league_template": {
+            "statistic": "mean over movers of distance(new-team blend) - distance(league-template blend), full profile (RMS of "
+                         "standardised differences)",
+            "blends": "new-team blend = w x pre-move profile + (1 - w) x new team's role template (registered P3); league-"
+                      "template blend = w_L x pre-move profile + (1 - w_L) x the league role template of the pre-move season "
+                      "(minutes-weighted, mover excluded)",
+            "w": "both fixed at the values fitted on all 52 development movers (w = 0.53 registered; w_L = 0.37 from the "
+                 "robustness check), not refitted",
+            "success_rule": "SUCCESS only if the 95% interval is entirely below 0 (the new team's template beats the league's)",
+            "interval": common, "seed": 20291},
+        "H_B2_relative_mismatch": {
+            "model": "WLS of the residual on relative mismatch + unusualness (with intercept)",
+            "definitions": "unusualness = the mover's mean mismatch to every league team's same-role template in the pre-"
+                           "move season (registered template rule); relative mismatch = mismatch to the new team - unusualness",
+            "success_rule": "SUCCESS only if the 95% interval of the relative-mismatch slope is entirely below 0",
+            "interval": common, "seed": 20292},
+        "H_C_unusualness": {
+            "model": "WLS of the residual on unusualness (with intercept)",
+            "success_rule": "SUCCESS only if the 95% interval of the unusualness slope is entirely below 0 (unusual players "
+                            "underperform the M0 forecast after a move)",
+            "interval": common, "seed": 20293},
+        "no_late_data": "no 2026-27 match after round 10 has been analysed for this amendment"}
+
+
+def write_amendment_3() -> str:
+    body = json.loads(CFG.read_text(encoding="utf-8"))
+    if "amendment_3" in body:
+        raise SystemExit("amendment 3 already written; it is never overwritten")
+    verify()
+    verify_amendment_2()
+    a = amendment_3()
+    body["amendment_3"] = a
+    body["amendment_3_sha256"] = hashlib.sha256(canonical(a)).hexdigest()
+    CFG.write_text(json.dumps(body, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return body["amendment_3_sha256"]
+
+
+def verify_amendment_3() -> str:
+    body = json.loads(CFG.read_text(encoding="utf-8"))
+    h = hashlib.sha256(canonical(body["amendment_3"])).hexdigest()
+    if h != body["amendment_3_sha256"]:
+        raise ValueError("amendment 3 changed after it was written")
     return h
 
 

@@ -102,5 +102,36 @@
   },
   "no_late_data": "no 2026-27 match after round 10 has been analysed for this amendment; the age check read only saved pages of allowed matches (roles.allowed_matches)"
  },
- "amendment_2_sha256": "4bb1a837a4f0ef9fe420cc138ff3ba51734a7d6dc3db28e718498c2b86907066"
+ "amendment_2_sha256": "4bb1a837a4f0ef9fe420cc138ff3ba51734a7d6dc3db28e718498c2b86907066",
+ "amendment_3": {
+  "title": "AMENDMENT 3: confirmatory tests H-A2 (new team vs league template), H-B2 (relative mismatch), H-C (unusualness)",
+  "written": "2026-11-30",
+  "motivation": "the EXPLORATORY robustness check (commit 9027c8f, data/system_fit_v3_robust/): on the previously used mover sample a league-template blend predicted post-move profiles at least as well as the new-team blend, and the H-B mismatch slope was not specific to the new team (unusualness absorbed it). These tests are motivated by that check and therefore can only be confirmed on fresh data.",
+  "honesty_statement": "Written after seeing the exploratory robustness results on the previously used sample; no fresh (2026-27 round 11+) data has been read. The registration and amendment 2 are unchanged.",
+  "where_they_run": "ONLY in the confirmatory test, on the same fresh-data gate (2026-27 matches from round 11 onwards; run only when >= 30 movers have >= 450 post-move minutes; confirmatory_gate); each scored once (score_once('H_A2_confirmatory'), score_once('H_B2_confirmatory'), score_once('H_C_confirmatory'))",
+  "movers_and_residual": "the confirmatory movers, profiles, templates, residual and weights of the registered confirmatory run (residual = actual post-move rating value per 90 from round 11 minus the M0 prediction; weights = post-move minutes)",
+  "H_A2_new_team_vs_league_template": {
+   "statistic": "mean over movers of distance(new-team blend) - distance(league-template blend), full profile (RMS of standardised differences)",
+   "blends": "new-team blend = w x pre-move profile + (1 - w) x new team's role template (registered P3); league-template blend = w_L x pre-move profile + (1 - w_L) x the league role template of the pre-move season (minutes-weighted, mover excluded)",
+   "w": "both fixed at the values fitted on all 52 development movers (w = 0.53 registered; w_L = 0.37 from the robustness check), not refitted",
+   "success_rule": "SUCCESS only if the 95% interval is entirely below 0 (the new team's template beats the league's)",
+   "interval": "95% percentile bootstrap over the confirmatory movers, 2,000 resamples",
+   "seed": 20291
+  },
+  "H_B2_relative_mismatch": {
+   "model": "WLS of the residual on relative mismatch + unusualness (with intercept)",
+   "definitions": "unusualness = the mover's mean mismatch to every league team's same-role template in the pre-move season (registered template rule); relative mismatch = mismatch to the new team - unusualness",
+   "success_rule": "SUCCESS only if the 95% interval of the relative-mismatch slope is entirely below 0",
+   "interval": "95% percentile bootstrap over the confirmatory movers, 2,000 resamples",
+   "seed": 20292
+  },
+  "H_C_unusualness": {
+   "model": "WLS of the residual on unusualness (with intercept)",
+   "success_rule": "SUCCESS only if the 95% interval of the unusualness slope is entirely below 0 (unusual players underperform the M0 forecast after a move)",
+   "interval": "95% percentile bootstrap over the confirmatory movers, 2,000 resamples",
+   "seed": 20293
+  },
+  "no_late_data": "no 2026-27 match after round 10 has been analysed for this amendment"
+ },
+ "amendment_3_sha256": "d3a86d84af9571129b43b4ecebaf3e6e39bda81eab2c1781bc80d315f89da118"
 }
