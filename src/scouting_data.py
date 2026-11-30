@@ -183,113 +183,135 @@ def latest_units(pool):
     return pool.sort_values(["season", "m30"]).groupby("player_id").last().reset_index()
 
 
+class Context:
+    """Everything a card needs, built once (current data; current movers' 2026-27 rows excluded)."""
+
+    def __init__(self):
+        import system_fit_v3 as v3
+        self.v3 = v3
+        self.P = P = v3.Profiles()
+        self.c = c = counts()
+        self.sq = sq = squads(c)
+        self.pool = pool = pool_units(P, sq)
+        self.lat = lat = latest_units(pool)
+        self.T = Templates(P, pool)
+        self.teams = v3.current_teams(P)
+        assert len(self.teams) == 20
+        self.tname = c.groupby("team_id").team.last()
+        self.names = json.loads((ROOT / "data" / "roles" / "role_names_draft.json").read_text(encoding="utf-8"))["names"]
+        self.w_league = json.loads((ROOT / "data" / "system_fit_v3_robust" / "h_a_control_placebo.json").read_text(
+            encoding="utf-8"))["w_i_league_blend"]["all"]
+        risk = pd.read_parquet(ROOT / "data" / "system_fit" / "risk" / "risk_profile.parquet")
+        risk = lat[["season", "player_id", "team_id"]].merge(risk, on=["season", "player_id", "team_id"], how="left")
+        risk["losses_p90"] = -risk["losses_p90"]             # stored negative; the card shows the size (higher = more lost)
+        self.ages = pd.read_parquet(OUT / "player_ages.parquet").set_index("player_id")
+        self.fc = m0_forecasts(lat).set_index("player_id")
+        # unusualness for every pool player (peers need it): mean mismatch to the 20 current clubs' role templates
+        self.Zl = {int(u.player_id): P.z(u.season, u.player_id, u.team_id) for u in lat.itertuples(index=False)}
+        self._tc = {}
+        unus = {pid: float(np.mean([v3.dist(self.Zl[pid], self.tmpl(t, r, pid)[0]) for t in self.teams.team_id]))
+                for pid, r in zip(lat.player_id, lat.role)}
+        risk["unusualness"] = risk.player_id.map(unus)
+        self.risk = risk
+        self.cur_team = sq["team_2026-27"]
+        # current squads: a player belongs to the club he played most for in 2026-27 r1-10
+        lat["current_team_id"] = lat.player_id.map(self.cur_team)
+        self.usage = risk.set_index("player_id").usage
+
+    def tmpl(self, team, role, pid):
+        k = (int(team), int(role), int(pid))
+        if k not in self._tc:
+            self._tc[k] = self.T.team(*k)
+        return self._tc[k]
+
+    def player_ids(self) -> list:
+        return [int(p) for p in self.lat.player_id]
+
+
+def card_data(ctx: "Context", pid: int, name: str | None = None, templates: bool = False) -> dict:
+    """The card for one player, by player_id. templates=True adds each club's role-template zone shares (raw) and the
+    top ball-user's player_id."""
+    v3, P, lat, c = ctx.v3, ctx.P, ctx.lat, ctx.c
+    u = lat[lat.player_id == pid].iloc[0]
+    name = name or u.player_name
+    pid, role = int(u.player_id), int(u.role)
+    now = ctx.Zl[pid]
+    cur_team = ctx.cur_team
+    cur = int(cur_team.get(pid)) if pd.notna(cur_team.get(pid, np.nan)) else int(u.team_id)
+    flag = bool(EXPECTED_ROLES.get(u.listed_position) is not None and role not in EXPECTED_ROLES[u.listed_position])
+    peers = ctx.risk[ctx.risk.role == role]
+    me = ctx.risk[ctx.risk.player_id == pid].iloc[0]
+    rk = []
+    for k, lab in RISK:
+        v = peers[k].dropna()
+        rk.append({"metric": k, "label": lab, "value": float(me[k]), "percentile": float(100 * (v < me[k]).mean() + 50 * (v == me[k]).mean()),
+                   "n_peers": int(len(v)), "exploratory": k == "unusualness"})
+    lg = ctx.T.league(role, pid)
+    pred = ctx.w_league * now + (1 - ctx.w_league) * lg
+    raw_now, raw_pred = P.unstd(now), P.unstd(pred)
+    f = ctx.fc.loc[pid]
+    strip = lat[lat.role == role][["player_id", "player_name"]].assign(forecast=lambda d: d.player_id.map(ctx.fc.m0_forecast))
+    clubs = []
+    my_use = float(ctx.usage.get(pid))
+    for t in ctx.teams.itertuples(index=False):
+        tv, src, n = ctx.tmpl(t.team_id, role, pid)
+        mates = lat[(lat.current_team_id == t.team_id) & (lat.role == role) & (lat.player_id != pid)]
+        mates = mates.assign(usage=mates.player_id.map(ctx.usage)).dropna(subset=["usage"]).sort_values("usage")
+        top = None
+        if len(mates):
+            top = mates.iloc[-1]
+            disp, who, who_use = my_use - float(top.usage), top.player_name, float(top.usage)
+            short = who.split()[-1]
+            if disp > DISP_BAND:
+                note = f"would take over as the main ball-user in the role from {short}"
+            elif disp >= -DISP_BAND:
+                note = f"would share the ball with {short}"
+            else:
+                note = f"would compete with {short} for the ball ({short} uses more of it)"
+        else:
+            disp, who, who_use = np.nan, None, np.nan
+            note = "no current player in his role with a 900-minute unit: he would likely be the main ball-user"
+        if t.team_id == cur:
+            note = "his current club: " + note.replace("would take over as the main ball-user in the role from",
+                                                       "main ball-user ahead of").replace("would ", "")
+        row = {"team": t.team, "team_id": int(t.team_id), "is_current": t.team_id == cur,
+               "mismatch": float(v3.dist(now, tv)), "template_source": src, "template_players": n,
+               "top_user": who, "top_user_usage": who_use, "displacement": disp, "note": note}
+        if templates:
+            row["top_user_id"] = None if top is None else int(top.player_id)
+            row["template_zones"] = P.unstd(tv)[rl.ON].tolist()
+        clubs.append(row)
+    clubs = sorted(clubs, key=lambda d: (-d["displacement"] if not np.isnan(d["displacement"]) else -9))
+    age = ctx.ages.age.get(pid)
+    flags = sorted([d for d in rk if d["metric"] in RISK_FLAGS], key=lambda d: -d["percentile"])
+    return {"label": LABEL, "name": name, "slug": slug(name), "player_id": pid,
+            "team": ctx.tname.get(cur, u.team), "profile_unit": {"season": u.season, "team": u.team, "minutes": float(u.minutes)},
+            "current_team_source": "most minutes in 2026-27 r1-10" if pd.notna(cur_team.get(pid, np.nan)) else "latest unit",
+            "minutes_current_data": float(c[c.player_id == pid].minutes.sum()),
+            "role": role, "role_name": ctx.names[str(role)], "listed_position": u.listed_position, "role_position_flag": flag,
+            "age": None if age is None or pd.isna(age) else int(age),
+            "age_source": "WhoScored page 'age' at his latest allowed match" if age is not None else None,
+            "forecast": {"value": float(f.m0_forecast), "lo90": float(f.m0_lo90), "hi90": float(f.m0_hi90),
+                         "units": "rating value per 90 (pv-v1.1), M0 refitted on 2025-26 + 2026-27 r1-10",
+                         "strip": strip[["player_name", "forecast"]].to_dict("records")},
+            "zones": {"now": raw_now[rl.ON].tolist(), "predicted": raw_pred[rl.ON].tolist(), "w_league": ctx.w_league,
+                      "order": rl.ON, "nx": rl.NX, "ny": rl.NY, "y_names": rl.Y_NAMES},
+            "risk": rk, "clubs": clubs, "risk_flags_top3": [d["metric"] for d in flags[:3]]}
+
+
 def stage_cards():
     t0 = time.time()
-    import system_fit_v3 as v3
-    P = v3.Profiles()
-    c = counts()
-    sq = squads(c)
-    pool = pool_units(P, sq)
-    lat = latest_units(pool)
-    T = Templates(P, pool)
-    teams = v3.current_teams(P)
-    assert len(teams) == 20
-    tname = c.groupby("team_id").team.last()
-    names = json.loads((ROOT / "data" / "roles" / "role_names_draft.json").read_text(encoding="utf-8"))["names"]
-    w_league = json.loads((ROOT / "data" / "system_fit_v3_robust" / "h_a_control_placebo.json").read_text(encoding="utf-8"))[
-        "w_i_league_blend"]["all"]
-    risk = pd.read_parquet(ROOT / "data" / "system_fit" / "risk" / "risk_profile.parquet")
-    risk = lat[["season", "player_id", "team_id"]].merge(risk, on=["season", "player_id", "team_id"], how="left")
-    risk["losses_p90"] = -risk["losses_p90"]                 # stored negative; the card shows the size (higher = more lost)
-    ages = pd.read_parquet(OUT / "player_ages.parquet").set_index("player_id")
-    fc = m0_forecasts(lat).set_index("player_id")
-    # unusualness for every pool player (peers need it): mean mismatch to the 20 current clubs' role templates
-    Zl = {int(u.player_id): P.z(u.season, u.player_id, u.team_id) for u in lat.itertuples(index=False)}
-    tcache = {}
-
-    def tmpl(team, role, pid):
-        k = (int(team), int(role), int(pid))
-        if k not in tcache:
-            tcache[k] = T.team(*k)
-        return tcache[k]
-
-    unus = {pid: float(np.mean([v3.dist(Zl[pid], tmpl(t, r, pid)[0]) for t in teams.team_id]))
-            for pid, r in zip(lat.player_id, lat.role)}
-    risk["unusualness"] = risk.player_id.map(unus)
-    cur_team = sq["team_2026-27"]
-    # current squads: a player belongs to the club he played most for in 2026-27 r1-10
-    lat["current_team_id"] = lat.player_id.map(cur_team)
-    usage = risk.set_index("player_id").usage
+    ctx = Context()
     CARDS.mkdir(parents=True, exist_ok=True)
     club_rows, done, skipped = [], [], []
-    for name in PLAYERS:
-        hit = lat[lat.player_name == name]
+    for name in PLAYERS:                       # the named list; everything after this is keyed on player_id
+        hit = ctx.lat[ctx.lat.player_name == name]
         if hit.empty:
             skipped.append(name)
             continue
-        u = hit.iloc[0]
-        pid, role = int(u.player_id), int(u.role)
-        now = Zl[pid]
-        cur = int(cur_team.get(pid)) if pd.notna(cur_team.get(pid, np.nan)) else int(u.team_id)
-        flag = bool(EXPECTED_ROLES.get(u.listed_position) is not None and role not in EXPECTED_ROLES[u.listed_position])
-        peers = risk[risk.role == role]
-        me = risk[risk.player_id == pid].iloc[0]
-        rk = []
-        for k, lab in RISK:
-            v = peers[k].dropna()
-            rk.append({"metric": k, "label": lab, "value": float(me[k]), "percentile": float(100 * (v < me[k]).mean() + 50 * (v == me[k]).mean()),
-                       "n_peers": int(len(v)), "exploratory": k == "unusualness"})
-        lg = T.league(role, pid)
-        pred = w_league * now + (1 - w_league) * lg
-        on = [rl.RAW.index(f) for f in rl.ON]
-        raw_now, raw_pred = P.unstd(now), P.unstd(pred)
-        f = fc.loc[pid]
-        strip = lat[lat.role == role][["player_id", "player_name"]].assign(
-            forecast=lambda d: d.player_id.map(fc.m0_forecast))
-        clubs = []
-        my_use = float(usage.get(pid))
-        for t in teams.itertuples(index=False):
-            tv, src, n = tmpl(t.team_id, role, pid)
-            mates = lat[(lat.current_team_id == t.team_id) & (lat.role == role) & (lat.player_id != pid)]
-            mates = mates.assign(usage=mates.player_id.map(usage)).dropna(subset=["usage"]).sort_values("usage")
-            if len(mates):
-                top = mates.iloc[-1]
-                disp, who, who_use = my_use - float(top.usage), top.player_name, float(top.usage)
-                short = who.split()[-1]
-                if disp > DISP_BAND:
-                    note = f"would take over as the main ball-user in the role from {short}"
-                elif disp >= -DISP_BAND:
-                    note = f"would share the ball with {short}"
-                else:
-                    note = f"would compete with {short} for the ball ({short} uses more of it)"
-            else:
-                disp, who, who_use = np.nan, None, np.nan
-                note = "no current player in his role with a 900-minute unit: he would likely be the main ball-user"
-            if t.team_id == cur:
-                note = "his current club: " + note.replace("would take over as the main ball-user in the role from",
-                                                           "main ball-user ahead of").replace("would ", "")
-            clubs.append({"team": t.team, "team_id": int(t.team_id), "is_current": t.team_id == cur,
-                          "mismatch": float(v3.dist(now, tv)), "template_source": src, "template_players": n,
-                          "top_user": who, "top_user_usage": who_use, "displacement": disp, "note": note})
-        clubs = sorted(clubs, key=lambda d: (-d["displacement"] if not np.isnan(d["displacement"]) else -9))
-        age = ages.age.get(pid)
-        card = {"label": LABEL, "name": name, "slug": slug(name), "player_id": pid,
-                "team": tname.get(cur, u.team), "profile_unit": {"season": u.season, "team": u.team, "minutes": float(u.minutes)},
-                "current_team_source": "most minutes in 2026-27 r1-10" if pd.notna(cur_team.get(pid, np.nan)) else "latest unit",
-                "minutes_current_data": float(c[c.player_id == pid].minutes.sum()),
-                "role": role, "role_name": names[str(role)], "listed_position": u.listed_position, "role_position_flag": flag,
-                "age": None if age is None or pd.isna(age) else int(age),
-                "age_source": "WhoScored page 'age' at his latest allowed match" if age is not None else None,
-                "forecast": {"value": float(f.m0_forecast), "lo90": float(f.m0_lo90), "hi90": float(f.m0_hi90),
-                             "units": "rating value per 90 (pv-v1.1), M0 refitted on 2025-26 + 2026-27 r1-10",
-                             "strip": strip[["player_name", "forecast"]].to_dict("records")},
-                "zones": {"now": raw_now[rl.ON].tolist(), "predicted": raw_pred[rl.ON].tolist(), "w_league": w_league,
-                          "order": rl.ON, "nx": rl.NX, "ny": rl.NY, "y_names": rl.Y_NAMES},
-                "risk": rk, "clubs": clubs,
-                "risk_flags_top3": [d["metric"] for d in sorted([d for d in rk if d["metric"] in RISK_FLAGS],
-                                                                key=lambda d: -d["percentile"])[:3]]}
+        card = card_data(ctx, int(hit.iloc[0].player_id), name)
         (CARDS / f"{card['slug']}.json").write_text(json.dumps(card, indent=1, ensure_ascii=False, default=float), encoding="utf-8")
-        for cl in clubs:
+        for cl in card["clubs"]:
             club_rows.append({"player": name, **{k: cl[k] for k in ("team", "is_current", "mismatch", "template_source",
                                                                      "displacement", "top_user", "note")}})
         done.append(name)

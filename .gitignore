@@ -1,5 +1,6 @@
 # Raw and derived data are never committed
 data/
+app/data/
 
 # Test fixtures trimmed from saved pages are raw data: kept locally, never committed
 tests/fixtures/
