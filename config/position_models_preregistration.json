@@ -1,0 +1,76 @@
+{
+ "registration": {
+  "name": "position models v1: xDuel (aerial, ground take-on duels) and PSxG",
+  "written": "2026-11-30",
+  "status": "written BEFORE any of these models was fitted; the test is scored once",
+  "data": {
+   "development": [
+    "2024-25",
+    "2025-26"
+   ],
+   "test": "2026-27 rounds 1-10 (100 matches); no later match is ever used",
+   "folds": "5 match-grouped folds of the development matches (xg_model.make_folds, seed 20241)"
+  },
+  "keep_rule": "a model is kept only if its log loss is lower than the baseline's in ALL 5 development folds AND its pooled out-of-fold ECE (10 equal-width bins) is no more than the baseline's + 0.002; then it is scored ONCE on the test matches (fitted on all development data) with a one-time guard (data/positions/test_scored.json). A model that is not kept is reported, its baseline is used for the outputs, and the test is still scored once for the record.",
+  "model_class": {
+   "estimator": "sklearn HistGradientBoostingClassifier",
+   "params": {
+    "max_iter": 300,
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 50,
+    "l2_regularization": 0.0,
+    "early_stopping": false,
+    "random_state": 20301
+   },
+   "categorical": "one-hot (duel type, body part, shot type)"
+  },
+  "xDuel_aerial": {
+   "unit": "every Aerial event (each participant of a paired aerial duel is one row)",
+   "target": "the row's player won the aerial (outcome Successful)",
+   "features": [
+    "x, y of the duel in the player's attacking frame (metres)",
+    "duel type: Defensive / Offensive / none qualifier",
+    "game state: goal difference before the event, clipped to [-2, 2]",
+    "home (1/0)",
+    "opponent player's prior aerial win rate: his aerials in EARLIER matches only, shrunk to his position group's development mean with k = 20 pseudo-duels; group mean if none"
+   ],
+   "baseline": "win rate by duel type x 18 zones (6 x 3) on the training folds (Laplace +1/+2)"
+  },
+  "xDuel_ground": {
+   "unit": "ground duels against a take-on, from the DEFENDER's side: Tackle linked (OppositeRelatedEvent) to an unsuccessful TakeOn = defender won; Challenge (linked to a successful TakeOn) = defender lost (dribbled past)",
+   "excluded": "Tackles linked to Dispossessed: the defender always wins (deterministic), so they are counted, not modelled",
+   "target": "the defender won",
+   "features": [
+    "x, y in the defender's frame",
+    "duel type: tackle-or-challenge vs take-on (all rows are take-on duels; kept as a constant for the record)",
+    "game state (clipped [-2, 2])",
+    "home",
+    "attacker's prior take-on success rate (earlier matches only), shrunk to his position group's development mean with k = 20"
+   ],
+   "baseline": "defender win rate by 18 zones on the training folds (Laplace)",
+   "outputs": "per player-season: ground duels won above expected (sum of won - p) per 90; dribbled past above expected (sum of lost - (1 - p)) per 90 = its negative"
+  },
+  "PSxG": {
+   "unit": "shots on target: Goal (own goals excluded) and SavedShot without the Blocked qualifier; penalties included",
+   "target": "goal",
+   "features": [
+    "the shot's xg-v1.2 value (penalties: the stored penalty rate)",
+    "goal_mouth_y",
+    "goal_mouth_z",
+    "body part (xg_shots.body_part)",
+    "shot type (xg_shots.situation)"
+   ],
+   "baseline": "xG alone recalibrated on shots on target: logistic regression on logit(xG), fitted on the training folds",
+   "goalkeeper": "the conceding team's goalkeeper on the pitch at the shot (listed GK; minute_on <= shot minute < minute_off)",
+   "outputs": "per goalkeeper-season: shots on target faced, PSxG faced, goals prevented = PSxG - goals conceded (own goals excluded), per 90 and per shot on target faced, 90% intervals from 1,000 match-bootstrap resamples (seed 20302)"
+  },
+  "defensive_value_split": "no new model: for every defensive action the frozen pv-v1.1 rating value = rating_offensive (attack started: rise in his team's scoring chance) + rating_defensive (threat removed: fall in the opponent's scoring chance); the two parts are reported separately",
+  "seeds": {
+   "folds": 20241,
+   "hgb": 20301,
+   "goals_prevented_bootstrap": 20302
+  }
+ },
+ "settings_sha256": "c69a97ab7a907d0b02e45cd93d56f00bd875992fef94ac1a343ba096ee689159"
+}
