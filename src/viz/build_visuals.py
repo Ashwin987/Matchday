@@ -36,7 +36,8 @@ SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, ou
             ("roles", "Player roles (roles-v1; descriptive, no outcome columns; role names are drafts)"),
             ("system_fit", "System fit v1 (feature screen on 2024-25, risk profile, pre-registered system-fit model)"),
             ("movers", "Mover test (pre-registered, scored once; M1 comparisons are exploratory)"),
-            ("system_fit_v2", "System fit v2 (pre-registered IV design and manager-change event study; development data only)")]
+            ("system_fit_v2", "System fit v2 (pre-registered IV design and manager-change event study; development data only)"),
+            ("system_fit_v3", "System fit v3 (pre-registered profile and mismatch tests on the previously used mover sample; illustrations exploratory)")]
 
 
 class Manifest:
