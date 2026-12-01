@@ -1,6 +1,6 @@
 import { get } from "../api.js";
 import { h, figure, intervals, pctBars, legend, CAT, fmt, sgn } from "../svg.js";
-import { searchBox } from "./players.js";
+import { searchBox, metricRow } from "./players.js";
 import { riskColor } from "./findings.js";
 
 async function idByName(name) { const r = await get(`/players?search=${encodeURIComponent(name)}&limit=1`); return r.results[0]?.player_id; }
@@ -40,4 +40,24 @@ export async function render(el, _r, params) {
     return h("section", { class: "card" }, kids);
   });
   el.append(h("div", { class: "grid2", style: "margin-top:16px" }, cols));
+  // position panels (templates v2.1): same group -> the group panel side by side; cross group -> shared metrics only
+  const pc = D.position_compare;
+  if (pc && A.position && B.position) {
+    const sec = h("section", { class: "card", style: "margin-top:16px" }, [h("h2", { style: "margin-top:0" }, `Position panels (${season})`),
+      h("p", { class: "muted small" }, pc.note)]);
+    const panel = (P, only) => {
+      const box = h("div", {}, [h("h3", {}, `${P.name} · ${P.group}${P.hybrid ? ` (hybrid with ${P.second_group})` : ""}`)]);
+      for (const b of P.blocks) {
+        const items = only ? b.items.filter((i) => only.includes(i.metric)) : b.items;
+        if (!items.length) continue;
+        box.append(h("h3", { class: "blockh" }, b.block));
+        items.forEach((m) => box.append(metricRow(m)));
+      }
+      return box;
+    };
+    const only = pc.mode === "cross group" ? pc.shared : null;
+    if (only && !only.length) sec.append(h("p", {}, "The two templates share no metric."));
+    else sec.append(h("div", { class: "grid2" }, [panel(A.position, only), panel(B.position, only)]));
+    el.append(sec);
+  }
 }

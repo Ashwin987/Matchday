@@ -22,35 +22,36 @@ export async function render(el, [tid], params) {
       h("div", { class: "small muted" }, arc ? `membership probability ${fmt(arc.prob, 2)} · ${D.season}` : "")]),
     h("div", { class: "card" }, [h("div", { class: "muted small" }, "Managers this season"),
       h("ul", { class: "list small" }, D.manager_spells.map((m) => h("li", { style: "padding:2px 0" }, `${m.manager}: ${m.start} to ${m.end} (${m.matches} matches)`)))])]));
-  const marks = D.manager_spells.slice(1).map((m) => ({ date: m.start, label: `new: ${m.manager}` }));
-  const idx = (ser) => Object.fromEntries(ser.map((p, i) => [p.date, i + 1]));
+  // x-axis by match date (days since the first match); manager changes as dashed lines labelled with the new manager's name
   const metric = params.get("metric") || "axis1";
   const opts = D.metrics.map((m) => h("option", { value: m, selected: m === metric }, D.axis_names[m] || LABEL[m] || m));
   const msel = h("select", { "aria-label": "Style metric", onchange: (e) => (location.hash = `#/teams/${id}?season=${season}&metric=${e.target.value}`) }, opts);
   const ser = D.series[metric] || [];
-  const ix = idx(ser);
-  const adj = ser.map((p, i) => ({ x: i + 1, y: p.a_mean, lo: p.a_mean - 1.645 * p.a_sd, hi: p.a_mean + 1.645 * p.a_sd, label: `${p.date} v ${p.opponent}: rating ${fmt(p.a_mean, 2)}` }));
-  const raw = ser.map((p, i) => ({ x: i + 1, y: p.observed, label: `${p.date} v ${p.opponent}: raw ${fmt(p.observed, 2)}` }));
+  const day0 = ser.length ? Date.parse(ser[0].date) : 0, dx = (d) => (Date.parse(d) - day0) / 864e5;
+  const dfmt = (v) => new Date(day0 + v * 864e5).toISOString().slice(5, 10);
+  const adj = ser.map((p) => ({ x: dx(p.date), y: p.a_mean, lo: p.a_mean - 1.645 * p.a_sd, hi: p.a_mean + 1.645 * p.a_sd, label: `${p.date} v ${p.opponent}: rating ${fmt(p.a_mean, 2)}` }));
+  const raw = ser.map((p) => ({ x: dx(p.date), y: p.observed, label: `${p.date} v ${p.opponent}: raw ${fmt(p.observed, 2)}` }));
   const name = D.axis_names[metric] || LABEL[metric] || metric;
-  const mk = marks.filter((m) => ix[m.date] !== undefined || ser.some((p) => p.date >= m.date)).map((m) => ({ x: ix[m.date] ?? ser.findIndex((p) => p.date >= m.date) + 1, label: m.label }));
+  const mk = D.manager_spells.slice(1).map((m) => ({ x: dx(m.start), label: m.manager }));
+  const span = ser.length ? dx(ser[ser.length - 1].date) : 1;
+  const xt = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * span));
   el.append(h("section", { class: "card", style: "margin-top:16px" }, [h("div", { class: "controls" }, [h("label", {}, "Metric "), msel]),
-    figure(`${name}: rating over the season`, `${metric.startsWith("axis") ? "standardised axis score" : name} by match number; band = 90% interval`,
-      "The line is the opponent-adjusted rating; dots are what the team showed in each match before adjusting for the opponent. Dashed lines mark manager changes.",
-      lines([{ name: "rating", color: CAT[0], pts: adj }, { name: "raw", color: CAT[1], pts: raw, width: 0, dots: true }], { marks: mk, xfmt: (v) => v }),
-      legend([[CAT[0], "opponent-adjusted rating (90% band)"], [CAT[1], "raw in-match value"], ["var(--c2)", "manager change"]]))]));
+    figure(`${name}: rating over the season`, `${metric.startsWith("axis") ? "standardised axis score" : name} by match date (MM-DD); band = 90% interval`,
+      "The line is the opponent-adjusted rating; grey dots are the raw in-match values before adjusting for the opponent; purple dashed lines mark manager changes.",
+      lines([{ name: "rating", color: CAT[0], pts: adj }, { name: "raw", color: "var(--faint)", pts: raw, width: 0, dots: true }],
+        { marks: mk, xfmt: dfmt, markColor: "var(--c7)", xticks: xt }),
+      legend([[CAT[0], "opponent-adjusted rating (90% band)"], ["var(--faint)", "raw in-match value"], ["var(--c7)", "manager change (new manager named)"]]))]));
   // block-height pitch view
   const bh = D.block_height, svg = pitchSvg();
   const yb = s("g");
-  const lineAt = (v, c, lab, y, anchor = "start") => { yb.append(s("line", { x1: v, x2: v, y1: 0, y2: W, stroke: c, "stroke-width": 0.6, "stroke-dasharray": y > 10 ? "1.5 1.5" : null }));
-    yb.append(s("text", { x: v + (anchor === "end" ? -0.8 : 0.8), y, "text-anchor": anchor, style: "font-size:2.6px", fill: c }, lab)); };
+  const lineAt = (v, c, dash) => yb.append(s("line", { x1: v, x2: v, y1: 0, y2: W, stroke: c, "stroke-width": 0.7, "stroke-dasharray": dash ? "1.5 1.5" : null }));
   const toX = (v) => Math.max(0, Math.min(L, v));
   if (bh.team !== null) {
     yb.append(s("rect", { x: 0, y: 0, width: toX(bh.team), height: W, fill: "var(--c1)", opacity: 0.12 }));
-    lineAt(toX(bh.league_min), "var(--muted)", `league lowest ${fmt(bh.league_min, 1)} m`, 60, "end");
-    lineAt(toX(bh.league_max), "var(--muted)", `league highest ${fmt(bh.league_max, 1)} m`, 64);
-    lineAt(toX(bh.team), "var(--c1)", `${D.team}: ${fmt(bh.team, 1)} m`, 5);
+    lineAt(toX(bh.league_min), "var(--muted)", true); lineAt(toX(bh.league_max), "var(--muted)", true); lineAt(toX(bh.team), "var(--c1)", false);
   }
   svg.append(yb);
   el.append(h("section", { class: "card", style: "margin-top:16px" }, [figure("Block height on the pitch", `${bh.unit}; team defends the left goal`,
-    `Shaded area = how far from its own goal the team's defensive block sits on average (raw). Opponent-adjusted, the team sits ${sgn(bh.team_adjusted_vs_league, 1)} m relative to the league.`, svg)]));
+    `Shaded area = how far from its own goal the team's defensive block sits on average (raw). Opponent-adjusted, the team sits ${sgn(bh.team_adjusted_vs_league, 1)} m relative to the league.`, svg,
+      legend([["var(--c1)", `${D.team}: ${fmt(bh.team, 1)} m`], ["var(--muted)", `league lowest ${fmt(bh.league_min, 1)} m and highest ${fmt(bh.league_max, 1)} m (dashed)`]]))]));
 }

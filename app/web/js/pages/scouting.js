@@ -57,7 +57,9 @@ export async function render(el, [pid]) {
   const rows = C.clubs.map((c) => {
     const tr = h("tr", { class: "clickable", tabindex: 0, role: "button", "aria-label": `Show ${c.team}'s role template` }, [
       h("td", {}, [c.team, c.is_current ? h("strong", {}, " (current)") : null]),
-      h("td", { class: "num" }, [fmt(c.mismatch, 2), c.template_source !== "team" ? h("span", { class: "badge", style: "margin-left:6px" }, "league mean") : null]),
+      h("td", c.template_source !== "team"
+        ? { class: "num lm", title: `League mean: ${c.team} has fewer than 2 players in his role, so its template is the league role mean (the same value for every such club).` }
+        : { class: "num" }, [fmt(c.mismatch, 2), c.template_source !== "team" ? h("span", { class: "badge", style: "margin-left:6px" }, "league mean") : null]),
       h("td", { class: "num" }, c.top_user ? `${sgn(c.displacement * 100, 1)} pts` : "–"),
       h("td", {}, c.top_user || "–"), h("td", { class: "small" }, c.note)]);
     const pick = () => {

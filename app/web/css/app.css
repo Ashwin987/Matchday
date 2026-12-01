@@ -92,3 +92,17 @@ pre.md { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, Consolas, monospa
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 .err { color: var(--bad); }
 @media (max-width: 640px) { main { padding: 16px; } .top { padding: 10px 16px; } h1 { font-size: 23px; } .grid { grid-template-columns: 1fr; } }
+/* App v2: position panels, drawer, tabs, highlights */
+.blocks { display: grid; gap: 2px; }
+.blockh { margin: 14px 0 4px; font-size: 13.5px; letter-spacing: .03em; text-transform: uppercase; color: var(--ink); }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 420px); gap: 12px; align-items: center; padding: 4px 6px; border-radius: 6px; }
+.mrow:hover, .mrow:focus-visible { background: var(--mid); }
+.mlab { min-width: 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.mbar { width: 100%; max-width: 420px; }
+details.drawer { margin-top: 12px; border-top: 1px solid var(--grid); padding-top: 8px; }
+details.drawer summary { cursor: pointer; font-weight: 600; }
+a.tab { text-decoration: none; color: var(--muted); padding: 6px 12px; border-radius: 8px; border: 1px solid var(--grid); }
+a.tab[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+ol.hl li.sel button { background: color-mix(in srgb, var(--c1) 14%, transparent); }
+td.lm { color: var(--faint); }
+@media (max-width: 640px) { .mrow { grid-template-columns: 1fr; } }

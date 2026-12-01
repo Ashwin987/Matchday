@@ -102,7 +102,7 @@ export function pctBars(rows, { width = 560, left = 250 } = {}) {
 }
 
 // line chart with optional band: series [{name, color, pts:[{x,y,lo,hi,label}]}]; marks [{x,label}]
-export function lines(series, { width = 720, height = 230, left = 46, xfmt = (v) => v, yfmt = (v) => +v.toFixed(2), marks = [], zero = false, xs = null } = {}) {
+export function lines(series, { width = 720, height = 230, left = 46, xfmt = (v) => v, yfmt = (v) => +v.toFixed(2), marks = [], zero = false, xs = null, markColor = "var(--c2)", xticks = null } = {}) {
   const all = series.flatMap((sr) => sr.pts);
   const X = all.map((p) => p.x), Y = all.flatMap((p) => [p.y, p.lo ?? p.y, p.hi ?? p.y]).filter((v) => v !== null && v !== undefined);
   let ylo = Math.min(...Y, zero ? 0 : Infinity), yhi = Math.max(...Y, zero ? 0 : -Infinity); const pad = (yhi - ylo) * 0.06 || 0.1; ylo -= pad; yhi += pad;
@@ -110,15 +110,15 @@ export function lines(series, { width = 720, height = 230, left = 46, xfmt = (v)
   const x = scale(xlo, xhi, left, width - 12), y = scale(ylo, yhi, height - 22, 8);
   const svg = s("svg", { viewBox: `0 0 ${width} ${height}` }), g = s("g");
   yAxis(g, y, left, width - 12, ticks(ylo, yhi, 4), yfmt);
-  for (const t of ticks(xlo, xhi, 6)) g.append(s("text", { x: x(t), y: height - 6, "text-anchor": "middle" }, xfmt(t)));
-  for (const m of marks) { g.append(s("line", { x1: x(m.x), x2: x(m.x), y1: 4, y2: height - 22, stroke: "var(--c2)", "stroke-dasharray": "4 3" }, tip(m.label))); g.append(s("text", { x: x(m.x) + 4, y: 14, fill: "var(--c2)" }, m.label)); }
+  for (const t of (xticks || ticks(xlo, xhi, 6))) g.append(s("text", { x: x(t), y: height - 6, "text-anchor": "middle" }, xfmt(t)));
+  marks.forEach((m, i) => { g.append(s("line", { x1: x(m.x), x2: x(m.x), y1: 4, y2: height - 22, stroke: markColor, "stroke-width": 1.5, "stroke-dasharray": "5 3" }, tip(m.label))); g.append(s("text", { x: x(m.x) + 4, y: 14 + 13 * (i % 2), fill: markColor, style: "font-weight:600" }, m.label)); });
   for (const sr of series) {
     const P = sr.pts.filter((p) => p.y !== null && p.y !== undefined);
     if (P.length && P[0].lo !== undefined) {
       const top = P.map((p) => `${x(p.x)},${y(p.hi)}`), bot = P.slice().reverse().map((p) => `${x(p.x)},${y(p.lo)}`);
       g.append(s("polygon", { points: top.concat(bot).join(" "), fill: sr.color, opacity: 0.16 }));
     }
-    g.append(s("polyline", { points: P.map((p) => `${x(p.x)},${y(p.y)}`).join(" "), fill: "none", stroke: sr.color, "stroke-width": sr.width || 2, "stroke-linejoin": "round", "stroke-dasharray": sr.dash || null }));
+    g.append(s("polyline", { points: P.map((p) => `${x(p.x)},${y(p.y)}`).join(" "), fill: "none", stroke: sr.color, "stroke-width": sr.width ?? 2, "stroke-linejoin": "round", "stroke-dasharray": sr.dash || null }));
     if (sr.dots) for (const p of P) g.append(s("circle", { cx: x(p.x), cy: y(p.y), r: 2.6, fill: sr.color }, tip(p.label || `${xfmt(p.x)}: ${yfmt(p.y)}`)));
   }
   svg.append(g); return svg;

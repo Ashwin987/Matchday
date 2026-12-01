@@ -1,5 +1,6 @@
 import { get, badge } from "../api.js";
-import { h, s, figure, intervals, pctBars, pitchSvg, legend, py, metaRow, CAT, fmt, sgn } from "../svg.js";
+import { h, s, figure, intervals, pctBars, pitchSvg, legend, py, metaRow, scale, CAT, fmt, sgn, L, W } from "../svg.js";
+import { renderHighlights } from "./highlights.js";
 
 export function searchBox(onPick, placeholder = "Search players (e.g. Saka, Ødegaard)") {
   const box = h("input", { type: "search", placeholder, "aria-label": "Search players", autocomplete: "off" });
@@ -15,77 +16,189 @@ export function searchBox(onPick, placeholder = "Search players (e.g. Saka, Øde
   return { box, list, run };
 }
 
+const COL = { good: "var(--good)", bad: "var(--bad)", neutral: "var(--neutral)" };
 const RISK_ROWS = [["gains_p90", "Gains per 90", "good"], ["losses_p90", "Losses per 90 (size)", "bad"], ["turnovers_p90", "Turnovers per 90", "bad"],
   ["counters_conceded_p90", "Counters conceded per 90", "bad"], ["usage", "Usage (share of team on-ball actions)", "neutral"],
   ["value_per100_actions", "Value per 100 actions", "good"], ["onoff_xgd_p90", "On/off: team xG difference per 90", "good"]];
-const COL = { good: "var(--good)", bad: "var(--bad)", neutral: "var(--neutral)" };
+const valTxt = (v) => (v === null || v === undefined ? "–" : Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
 
-export async function render(el, [pid]) {
+// one metric row: label (wrapped), bar coloured by meaning, reliability marker, hover with definition / value / peers / reliability
+export function metricRow(m, { showRel = true } = {}) {
+  const W0 = 420, H0 = 22, x = scale(0, 100, 0, W0 - 40);
+  const svg = s("svg", { viewBox: `0 0 ${W0} ${H0}`, class: "mbar" });
+  svg.append(s("rect", { x: 0, y: 4, width: x(100), height: 14, rx: 3, fill: "var(--mid)" }));
+  if (m.percentile !== null && m.percentile !== undefined)
+    svg.append(s("rect", { x: 0, y: 4, width: x(m.percentile), height: 14, rx: 3, fill: COL[m.direction] || COL.neutral }));
+  if (showRel && m.reliability) svg.append(s("path", { d: `M${x(100 * m.reliability)} 5 l4 6 -4 6 -4 -6z`, fill: "var(--ink)", opacity: 0.28 }));
+  svg.append(s("text", { x: x(100) + 6, y: 16, class: "ink" }, m.percentile === null || m.percentile === undefined ? "–" : `${Math.round(m.percentile)}`));
+  const tipTxt = `${m.definition || m.label}\nvalue ${valTxt(m.value)}${m.interval90 ? ` (90% ${sgn(m.interval90[0], 2)} to ${sgn(m.interval90[1], 2)})` : ""}` +
+    `\npercentile among ${m.peers} peers: ${m.percentile === null || m.percentile === undefined ? "–" : Math.round(m.percentile)}` +
+    `\nreliability: ${m.reliability ? m.reliability.toFixed(2) : "n/a"} (${m.reliability_label})${m.flag ? `\n${m.flag}` : ""}`;
+  const row = h("div", { class: "mrow", tabindex: 0, title: tipTxt, "aria-label": tipTxt.replace(/\n/g, "; ") }, [
+    h("div", { class: "mlab" }, [h("div", {}, m.label), h("div", { class: "muted small" },
+      `${valTxt(m.value)}${m.interval90 ? `  [${sgn(m.interval90[0], 2)}, ${sgn(m.interval90[1], 2)}]` : ""} · rel. ${m.reliability ? m.reliability.toFixed(2) : "n/a"} (${m.reliability_label})` +
+      (m.note ? ` · ${m.note}` : "") + (m.flag ? ` · ${m.flag}` : ""))]),
+    svg]);
+  return row;
+}
+
+function blocksView(P) {
+  const wrap = h("div", { class: "blocks" });
+  for (const b of P.blocks) {
+    wrap.append(h("h3", { class: "blockh" }, `${b.block} (${b.items.length} of ${b.quota})`));
+    if (b.unfilled || b.note) wrap.append(h("p", { class: "muted small" }, b.note || b.unfilled));
+    for (const m of b.items) wrap.append(metricRow(m));
+  }
+  if (P.shown_separately && P.shown_separately.length) {
+    wrap.append(h("h3", { class: "blockh" }, "Shown separately"));
+    for (const m of P.shown_separately) wrap.append(metricRow(m));
+  }
+  return wrap;
+}
+
+// ---------------------------------------------------------------------------------------------- maps (SVG)
+function dots(svg, pts, { r = 0.9, fill, stroke, op = 0.7, tipf } = {}) {
+  const g = s("g");
+  for (const p of pts) g.append(s("circle", { cx: p.x, cy: py(p.y), r: typeof r === "function" ? r(p) : r, fill: typeof fill === "function" ? fill(p) : fill,
+    stroke: stroke ? (typeof stroke === "function" ? stroke(p) : stroke) : null, "stroke-width": 0.3, opacity: op }, tipf ? s("title", {}, tipf(p)) : null));
+  svg.append(g);
+}
+function arrows(svg, pts, colf) {
+  const g = s("g");
+  for (const p of pts) {
+    if (p.end_x === null) continue;
+    g.append(s("line", { x1: p.x, y1: py(p.y), x2: p.end_x, y2: py(p.end_y), stroke: colf(p), "stroke-width": 0.35, opacity: 0.65 }));
+    g.append(s("circle", { cx: p.end_x, cy: py(p.end_y), r: 0.55, fill: colf(p) }));
+  }
+  svg.append(g);
+}
+const TYPECOL = { Tackle: CAT[0], Interception: CAT[1], BallRecovery: CAT[2], Clearance: CAT[3], Block: CAT[6] };
+
+function mapsView(P) {
+  const M = P.maps, g = P.group, out = [];
+  if (["CB", "FB", "DM/CM"].includes(g)) {
+    const a = pitchSvg(); dots(a, M.defensive, { fill: (p) => TYPECOL[p.type], tipf: (p) => p.type });
+    out.push(figure("Defensive actions by type", `${M.defensive.length} actions; metres, attacking left to right`, "Where he wins or clears the ball; his own goal is on the left.",
+      a, legend(Object.entries(TYPECOL).map(([k, c]) => [c, `${k} (${M.defensive.filter((p) => p.type === k).length})`]))));
+    const b = pitchSvg();
+    dots(b, M.aerials, { fill: (p) => (p.won ? "var(--good)" : "var(--bad)"), r: 0.9, tipf: (p) => `aerial ${p.won ? "won" : "lost"}` });
+    const gg = s("g");
+    for (const p of M.ground) {
+      if (p.type === "Challenge") gg.append(s("path", { d: `M${p.x - 1} ${py(p.y) - 1} l2 2 M${p.x + 1} ${py(p.y) - 1} l-2 2`, stroke: "var(--ink)", "stroke-width": 0.35 }, s("title", {}, "dribbled past")));
+      else gg.append(s("rect", { x: p.x - 0.7, y: py(p.y) - 0.7, width: 1.4, height: 1.4, fill: "var(--good)", opacity: 0.7 }, s("title", {}, "tackle against a take-on: won")));
+    }
+    b.append(gg);
+    out.push(figure("Duels", `${M.aerials.length} aerials (circles: won green, lost red); ground duels (squares = won, × = dribbled past)`,
+      "Duels won and lost, and where he was dribbled past.", b, legend([["var(--good)", "won"], ["var(--bad)", "lost"], ["var(--ink)", "× dribbled past"]])));
+  }
+  if (g === "DM/CM") {
+    const a = pitchSvg(); dots(a, M.recoveries, { fill: "var(--c3)" });
+    out.push(figure("Ball recoveries", `${M.recoveries.length} recoveries`, "Where he picks up loose balls.", a));
+    const b = pitchSvg(); arrows(b, M.prog_passes, () => "var(--c1)");
+    out.push(figure("Progressive passes", `${M.prog_passes.length} passes`, "Completed passes that move the ball at least 25% closer to goal or into the box.", b));
+    const c = pitchSvg(); dots(c, M.turnovers, { fill: "var(--bad)", tipf: (p) => p.kind });
+    out.push(figure("Turnovers", `${M.turnovers.length} turnovers`, "Failed passes, failed take-ons, dispossessions and miscontrols.", c));
+  }
+  if (["AM", "W", "ST"].includes(g)) {
+    const a = pitchSvg();
+    dots(a, M.shots, { r: (p) => 0.6 + 3.2 * Math.sqrt(p.xg || 0), fill: (p) => (p.goal ? "var(--good)" : "none"), stroke: (p) => (p.goal ? "var(--good)" : "var(--c1)"), op: 0.85,
+      tipf: (p) => `${p.minute}' xG ${fmt(p.xg, 2)}${p.goal ? " goal" : ""}` });
+    const np = M.shots.length, xg = M.shots.reduce((t, p) => t + (p.xg || 0), 0), gl = M.shots.filter((p) => p.goal).length;
+    out.push(figure("Shot map (non-penalty)", `circle area = xG; ${np} shots, ${fmt(xg, 1)} xG, ${gl} goals`, "Bigger circles are better chances; filled = goal.", a));
+    const holder = h("div");
+    const tabs = h("div", { class: "controls", role: "tablist" });
+    const show = (kind) => {
+      tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.k === kind)));
+      const pts = kind === "open" ? M.chances_open : M.chances_set_piece, b = pitchSvg();
+      arrows(b, pts, (p) => (p.assist ? "var(--c2)" : "var(--c1)"));
+      holder.replaceChildren(figure(kind === "open" ? "Chances created: open play" : "Chances created: set pieces",
+        `${pts.length} key passes (orange = assist)`, kind === "open" ? "Key passes from open play (the panel uses these)." : "Key passes from corners and free kicks, shown separately.", b));
+    };
+    for (const [k, lab] of [["open", "Open play"], ["sp", "Set pieces"]]) tabs.append(h("button", { type: "button", "data-k": k, onclick: () => show(k) }, lab));
+    show("open");
+    out.push(h("div", {}, [tabs, holder]));
+  }
+  if (g === "GK") {
+    const fy = M.goal_frame.y, fz = M.goal_frame.z, sx = scale(fy[0] - 0.6, fy[1] + 0.6, 0, 380), sz = scale(0, fz + 4, 160, 0);
+    const svg = s("svg", { viewBox: "0 0 380 170" });
+    svg.append(s("rect", { x: sx(fy[0]), y: sz(fz), width: sx(fy[1]) - sx(fy[0]), height: sz(0) - sz(fz), fill: "none", stroke: "var(--ink)", "stroke-width": 2.5 }));
+    for (const p of M.goal_mouth) svg.append(s("circle", { cx: sx(p.goal_mouth_y), cy: sz(p.goal_mouth_z), r: 2 + 14 * Math.sqrt(p.psxg_baseline),
+      fill: p.goal ? "var(--bad)" : "none", stroke: p.goal ? "var(--bad)" : "var(--c1)", "stroke-width": 1, opacity: 0.8 }, s("title", {}, `${p.minute}' PSxG ${fmt(p.psxg_baseline, 2)}${p.goal ? " goal" : " saved"}`)));
+    const ps = M.goal_mouth.reduce((t, p) => t + p.psxg_baseline, 0), gl = M.goal_mouth.filter((p) => p.goal).length;
+    out.push(figure("Shots on target faced (keeper's view)", `size = PSxG (baseline: xG recalibrated on shots on target); ${M.goal_mouth.length} shots, PSxG ${fmt(ps, 1)}, ${gl} goals`,
+      "Red = goal conceded; hollow = saved. Bigger = harder shot.", svg));
+    if (M.goals_prevented) {
+      const gp = M.goals_prevented;
+      out.push(figure("Goals prevented per 90", "PSxG minus goals conceded per 90, 90% match-bootstrap interval",
+        "Noisy over one season: the interval usually spans zero, so treat the point value with care.",
+        intervals([{ label: "goals prevented per 90", value: gp.goals_prevented_p90, ci: [gp.gp_p90_lo90, gp.gp_p90_hi90], color: CAT[0] }], { left: 170 })));
+    }
+    const b = pitchSvg(); const cmap = { Punch: "var(--c2)", KeeperSweeper: "var(--c1)", Smother: "var(--c7)" };
+    dots(b, M.claims, { fill: (p) => (p.type === "Claim" ? (p.won ? "var(--good)" : "var(--bad)") : cmap[p.type]), tipf: (p) => p.type });
+    out.push(figure("Claims, punches and sweeping", `${M.claims.length} actions`, "Green = claim, red = dropped claim, orange = punch, blue = sweeper action, purple = smother.", b));
+  }
+  return h("div", { class: "grid2" }, out.map((x) => h("section", { class: "card" }, x)));
+}
+
+// ---------------------------------------------------------------------------------------------- page
+export async function render(el, [pid, tab], params) {
   el.append(h("h1", {}, "Players"));
   const { box, list, run } = searchBox((r) => (location.hash = `#/players/${r.player_id}`));
   el.append(h("div", { class: "card" }, [box, list]));
   if (!pid) { run(); return; }
-  const P = await get(`/players/${pid}`);
-  const seasons = P.seasons;
-  if (!seasons.length) { el.append(h("p", {}, "No possession-value seasons for this player.")); return; }
-  // the latest season with a roles-v1 unit (>= 900 min); otherwise the latest season
-  const bySeason = seasons.slice().sort((a, b) => (a.season < b.season ? 1 : a.season > b.season ? -1 : b.minutes - a.minutes));
-  const cur = bySeason.find((x) => x.role) || bySeason[0];
-  const role = cur.role;
-  const head = h("section", { class: "card", style: "margin-top:16px" }, [
-    h("h2", { style: "margin:0" }, P.name),
-    metaRow([`${cur.team} · ${cur.season}`, P.age !== null ? `age ${P.age}` : null,
-      role ? `roles-v1 role ${role.role}: ${P.role_names[role.role]} (membership ${fmt(role.membership, 2)}; listed ${role.listed_position}; depth ${sgn(role.depth, 2)})` : "no roles-v1 unit this season",
-      role && role.role_position_flag ? h("span", { class: "badge flag" }, "role differs from listed position") : null,
-      P.has_scouting ? h("a", { href: `#/scouting/${pid}` }, "At another club →") : null])]);
+  const season = params.get("season") || undefined, vs = params.get("vs") || undefined;
+  const base = await get(`/players/${pid}`);
+  let P = null;
+  try { P = await get(`/players/${pid}/position${season || vs ? "?" : ""}${season ? `season=${season}` : ""}${season && vs ? "&" : ""}${vs ? `vs=${encodeURIComponent(vs)}` : ""}`); } catch (e) { P = null; }
+  const go = (o) => { const q = new URLSearchParams({ ...(P ? { season: P.season } : {}), ...o }); location.hash = `#/players/${pid}${tab ? "/" + tab : ""}?${q}`; };
+  // header
+  const head = h("section", { class: "card", style: "margin-top:16px" }, [h("h2", { style: "margin:0" }, base.name)]);
+  if (P) {
+    head.append(metaRow([`${P.team} · ${P.season}`, `group ${P.group} (listed positions, minutes-weighted; ${Math.round(P.share * 100)}% of minutes)`,
+      P.hybrid ? h("span", { class: "badge flag" }, `hybrid: ${P.group} ${Math.round(P.share * 100)}% / ${P.second_group} ${Math.round((P.second_share || 0) * 100)}%`) : null,
+      base.age !== null ? `age ${base.age}` : null, `${Math.round(P.minutes)} min`,
+      `roles-v1 role ${P.roles_v1_role ?? "–"} (not used for peers)`,
+      base.has_scouting ? h("a", { href: `#/scouting/${pid}` }, "At another club →") : null]));
+    const ssel = h("select", { "aria-label": "Season", onchange: (e) => go({ season: e.target.value }) }, P.seasons.map((x) => h("option", { value: x, selected: x === P.season }, x)));
+    const ctr = [h("label", {}, ["Season ", ssel])];
+    if (P.hybrid) ctr.push(h("button", { type: "button", "aria-pressed": String(P.compared_with !== P.group),
+      onclick: () => go({ vs: P.compared_with === P.group ? P.second_group : P.group }) }, P.compared_with === P.group ? `Compare against ${P.second_group} peers` : `Back to ${P.group} peers`));
+    head.append(h("div", { class: "controls" }, ctr));
+  } else head.append(h("p", { class: "muted" }, "No position unit for this player (needs minutes in a listed position)."));
   el.append(head);
-  // value per 90 by season and family
-  const vrows = seasons.map((x, i) => ({ label: `${x.season} ${x.team} (${Math.round(x.minutes)} min)`, value: x.value_p90, ci: [x.value_lo, x.value_hi], color: CAT[0] }));
-  const fams = Object.entries(cur.families_p90).filter(([k]) => !["keeper"].includes(k)).map(([k, v]) => ({ label: k.replace("_", " "), value: v, color: v >= 0 ? CAT[0] : "var(--under)" }));
+  // tabs
+  const tabs = h("div", { class: "controls", role: "tablist" }, [
+    h("a", { href: `#/players/${pid}${P ? `?season=${P.season}` : ""}`, role: "tab", "aria-selected": String(tab !== "highlights"), class: "tab" }, "Profile"),
+    h("a", { href: `#/players/${pid}/highlights${P ? `?season=${P.season}` : ""}`, role: "tab", "aria-selected": String(tab === "highlights"), class: "tab" }, "Highlights")]);
+  el.append(tabs);
+  if (tab === "highlights") return renderHighlights(el, pid, P ? P.season : "2025-26", params.get("option"));
+  if (P) {
+    const note = [P.template_note, `${P.peers} ${P.compared_with} peers with 900+ minutes in ${P.season}${P.peer ? "" : " (he is below 900 minutes: percentiles place him among them)"}`,
+      P.models_note].filter(Boolean).join(" · ");
+    el.append(h("section", { class: "card", style: "margin-top:12px" }, [
+      h("h2", { style: "margin-top:0" }, `${P.compared_with} panel`), h("p", { class: "muted small" }, note),
+      legend([["var(--good)", "higher is good"], ["var(--bad)", "higher is bad"], ["var(--neutral)", "neutral"], ["var(--faint)", "◆ reliability (x 100)"]]),
+      blocksView(P),
+      h("details", { class: "drawer" }, [h("summary", {}, `More metrics (${P.more.length}; low-reliability ones flagged)`), h("div", { class: "blocks" }, P.more.map((m) => metricRow(m)))])]));
+    el.append(mapsView(P));
+  }
+  // risk profile + possession value (kept from v1)
+  const seasons = base.seasons;
+  if (!seasons.length) return;
+  const cur = seasons.find((x) => P && x.season === P.season && x.team_id === P.team_id) || seasons[seasons.length - 1];
+  const vrows = seasons.map((x) => ({ label: `${x.season} ${x.team} (${Math.round(x.minutes)} min)`, value: x.value_p90, ci: [x.value_lo, x.value_hi], color: CAT[0] }));
+  const fams = Object.entries(cur.families_p90).filter(([k]) => k !== "keeper").map(([k, v]) => ({ label: k.replace("_", " "), value: v, color: v >= 0 ? CAT[0] : "var(--under)" }));
   el.append(h("div", { class: "grid2", style: "margin-top:16px" }, [
     h("section", { class: "card" }, figure("Value per 90 by season", "rating value per 90 (pv-v1.1), 90% interval from 50 refits",
       "Possession value added per 90 minutes; the bar is the model's uncertainty, not match-to-match variation.", intervals(vrows, { left: 250 }))),
     h("section", { class: "card" }, figure(`Where the value comes from (${cur.season})`, "rating value per 90 by action family",
       "Positive = actions that raised his team's scoring chances net of conceding chances.", intervals(fams, { left: 120, zero: true })))]));
-  // risk profile
   const rk = cur.risk;
   if (rk) {
     const rows = RISK_ROWS.filter(([k]) => rk[`${k}_pct`] !== undefined && rk[`${k}_pct`] !== null)
       .map(([k, lab, kind]) => ({ label: lab, pct: k === "losses_p90" ? 100 - rk[`${k}_pct`] : rk[`${k}_pct`], value: rk[k], color: COL[kind] }));
-    const peers = rk.n_peers ? `${rk.n_peers} peers` : "peers";
-    el.append(h("div", { class: "grid2", style: "margin-top:16px" }, [
-      h("section", { class: "card" }, [figure(`Risk profile (${cur.season})`, `percentile among same-role players (${peers}; ${rk.label})`,
-        "Green = higher is good, red = higher is risky, grey = neutral. Gains vs losses show volume of positive and negative action value.",
-        pctBars(rows), legend([["var(--good)", "higher is good"], ["var(--bad)", "higher is risky"], ["var(--neutral)", "neutral"]])),
-        h("p", { class: "small muted" }, `Gains ${fmt(rk.gains_p90, 3)} vs losses ${fmt(rk.losses_p90, 3)} per 90 · net ${sgn(rk.net_p90, 3)} · on/off xG difference ${sgn(rk.onoff_xgd_p90, 2)} per 90${rk.off_minutes_lt_270 ? " (off sample under 270 min)" : ""}`)]),
-      h("section", { class: "card" }, turnoverMap(P.turnovers.filter((t) => t.season === cur.season), cur.season))]));
+    el.append(h("section", { class: "card", style: "margin-top:16px" }, [figure(`Risk profile (${cur.season})`, `percentile among same-role players (${rk.n_peers} peers; ${rk.label})`,
+      "Green = higher is good, red = higher is risky, grey = neutral.", pctBars(rows)),
+      h("p", { class: "small muted" }, `PCOE per 100 passes: ${cur.pcoe ? sgn(cur.pcoe.pcoe_per100, 2) : "–"}${cur.pcoe && cur.pcoe.label ? ` (${cur.pcoe.label})` : ""} · npxG + xA per 90: ${cur.xg ? fmt(cur.xg.npxg_xa_p90, 2) : "–"}`)]));
   }
-  // extra numbers
-  el.append(h("div", { class: "grid", style: "margin-top:16px" }, [
-    h("div", { class: "card" }, [h("div", { class: "muted small" }, `PCOE per 100 passes (${cur.season})`), h("div", { class: "kpi" }, cur.pcoe ? sgn(cur.pcoe.pcoe_per100, 2) : "–"),
-      h("div", { class: "small muted" }, cur.pcoe ? `passes completed over expected (xPass v1); ${Math.round(cur.pcoe.passes)} passes` : "xPass v1 player tables cover 2024-25 and 2025-26 only")]),
-    h("div", { class: "card" }, [h("div", { class: "muted small" }, `npxG + xA per 90 (${cur.season})`), h("div", { class: "kpi" }, cur.xg ? fmt(cur.xg.npxg_xa_p90, 2) : "–"),
-      h("div", { class: "small muted" }, cur.xg ? `${fmt(cur.xg.npxg, 1)} npxG, ${fmt(cur.xg.xa, 1)} xA, ${cur.xg.np_goals} non-penalty goals` : "")])]));
-  el.append(h("section", { class: "card", style: "margin-top:16px" }, shotMap(P.shots)));
-}
-
-function turnoverMap(tu, season) {
-  const svg = pitchSvg(), g = s("g");
-  const col = { "failed pass": CAT[0], "failed take-on": CAT[1], dispossessed: CAT[7], miscontrol: CAT[3] };
-  for (const t of tu) g.append(s("circle", { cx: t.x, cy: py(t.y), r: 0.9, fill: col[t.kind] || "var(--faint)", opacity: 0.65 }, s("title", {}, `${t.kind}; value lost ${fmt(t.value_lost, 3)}`)));
-  svg.append(g);
-  return figure(`Where he loses the ball (${season})`, `${tu.length} turnovers; pitch in metres, attacking left to right`,
-    "Each dot is a turnover; dots in his own half (left) are the costly ones.", svg, legend(Object.entries(col).map(([k, c]) => [c, k])));
-}
-
-function shotMap(shots) {
-  const svg = pitchSvg(), g = s("g");
-  for (const x of shots.filter((x) => !x.is_penalty)) {
-    g.append(s("circle", { cx: x.x, cy: py(x.y), r: 0.6 + 3.2 * Math.sqrt(x.xg || 0), fill: x.goal ? "var(--c3)" : "none", stroke: x.goal ? "var(--c3)" : "var(--c1)",
-      "stroke-width": 0.35, opacity: 0.85 }, s("title", {}, `${x.season}, ${x.minute}': xG ${fmt(x.xg, 2)}${x.goal ? " — goal" : ""} (${x.body_part})`)));
-  }
-  svg.append(g);
-  const np = shots.filter((x) => !x.is_penalty), xg = np.reduce((a, x) => a + (x.xg || 0), 0), goals = np.filter((x) => x.goal).length;
-  return figure("Shot map (all seasons, non-penalty)", `circle area = xG (xg-v1.2); ${np.length} shots, ${fmt(xg, 1)} xG, ${goals} goals`,
-    "Bigger circles are better chances; filled circles are goals. Attacking left to right.", svg, legend([["var(--c3)", "goal"], ["var(--c1)", "no goal"]]));
 }

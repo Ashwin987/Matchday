@@ -1,0 +1,1500 @@
+{
+ "rule": "per block, candidates in order (must-try first, then by corrected reliability); a metric enters only if its corrected split-half reliability is >= 0.4 (r > 0) and |correlation| with every metric already chosen in the panel is <= 0.85 (development player-seasons of the group, >= 900 minutes); blocks that cannot fill their quota say so. GK goals prevented (per 90 and per 100 shots on target) is ALWAYS shown, with a 90% interval and the label 'noisy over one season'.",
+ "groups": {
+  "GK": {
+   "blocks": [
+    {
+     "block": "Shot-stopping",
+     "quota": 3,
+     "chosen": [
+      {
+       "metric": "gk_goals_prevented_p90",
+       "label": "Goals prevented per 90 (PSxG - goals conceded)",
+       "direction": "good",
+       "reliability": null,
+       "r": -0.2927825240528975,
+       "r_lo90": -0.5377519793491019,
+       "r_hi90": -0.0102887548059146,
+       "n": 39,
+       "reliability_label": "low",
+       "always_shown": true,
+       "note": "noisy over one season (shown with a 90% interval)",
+       "reason": "always shown (shot-stopping)"
+      },
+      {
+       "metric": "gk_goals_prevented_per_sot",
+       "label": "Goals prevented per 100 shots on target faced",
+       "direction": "good",
+       "reliability": null,
+       "r": -0.1856692407711052,
+       "r_lo90": -0.4142581435154417,
+       "r_hi90": 0.0602818956782933,
+       "n": 39,
+       "reliability_label": "low",
+       "always_shown": true,
+       "note": "noisy over one season (shown with a 90% interval)",
+       "reason": "always shown (shot-stopping)"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "gk_save_pct_vs_exp",
+       "why": "reliability n/a < 0.4"
+      }
+     ],
+     "unfilled": "only 2 of 3: no other candidate passes the reliability and redundancy rules",
+     "note": "save % minus expected save % equals goals prevented per 100 shots on target faced (same numbers: (PSxG - goals) / shots on target), and its split-half r is <= 0, so it is not shown twice"
+    },
+    {
+     "block": "Box control",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "gk_cross_claim_rate",
+       "label": "Crosses claimed or punched per cross faced into the box (%)",
+       "direction": "good",
+       "reliability": 0.6580673491532395,
+       "r": 0.4903877618135296,
+       "r_lo90": 0.2968469454197601,
+       "r_hi90": 0.6513199666660385,
+       "n": 39,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.66, not redundant"
+      },
+      {
+       "metric": "errors_shot_p90",
+       "label": "Errors leading to a shot per 90",
+       "direction": "bad",
+       "reliability": 0.4794595593304545,
+       "r": 0.3153218069749806,
+       "r_lo90": 0.0074205155696303,
+       "r_hi90": 0.5718159819014556,
+       "n": 39,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.48, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Sweeping",
+     "quota": 1,
+     "chosen": [
+      {
+       "metric": "gk_sweeper_outside_p90",
+       "label": "Sweeper actions outside the box per 90",
+       "direction": "neutral",
+       "reliability": 0.7680367174150032,
+       "r": 0.6234250064689035,
+       "r_lo90": 0.4488965603073165,
+       "r_hi90": 0.7553262365747483,
+       "n": 39,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.77, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Distribution",
+     "quota": 3,
+     "chosen": [
+      {
+       "metric": "gk_launch_share",
+       "label": "Launch share: long passes / all passes (%)",
+       "direction": "neutral",
+       "reliability": 0.954347322224944,
+       "r": 0.9126809910300312,
+       "r_lo90": 0.8620496425042231,
+       "r_hi90": 0.9468331302087089,
+       "n": 39,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.95, not redundant"
+      },
+      {
+       "metric": "passes_final_third_p90",
+       "label": "Passes into the final third per 90",
+       "direction": "good",
+       "reliability": 0.8458325043778538,
+       "r": 0.7328507409766496,
+       "r_lo90": 0.5852840362266595,
+       "r_hi90": 0.8429445175526785,
+       "n": 39,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.85, not redundant"
+      },
+      {
+       "metric": "gk_prog_passes_p90",
+       "label": "Progressive passes per 90",
+       "direction": "good",
+       "reliability": 0.827542436851196,
+       "r": 0.7058186691454413,
+       "r_lo90": 0.5491702125413864,
+       "r_hi90": 0.8156536661874906,
+       "n": 39,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.83, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    }
+   ],
+   "first_block": "Shot-stopping"
+  },
+  "CB": {
+   "blocks": [
+    {
+     "block": "Defending",
+     "quota": 7,
+     "chosen": [
+      {
+       "metric": "aerial_above_exp_per_duel",
+       "label": "Aerials won above expected per duel (xDuel)",
+       "direction": "good",
+       "reliability": 0.7090508445577154,
+       "r": 0.5492476923421447,
+       "r_lo90": 0.4177558916896031,
+       "r_hi90": 0.664712138775319,
+       "n": 82,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "must-try; reliability 0.71, not redundant"
+      },
+      {
+       "metric": "interceptions_p90",
+       "label": "Interceptions per 90",
+       "direction": "good",
+       "reliability": 0.634435904691738,
+       "r": 0.4645962110980376,
+       "r_lo90": 0.3594992904314355,
+       "r_hi90": 0.5703650062857414,
+       "n": 88,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "must-try; reliability 0.63, not redundant"
+      },
+      {
+       "metric": "clearances_p90",
+       "label": "Clearances per 90",
+       "direction": "neutral",
+       "reliability": 0.8536360705685412,
+       "r": 0.744646659452992,
+       "r_lo90": 0.6620574179206247,
+       "r_hi90": 0.815859933952879,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "must-try; reliability 0.85, not redundant"
+      },
+      {
+       "metric": "shots_blocked_p90",
+       "label": "Shots blocked per 90",
+       "direction": "good",
+       "reliability": 0.752175087557558,
+       "r": 0.602788965068249,
+       "r_lo90": 0.4965495984432674,
+       "r_hi90": 0.7043711512146373,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "must-try; reliability 0.75, not redundant"
+      },
+      {
+       "metric": "tackles_won_p90",
+       "label": "Tackles won per 90",
+       "direction": "good",
+       "reliability": 0.7046710639118822,
+       "r": 0.544009358765645,
+       "r_lo90": 0.4170694950418052,
+       "r_hi90": 0.6578316914628944,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "must-try; reliability 0.70, not redundant"
+      },
+      {
+       "metric": "aerials_won_p90",
+       "label": "Aerials won per 90",
+       "direction": "good",
+       "reliability": 0.9108798778421556,
+       "r": 0.8363447330653059,
+       "r_lo90": 0.7883657456128975,
+       "r_hi90": 0.8778329872742039,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "def_actions_own_box_p90",
+       "label": "Defensive actions in own box per 90",
+       "direction": "neutral",
+       "reliability": 0.8224262923781919,
+       "r": 0.698407485709866,
+       "r_lo90": 0.5958942271642185,
+       "r_hi90": 0.7864374035510948,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.82, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "aerial_win_pct",
+       "why": "|r| > 0.85 with aerial_above_exp_per_duel (0.99)"
+      },
+      {
+       "metric": "dribbled_past_per_takeon",
+       "why": "reliability n/a < 0.4"
+      },
+      {
+       "metric": "clearances_padj",
+       "why": "|r| > 0.85 with clearances_p90 (0.94)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Progression",
+     "quota": 3,
+     "chosen": [
+      {
+       "metric": "passes_final_third_p90",
+       "label": "Passes into the final third per 90",
+       "direction": "good",
+       "reliability": 0.8995118284745516,
+       "r": 0.8173752810334052,
+       "r_lo90": 0.7621356342834883,
+       "r_hi90": 0.8647726065195172,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.90, not redundant"
+      },
+      {
+       "metric": "prog_passes_p90",
+       "label": "Progressive passes per 90",
+       "direction": "good",
+       "reliability": 0.8974282235849479,
+       "r": 0.8139408633357942,
+       "r_lo90": 0.7214303660192354,
+       "r_hi90": 0.8736796167752027,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.90, not redundant"
+      },
+      {
+       "metric": "pv_passing_p90",
+       "label": "pv-v1.1 passing value per 90",
+       "direction": "good",
+       "reliability": 0.8232315206532963,
+       "r": 0.699569656310239,
+       "r_lo90": 0.5622004067417797,
+       "r_hi90": 0.7955083657886819,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.82, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Attacking set pieces",
+     "quota": 1,
+     "chosen": [
+      {
+       "metric": "aerials_opp_box_won_p90",
+       "label": "Aerials won in the opponent box per 90",
+       "direction": "good",
+       "reliability": 0.8265797521606695,
+       "r": 0.7044191999266133,
+       "r_lo90": 0.6176016605626174,
+       "r_hi90": 0.7880229705403428,
+       "n": 88,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.83, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    }
+   ],
+   "first_block": "Defending",
+   "shown_separately": [
+    {
+     "metric": "key_passes_setpiece_p90",
+     "label": "Set-piece key passes per 90 (corners and free kicks)",
+     "direction": "neutral",
+     "reliability": null,
+     "r": -0.0200636708284149,
+     "r_lo90": -0.0427186620405756,
+     "r_hi90": -0.0114942528735632,
+     "n": 88,
+     "reliability_label": "low",
+     "always_shown": false,
+     "note": null,
+     "reason": "set-piece key passes (corners and free kicks), shown separately from the open-play panel"
+    }
+   ],
+   "note": "1v1 defending (dribbled past per take-on faced) is unreliable from event data and is not shown by default."
+  },
+  "FB": {
+   "blocks": [
+    {
+     "block": "Defending",
+     "quota": 5,
+     "chosen": [
+      {
+       "metric": "recoveries_padj",
+       "label": "Ball recoveries per 1,000 opponent touches",
+       "direction": "good",
+       "reliability": 0.8664310968244017,
+       "r": 0.7643391543268059,
+       "r_lo90": 0.6764284338946563,
+       "r_hi90": 0.8359027092137021,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.87, not redundant"
+      },
+      {
+       "metric": "aerials_won_p90",
+       "label": "Aerials won per 90",
+       "direction": "good",
+       "reliability": 0.8663430374095875,
+       "r": 0.764202105220603,
+       "r_lo90": 0.6499384958003429,
+       "r_hi90": 0.8418051868677721,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.87, not redundant"
+      },
+      {
+       "metric": "clearances_p90",
+       "label": "Clearances per 90",
+       "direction": "neutral",
+       "reliability": 0.7986129348685033,
+       "r": 0.6647424115400242,
+       "r_lo90": 0.5664265937080409,
+       "r_hi90": 0.7483982547546982,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.80, not redundant"
+      },
+      {
+       "metric": "dribbled_past_p90",
+       "label": "Times dribbled past per 90",
+       "direction": "bad",
+       "reliability": 0.7069302838986247,
+       "r": 0.546707014398288,
+       "r_lo90": 0.3640292043658921,
+       "r_hi90": 0.683290701791186,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.71, not redundant"
+      },
+      {
+       "metric": "def_actions_own_box_p90",
+       "label": "Defensive actions in own box per 90",
+       "direction": "neutral",
+       "reliability": 0.6374848612973423,
+       "r": 0.467873598750862,
+       "r_lo90": 0.3407532421628351,
+       "r_hi90": 0.6020571997508999,
+       "n": 81,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.64, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "recoveries_p90",
+       "why": "|r| > 0.85 with recoveries_padj (0.94)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Progression",
+     "quota": 4,
+     "chosen": [
+      {
+       "metric": "prog_carries_p90",
+       "label": "Progressive carries per 90",
+       "direction": "good",
+       "reliability": 0.9286362853109223,
+       "r": 0.8667796683598005,
+       "r_lo90": 0.8189436119281701,
+       "r_hi90": 0.9142544540471936,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.93, not redundant"
+      },
+      {
+       "metric": "prog_passes_p90",
+       "label": "Progressive passes per 90",
+       "direction": "good",
+       "reliability": 0.8741264498598056,
+       "r": 0.7763984239179957,
+       "r_lo90": 0.6026839794004157,
+       "r_hi90": 0.8710259734129804,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.87, not redundant"
+      },
+      {
+       "metric": "passes_final_third_p90",
+       "label": "Passes into the final third per 90",
+       "direction": "good",
+       "reliability": 0.8678688994564707,
+       "r": 0.7665798590285278,
+       "r_lo90": 0.6421371069361782,
+       "r_hi90": 0.8506230798795874,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.87, not redundant"
+      },
+      {
+       "metric": "pv_passing_p90",
+       "label": "pv-v1.1 passing value per 90",
+       "direction": "good",
+       "reliability": 0.7436160281202727,
+       "r": 0.5918700371572859,
+       "r_lo90": 0.38328940247469,
+       "r_hi90": 0.7209442721908582,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.74, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "pv_carrying_p90",
+       "why": "|r| > 0.85 with prog_carries_p90 (0.89)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Creation",
+     "quota": 3,
+     "chosen": [
+      {
+       "metric": "crosses_p90",
+       "label": "Crosses per 90",
+       "direction": "neutral",
+       "reliability": 0.9322129728382316,
+       "r": 0.8730326826652881,
+       "r_lo90": 0.8175183452605289,
+       "r_hi90": 0.9128513214172252,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.93, not redundant"
+      },
+      {
+       "metric": "box_touches_p90",
+       "label": "Touches in the opponent box per 90",
+       "direction": "good",
+       "reliability": 0.8717256388268911,
+       "r": 0.772618494955895,
+       "r_lo90": 0.6924550508791677,
+       "r_hi90": 0.8401650861263754,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.87, not redundant"
+      },
+      {
+       "metric": "sca_p90",
+       "label": "Shot-creating actions per 90",
+       "direction": "good",
+       "reliability": 0.7036798563393993,
+       "r": 0.5428287601489552,
+       "r_lo90": 0.3432999402915398,
+       "r_hi90": 0.6734275971608562,
+       "n": 81,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.70, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    }
+   ],
+   "first_block": "Defending",
+   "shown_separately": [
+    {
+     "metric": "key_passes_setpiece_p90",
+     "label": "Set-piece key passes per 90 (corners and free kicks)",
+     "direction": "neutral",
+     "reliability": 0.8763368635559579,
+     "r": 0.779892865693916,
+     "r_lo90": 0.6728607820394006,
+     "r_hi90": 0.8845708004512699,
+     "n": 81,
+     "reliability_label": "reliable",
+     "always_shown": false,
+     "note": null,
+     "reason": "set-piece key passes (corners and free kicks), shown separately from the open-play panel"
+    }
+   ]
+  },
+  "DM/CM": {
+   "blocks": [
+    {
+     "block": "Defending",
+     "quota": 5,
+     "chosen": [
+      {
+       "metric": "aerials_won_p90",
+       "label": "Aerials won per 90",
+       "direction": "good",
+       "reliability": 0.9109555326578924,
+       "r": 0.836472302073345,
+       "r_lo90": 0.7775797089569481,
+       "r_hi90": 0.89217135624176,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "recoveries_p90",
+       "label": "Ball recoveries per 90",
+       "direction": "good",
+       "reliability": 0.8602971585106396,
+       "r": 0.7548433917971159,
+       "r_lo90": 0.6521859688928611,
+       "r_hi90": 0.8324948729177071,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.86, not redundant"
+      },
+      {
+       "metric": "interceptions_p90",
+       "label": "Interceptions per 90",
+       "direction": "good",
+       "reliability": 0.522380298923952,
+       "r": 0.3535282444755837,
+       "r_lo90": 0.2156882990945607,
+       "r_hi90": 0.5108725634094172,
+       "n": 93,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "v2.1: replaces fouls committed; reliability 0.52, max |r| with the panel 0.47"
+      },
+      {
+       "metric": "tackles_won_p90",
+       "label": "Tackles won per 90",
+       "direction": "good",
+       "reliability": 0.7532569728300745,
+       "r": 0.6041798160603701,
+       "r_lo90": 0.4931548153482881,
+       "r_hi90": 0.7018789912468472,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.75, not redundant"
+      },
+      {
+       "metric": "high_regains_p90",
+       "label": "High regains (final-third wins) per 90",
+       "direction": "good",
+       "reliability": 0.7169281308993031,
+       "r": 0.5587591374766847,
+       "r_lo90": 0.4081723579337175,
+       "r_hi90": 0.6707026032054135,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.72, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "recoveries_padj",
+       "why": "|r| > 0.85 with recoveries_p90 (0.92)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Progression and retention",
+     "quota": 5,
+     "chosen": [
+      {
+       "metric": "turnovers_p90",
+       "label": "Turnovers per 90",
+       "direction": "bad",
+       "reliability": 0.9071617842375748,
+       "r": 0.8300970547636716,
+       "r_lo90": 0.7648054606497904,
+       "r_hi90": 0.8748352083268425,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "prog_carries_p90",
+       "label": "Progressive carries per 90",
+       "direction": "good",
+       "reliability": 0.9065720103332198,
+       "r": 0.829109935817077,
+       "r_lo90": 0.7520504206634763,
+       "r_hi90": 0.8786280309718404,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "prog_passes_p90",
+       "label": "Progressive passes per 90",
+       "direction": "good",
+       "reliability": 0.901846336699375,
+       "r": 0.8212387453944959,
+       "r_lo90": 0.7734719732820707,
+       "r_hi90": 0.8633775743413986,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.90, not redundant"
+      },
+      {
+       "metric": "passes_final_third_p90",
+       "label": "Passes into the final third per 90",
+       "direction": "good",
+       "reliability": 0.8956052708948443,
+       "r": 0.8109467089004628,
+       "r_lo90": 0.7455259580223644,
+       "r_hi90": 0.8629247132797748,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.90, not redundant"
+      },
+      {
+       "metric": "pv_passing_p90",
+       "label": "pv-v1.1 passing value per 90",
+       "direction": "good",
+       "reliability": 0.8208310411369398,
+       "r": 0.6961097771165676,
+       "r_lo90": 0.6058398042873488,
+       "r_hi90": 0.7780512037501023,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.82, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "pv_carrying_p90",
+       "why": "|r| > 0.85 with prog_carries_p90 (0.87)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Creation",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "sca_p90",
+       "label": "Shot-creating actions per 90",
+       "direction": "good",
+       "reliability": 0.9004180624922296,
+       "r": 0.8188730932894815,
+       "r_lo90": 0.7647677501788931,
+       "r_hi90": 0.8725590568292317,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.90, not redundant"
+      },
+      {
+       "metric": "passes_into_box_p90",
+       "label": "Passes into the box per 90",
+       "direction": "good",
+       "reliability": 0.8753379939718655,
+       "r": 0.7783120522255538,
+       "r_lo90": 0.6441528174717693,
+       "r_hi90": 0.8595958973633734,
+       "n": 93,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.88, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    }
+   ],
+   "first_block": "Defending",
+   "shown_separately": [
+    {
+     "metric": "key_passes_setpiece_p90",
+     "label": "Set-piece key passes per 90 (corners and free kicks)",
+     "direction": "neutral",
+     "reliability": 0.9094810809679164,
+     "r": 0.8339892734507974,
+     "r_lo90": 0.7484399867922329,
+     "r_hi90": 0.9010910070996676,
+     "n": 93,
+     "reliability_label": "reliable",
+     "always_shown": false,
+     "note": null,
+     "reason": "set-piece key passes (corners and free kicks), shown separately from the open-play panel"
+    }
+   ]
+  },
+  "AM": {
+   "blocks": [
+    {
+     "block": "Attacking",
+     "quota": 3,
+     "chosen": [
+      {
+       "metric": "box_touches_p90",
+       "label": "Touches in the opponent box per 90",
+       "direction": "good",
+       "reliability": 0.9100184580858692,
+       "r": 0.8348934574504575,
+       "r_lo90": 0.7551418618285983,
+       "r_hi90": 0.9123084283669072,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "np_shots_p90",
+       "label": "Non-penalty shots per 90",
+       "direction": "good",
+       "reliability": 0.8603763435492655,
+       "r": 0.7549653244553012,
+       "r_lo90": 0.5972181273148827,
+       "r_hi90": 0.8652668201523789,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.86, not redundant"
+      },
+      {
+       "metric": "npxg_p90",
+       "label": "npxG per 90",
+       "direction": "good",
+       "reliability": 0.8458850168341071,
+       "r": 0.7329295860224695,
+       "r_lo90": 0.6038641591330306,
+       "r_hi90": 0.8408322189855111,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.85, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Creation",
+     "quota": 5,
+     "chosen": [
+      {
+       "metric": "passes_final_third_p90",
+       "label": "Passes into the final third per 90",
+       "direction": "good",
+       "reliability": 0.9368455082167372,
+       "r": 0.8811941401341741,
+       "r_lo90": 0.8092064850140632,
+       "r_hi90": 0.938660431632128,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.94, not redundant"
+      },
+      {
+       "metric": "passes_into_box_p90",
+       "label": "Passes into the box per 90",
+       "direction": "good",
+       "reliability": 0.8505687925124477,
+       "r": 0.7399910381515014,
+       "r_lo90": 0.5223394855391728,
+       "r_hi90": 0.8657723159069363,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.85, not redundant"
+      },
+      {
+       "metric": "key_passes_open_p90",
+       "label": "Open-play key passes per 90",
+       "direction": "good",
+       "reliability": 0.7476781315336634,
+       "r": 0.5970335185868085,
+       "r_lo90": 0.3687820912926939,
+       "r_hi90": 0.7689359535911531,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "v2.1: open-play key passes replace all key passes (set-piece key passes are shown separately)"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "xa_p90",
+       "why": "|r| > 0.85 with key_passes_p90 (0.88)"
+      },
+      {
+       "metric": "sca_p90",
+       "why": "|r| > 0.85 with key_passes_p90 (0.89)"
+      }
+     ],
+     "unfilled": "only 3 of 5: no other candidate passes the reliability and redundancy rules",
+     "note": null
+    },
+    {
+     "block": "Progression",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "take_ons_p90",
+       "label": "Take-ons attempted per 90",
+       "direction": "neutral",
+       "reliability": 0.924805016583226,
+       "r": 0.8601277264560553,
+       "r_lo90": 0.7644146759072683,
+       "r_hi90": 0.9232446554732038,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.92, not redundant"
+      },
+      {
+       "metric": "prog_carries_p90",
+       "label": "Progressive carries per 90",
+       "direction": "good",
+       "reliability": 0.9219982396135308,
+       "r": 0.85528453987217,
+       "r_lo90": 0.744717180629878,
+       "r_hi90": 0.9238023412956532,
+       "n": 38,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.92, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "prog_passes_p90",
+       "why": "|r| > 0.85 with passes_into_box_p90 (0.87)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Defending",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "high_regains_p90",
+       "label": "High regains (final-third wins) per 90",
+       "direction": "good",
+       "reliability": 0.6905426421166938,
+       "r": 0.5273502324909097,
+       "r_lo90": 0.2535388665701744,
+       "r_hi90": 0.7360371471221453,
+       "n": 38,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "must-try; reliability 0.69, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "recoveries_final_p90",
+       "why": "|r| > 0.85 with high_regains_p90 (0.93)"
+      },
+      {
+       "metric": "high_regains_padj",
+       "why": "|r| > 0.85 with high_regains_p90 (0.97)"
+      },
+      {
+       "metric": "ball_winning_value_p90",
+       "why": "reliability 0.35 < 0.4"
+      }
+     ],
+     "unfilled": "only 1 of 2: no other candidate passes the reliability and redundancy rules",
+     "note": null
+    }
+   ],
+   "first_block": "Attacking",
+   "shown_separately": [
+    {
+     "metric": "key_passes_setpiece_p90",
+     "label": "Set-piece key passes per 90 (corners and free kicks)",
+     "direction": "neutral",
+     "reliability": 0.9127931122022884,
+     "r": 0.8395762779348073,
+     "r_lo90": 0.7888918660002661,
+     "r_hi90": 0.9183461515613808,
+     "n": 38,
+     "reliability_label": "reliable",
+     "always_shown": false,
+     "note": null,
+     "reason": "set-piece key passes (corners and free kicks), shown separately from the open-play panel"
+    }
+   ]
+  },
+  "W": {
+   "blocks": [
+    {
+     "block": "Attacking",
+     "quota": 4,
+     "chosen": [
+      {
+       "metric": "box_touches_p90",
+       "label": "Touches in the opponent box per 90",
+       "direction": "good",
+       "reliability": 0.908827525652498,
+       "r": 0.8328908096732898,
+       "r_lo90": 0.7681157779312413,
+       "r_hi90": 0.8896403814366367,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "take_ons_p90",
+       "label": "Take-ons attempted per 90",
+       "direction": "neutral",
+       "reliability": 0.8946091617256442,
+       "r": 0.8093147968570406,
+       "r_lo90": 0.7341086581672305,
+       "r_hi90": 0.8738470248339882,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.89, not redundant"
+      },
+      {
+       "metric": "np_shots_p90",
+       "label": "Non-penalty shots per 90",
+       "direction": "good",
+       "reliability": 0.807520502459475,
+       "r": 0.6771776824045836,
+       "r_lo90": 0.5607135166990085,
+       "r_hi90": 0.7705884224550011,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.81, not redundant"
+      },
+      {
+       "metric": "npxg_p90",
+       "label": "npxG per 90",
+       "direction": "good",
+       "reliability": 0.6961387549536684,
+       "r": 0.5339055498416411,
+       "r_lo90": 0.3996049458235592,
+       "r_hi90": 0.6683272818495637,
+       "n": 65,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.70, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Creation",
+     "quota": 4,
+     "chosen": [
+      {
+       "metric": "crosses_p90",
+       "label": "Crosses per 90",
+       "direction": "neutral",
+       "reliability": 0.9357108036726812,
+       "r": 0.8791884826996839,
+       "r_lo90": 0.83231903373383,
+       "r_hi90": 0.9171825983394556,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.94, not redundant"
+      },
+      {
+       "metric": "sca_p90",
+       "label": "Shot-creating actions per 90",
+       "direction": "good",
+       "reliability": 0.8444350779713216,
+       "r": 0.7307552019568527,
+       "r_lo90": 0.6205610201765609,
+       "r_hi90": 0.8104386648338825,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.84, not redundant"
+      },
+      {
+       "metric": "passes_into_box_p90",
+       "label": "Passes into the box per 90",
+       "direction": "good",
+       "reliability": 0.8348458098027608,
+       "r": 0.7165110135864823,
+       "r_lo90": 0.6030942203495165,
+       "r_hi90": 0.8200020302572167,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.83, not redundant"
+      },
+      {
+       "metric": "xa_p90",
+       "label": "xA per 90 (xg-v1.2, non-penalty)",
+       "direction": "good",
+       "reliability": 0.6171306780100023,
+       "r": 0.4462682541268105,
+       "r_lo90": 0.247494242878848,
+       "r_hi90": 0.6090933558747688,
+       "n": 65,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.62, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "key_passes_p90",
+       "why": "|r| > 0.85 with sca_p90 (0.87)"
+      }
+     ],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Progression",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "prog_carries_p90",
+       "label": "Progressive carries per 90",
+       "direction": "good",
+       "reliability": 0.9273245441242236,
+       "r": 0.8644968420267597,
+       "r_lo90": 0.781149917115548,
+       "r_hi90": 0.9192313948065444,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.93, not redundant"
+      },
+      {
+       "metric": "prog_passes_p90",
+       "label": "Progressive passes per 90",
+       "direction": "good",
+       "reliability": 0.8614318850872064,
+       "r": 0.7565923143326265,
+       "r_lo90": 0.6468016968443363,
+       "r_hi90": 0.8372593946669002,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.86, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Defending",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "tackles_won_p90",
+       "label": "Tackles won per 90",
+       "direction": "good",
+       "reliability": 0.7679770854028198,
+       "r": 0.623346429927333,
+       "r_lo90": 0.4312417585402596,
+       "r_hi90": 0.7493373692750227,
+       "n": 65,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.77, not redundant"
+      },
+      {
+       "metric": "ball_winning_value_p90",
+       "label": "Ball-winning value per 90 (pv-v1.1: tackles, interceptions, recoveries)",
+       "direction": "good",
+       "reliability": 0.6919343986492441,
+       "r": 0.5289753036351752,
+       "r_lo90": 0.3517855254217441,
+       "r_hi90": 0.6607885826336826,
+       "n": 65,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.69, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    }
+   ],
+   "first_block": "Attacking",
+   "shown_separately": [
+    {
+     "metric": "key_passes_setpiece_p90",
+     "label": "Set-piece key passes per 90 (corners and free kicks)",
+     "direction": "neutral",
+     "reliability": 0.9044840682033064,
+     "r": 0.8256238380028971,
+     "r_lo90": 0.7266329269507108,
+     "r_hi90": 0.9054360247271416,
+     "n": 65,
+     "reliability_label": "reliable",
+     "always_shown": false,
+     "note": null,
+     "reason": "set-piece key passes (corners and free kicks), shown separately from the open-play panel"
+    }
+   ]
+  },
+  "ST": {
+   "blocks": [
+    {
+     "block": "Attacking",
+     "quota": 6,
+     "chosen": [
+      {
+       "metric": "take_ons_p90",
+       "label": "Take-ons attempted per 90",
+       "direction": "neutral",
+       "reliability": 0.932580777080142,
+       "r": 0.8736780798542544,
+       "r_lo90": 0.7579355535179284,
+       "r_hi90": 0.9322431645237496,
+       "n": 36,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.93, not redundant"
+      },
+      {
+       "metric": "box_touches_p90",
+       "label": "Touches in the opponent box per 90",
+       "direction": "good",
+       "reliability": 0.7658594678062377,
+       "r": 0.6205609878519056,
+       "r_lo90": 0.4319593550740475,
+       "r_hi90": 0.7788830213493724,
+       "n": 36,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.77, not redundant"
+      },
+      {
+       "metric": "np_shots_p90",
+       "label": "Non-penalty shots per 90",
+       "direction": "good",
+       "reliability": 0.6642864963701945,
+       "r": 0.4973270799202028,
+       "r_lo90": 0.3130526146789964,
+       "r_hi90": 0.656153565750484,
+       "n": 36,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.66, not redundant"
+      },
+      {
+       "metric": "npxg_p90",
+       "label": "npxG per 90",
+       "direction": "good",
+       "reliability": 0.6196455750821694,
+       "r": 0.4489032410056972,
+       "r_lo90": 0.1633257309871275,
+       "r_hi90": 0.6584318610215496,
+       "n": 36,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.62, not redundant"
+      }
+     ],
+     "skipped": [
+      {
+       "metric": "xg_per_shot",
+       "why": "reliability 0.33 < 0.4"
+      },
+      {
+       "metric": "take_on_success",
+       "why": "reliability 0.31 < 0.4"
+      },
+      {
+       "metric": "pv_shooting_p90",
+       "why": "reliability 0.31 < 0.4"
+      },
+      {
+       "metric": "goals_minus_xg_p90",
+       "why": "reliability n/a < 0.4"
+      }
+     ],
+     "unfilled": "only 4 of 6: no other candidate passes the reliability and redundancy rules",
+     "note": null
+    },
+    {
+     "block": "Aerial",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "aerials_won_p90",
+       "label": "Aerials won per 90",
+       "direction": "good",
+       "reliability": 0.906276892937426,
+       "r": 0.8286163902776318,
+       "r_lo90": 0.7100776912655804,
+       "r_hi90": 0.9035576213643568,
+       "n": 36,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.91, not redundant"
+      },
+      {
+       "metric": "aerial_above_exp_per_duel",
+       "label": "Aerials won above expected per duel (xDuel)",
+       "direction": "good",
+       "reliability": 0.602754357969383,
+       "r": 0.4313875383382125,
+       "r_lo90": 0.1127372535493625,
+       "r_hi90": 0.7124465667959616,
+       "n": 35,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.60, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Link-up",
+     "quota": 2,
+     "chosen": [
+      {
+       "metric": "pcoe_per100",
+       "label": "PCOE per 100 passes (xPass v1)",
+       "direction": "good",
+       "reliability": 0.7179190943406846,
+       "r": 0.5599639548266198,
+       "r_lo90": 0.3316652410156936,
+       "r_hi90": 0.7274092053670956,
+       "n": 36,
+       "reliability_label": "reliable",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.72, not redundant"
+      },
+      {
+       "metric": "sca_p90",
+       "label": "Shot-creating actions per 90",
+       "direction": "good",
+       "reliability": 0.6269821686756203,
+       "r": 0.4566453212562057,
+       "r_lo90": 0.211039428524567,
+       "r_hi90": 0.6467282698989242,
+       "n": 36,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.63, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    },
+    {
+     "block": "Pressing",
+     "quota": 1,
+     "chosen": [
+      {
+       "metric": "high_regains_padj",
+       "label": "High regains per 1,000 opponent touches",
+       "direction": "good",
+       "reliability": 0.6305577337041334,
+       "r": 0.4604485703582789,
+       "r_lo90": 0.1942978241032793,
+       "r_hi90": 0.6482438776979732,
+       "n": 36,
+       "reliability_label": "moderate",
+       "always_shown": false,
+       "note": null,
+       "reason": "reliability 0.63, not redundant"
+      }
+     ],
+     "skipped": [],
+     "unfilled": null,
+     "note": null
+    }
+   ],
+   "first_block": "Attacking",
+   "shown_separately": [
+    {
+     "metric": "key_passes_setpiece_p90",
+     "label": "Set-piece key passes per 90 (corners and free kicks)",
+     "direction": "neutral",
+     "reliability": null,
+     "r": NaN,
+     "r_lo90": NaN,
+     "r_hi90": NaN,
+     "n": 36,
+     "reliability_label": "low",
+     "always_shown": false,
+     "note": null,
+     "reason": "set-piece key passes (corners and free kicks), shown separately from the open-play panel"
+    }
+   ]
+  }
+ },
+ "version": "v2.1",
+ "based_on": "config/position_templates_v2.json (unchanged)",
+ "changes": [
+  {
+   "group": "DM/CM",
+   "block": "Defending",
+   "removed": "fouls_p90",
+   "added": "interceptions_p90",
+   "why": "fouls committed is a discipline count, not ball winning; interceptions_p90 passes the rule (reliability 0.52 >= 0.4, max |r| 0.47 <= 0.85)"
+  },
+  {
+   "group": "AM",
+   "block": "Creation",
+   "removed": "key_passes_p90",
+   "added": "key_passes_open_p90",
+   "why": "chance creation split into open play (panel) and set pieces (shown separately)",
+   "reliability_open_play": 0.7476781315336634
+  },
+  {
+   "group": "CB",
+   "note_added": "1v1 defending (dribbled past per take-on faced) is unreliable from event data and is not shown by default.",
+   "why": "dribbled past per take-on faced has split-half r <= 0 for CB in v2"
+  }
+ ],
+ "model_based_in_more_drawer": {
+  "aerial_above_exp_v2model_p90": "Aerials won above expected per 90 (xDuel v2 model; CV-validated, test pending)",
+  "ground_above_exp_v2model_p90": "Ground duels won above expected per 90 (xDuel v2 model; CV-validated, test pending)",
+  "gk_goals_prevented_v2model_p90": "Goals prevented per 90 (PSxG v2 model; CV-validated, test pending)"
+ }
+}

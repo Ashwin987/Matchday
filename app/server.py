@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 
 APP = Path(__file__).resolve().parent
 DATA, WEB = APP / "data", APP / "web"
+sys.path.insert(0, str(APP.parent / "src"))
 HOST = "127.0.0.1"
 CURRENT = ["2025-26", "2026-27"]
 STYLE_METRICS = ["axis1", "axis2", "axis3", "axis4", "axis5", "block_height_mix_m", "press_height_m", "possession_share",
@@ -78,6 +79,29 @@ class Store:
 @lru_cache(maxsize=1)
 def store() -> Store:
     return Store()
+
+
+class StoreV2:
+    """App v2 data (app/data/v2/, app/build_data_v2.py): possessions, position metrics and templates v2.1, map events."""
+
+    def __init__(self, data: Path = DATA / "v2"):
+        pq = lambda n: pd.read_parquet(data / n)  # noqa: E731
+        self.actions = pq("actions_v2.parquet").set_index("match_id").sort_index()
+        self.events = pq("player_events.parquet")
+        self.gk_shots = pq("gk_shots.parquet")
+        self.pcoe_test = pq("pcoe_2026_27.parquet")
+        self.M = pq("positions_metrics.parquet")
+        self.gki = pq("gk_intervals.parquet")
+        self.R = pd.read_csv(data / "positions_reliability.csv")
+        self.T = json.loads((data / "position_templates_v2_1.json").read_text(encoding="utf-8"))
+        self.C = json.loads((data / "positions_catalogue.json").read_text(encoding="utf-8"))
+        self.cv = json.loads((data / "position_models_v2_cv.json").read_text(encoding="utf-8"))
+        self.rel = {(r.metric, r.group): r for r in self.R.itertuples()}
+
+
+@lru_cache(maxsize=1)
+def store2() -> StoreV2:
+    return StoreV2()
 
 
 app = FastAPI(title="Tactical platform (local, read-only)", docs_url=None, redoc_url=None, openapi_url=None)
@@ -139,9 +163,10 @@ def findings():
                        "rows": [{"label": "new-team blend − unchanged (registered)", "value": ha["full"]["P3_minus_P1"], "ci": ha["full"]["P3_minus_P1_ci95"]},
                                 {"label": "new-team blend − league blend (exploratory)", "value": rha["control"]["full"]["P3_minus_P3_league"],
                                  "ci": rha["control"]["full"]["P3_minus_P3_league_ci95"]}]}},
-            {"id": "shrinkage", "title": "Shrinkage is the best transfer forecast tested", "verdict": mv["verdict"],
+            {"id": "shrinkage", "title": "Shrinkage had the lowest forecast error, but not significantly", "verdict": mv["verdict"],
              "text": "For 52 movers, the no-system model (the player's record shrunk toward his role) had the lowest error of "
-                     "every method, but not by enough to pass the registered test.",
+                     "every method. Why FAILURE: the registered test needed its advantage over the best baseline (B3) to have a "
+                     f"95% interval below 0, and the interval [{mv['diff_ci95'][0]:+.4f}, {mv['diff_ci95'][1]:+.4f}] includes 0.",
              "chart": {"type": "intervals_abs", "unit": "RMSE of rating value per 90 after the move (95% interval)",
                        "rows": [{"label": k, "value": v, "ci": mv["rmse_ci95"][k]} for k, v in mv["rmse"].items()]}},
             {"id": "risk", "title": "Risk profiles: Bruno Fernandes vs Florian Wirtz", "verdict": "DESCRIPTIVE",
@@ -226,6 +251,11 @@ def player_seasons(S: Store, pid: int) -> list:
                 "projected": bool(role.projected.iloc[0]), "p_roles": [float(role[f"p_role_{i}"].iloc[0]) for i in range(1, 9)]},
             "risk": None if rk.empty else rec(rk)[0],
             "pcoe": None if pc.empty else rec(pc)[0], "xg": None if xg.empty else rec(xg)[0]})
+        if out[-1]["pcoe"] is None and r.season == "2026-27":           # stored frozen xpass-v1 test predictions
+            t = store2().pcoe_test
+            t = t[(t.player_id == pid) & (t.team_id == r.team_id)]
+            if not t.empty:
+                out[-1]["pcoe"] = {**rec(t)[0], "pcoe_per100_open_play": None}
     return out
 
 
@@ -264,9 +294,26 @@ def compare(a: int, b: int, season: str = "2025-26"):
         ss = [s for s in player_seasons(S, pid) if s["season"] == season]
         ss = sorted(ss, key=lambda s: -s["minutes"])
         card = S.scout["cards"].get(str(pid))
+        try:
+            pos = position_panel(pid, season, maps=False)
+        except HTTPException:
+            pos = None
         out.append({"player_id": pid, "name": S.player_name[pid], "season": season, "unit": ss[0] if ss else None,
-                    "scouting_risk": card["risk"] if card else None, "forecast": card["forecast"] if card else None})
-    return js({"season": season, "players": out})
+                    "scouting_risk": card["risk"] if card else None, "forecast": card["forecast"] if card else None,
+                    "position": pos})
+    pa, pb = out[0]["position"], out[1]["position"]
+    cmp_ = None
+    if pa and pb:
+        if pa["group"] == pb["group"]:
+            cmp_ = {"mode": "same group", "group": pa["group"], "note": f"both {pa['group']}: the {pa['group']} panel side by side"}
+        else:
+            ka = {i["metric"] for b in pa["blocks"] for i in b["items"]}
+            kb = {i["metric"] for b in pb["blocks"] for i in b["items"]}
+            shared = [i["metric"] for b in pa["blocks"] for i in b["items"] if i["metric"] in kb]
+            cmp_ = {"mode": "cross group", "groups": [pa["group"], pb["group"]], "shared": shared,
+                    "note": f"{pa['group']} vs {pb['group']}: only metrics in both templates are shown; each percentile is "
+                            "against the player's own group"}
+    return js({"season": season, "players": out, "position_compare": cmp_})
 
 
 # ---------------------------------------------------------------------------------------------- matches
@@ -287,27 +334,195 @@ def match(mid: int):
     info = S.matches[S.matches.match_id == mid]
     if info.empty:
         raise HTTPException(404, "unknown match")
-    a = S.actions.loc[[mid]].reset_index().sort_values("action_seq")
-    a["minute_f"] = a.t / 60.0
+    a = store2().actions.loc[[mid]].reset_index().sort_values("action_seq").reset_index(drop=True)
     tl = []
     for tid, g in a.groupby("team_id"):
         g = g.sort_values("t")
         tl.append({"team_id": int(tid), "team": S.team_name.get(int(tid)), "t": (g.t / 60).round(2).tolist(),
                    "value": g.rating_value.fillna(0).cumsum().round(4).tolist(),
                    "xg": g.xg.fillna(0).where(g.type == "shot", 0).cumsum().round(4).tolist()})
-    seqs = a.groupby("seq").agg(team_id=("team_id", "first"), start=("t", "first"), end=("t", "last"), n=("type", "size"),
-                                value=("rating_value", "sum"), phase=("phase", "first"),
+    # replays = the context layer's possessions (phases v1.5); a possession starts at every restart, so none crosses a stoppage
+    order = {p: i for i, p in enumerate(dict.fromkeys(a.possession_id))}
+    a["seq"] = a.possession_id.map(order).astype(int)
+    seqs = a.groupby("seq").agg(possession_id=("possession_id", "first"), team_id=("team_id", "first"), minute=("minute", "first"),
+                                n=("type", "size"), value=("rating_value", "sum"), phase=("phase_v1_5", "first"),
                                 shot=("type", lambda s: bool((s == "shot").any()))).reset_index()
+    seqs["label"] = [f"{int(r.minute)}' {S.team_name.get(int(r.team_id))} · {r.n} actions · value {r.value:+.3f} · {r.phase}"
+                     for r in seqs.itertuples()]
+    # passes leading to a shot: the action right before a shot in the same possession, by the same team, a pass or cross
+    prev_shot = (a.type.shift(-1) == "shot") & (a.possession_id.shift(-1) == a.possession_id) & (a.team_id.shift(-1) == a.team_id)
+    a["to_shot"] = prev_shot & a.type.isin(["pass", "cross"])
     players = {str(int(p)): S.player_name.get(int(p), str(int(p))) for p in a.player_id.dropna().unique()}
     cols = ["action_seq", "seq", "period", "minute", "t", "team_id", "player_id", "type", "result", "x", "y", "end_x", "end_y",
-            "xg", "rating_value", "phase"]
+            "xg", "rating_value", "phase_v1_5", "to_shot", "restart", "score_home", "score_away"]
     act = {c: a[c].tolist() for c in cols}
-    return js({"match": rec(info)[0], "actions": act, "players": players, "timelines": tl,
-               "sequences": rec(seqs.assign(start=(seqs.start / 60).round(2), end=(seqs.end / 60).round(2)).round({"value": 4})),
-               "notes": {"phase": "possession phase v1.5 matched to the sequence start by time and team (approximate; "
-                                  "unlabelled where no phase start was found within 30 s)",
-                         "sequence": "a run of consecutive actions by one team within a period",
+    act["phase"] = act.pop("phase_v1_5")
+    return js({"match": rec(info)[0], "actions": act, "players": players, "timelines": tl, "sequences": rec(seqs.round({"value": 4})),
+               "notes": {"phase": "possession phase v1.5 from the context layer (stored labels)",
+                         "sequence": "a possession of the context layer (phases v1.5); it starts at every restart, kick-off and "
+                                     "change of control, so a replay never crosses a stoppage",
                          "coordinates": "metres on 105 x 68, each team attacking left to right"}})
+
+
+# ---------------------------------------------------------------------------------------------- positions v2.1
+REL_FLOOR = 0.4
+
+
+def _definition(m: dict) -> str:
+    den = {"90": "per 90 minutes", "opp": "per 1,000 opponent touches while he was on the pitch"}.get(m["den"], f"divided by {m['den']}")
+    return f"{m['label']}: {m['num']} {den}" + (f" (x {m['scale']})" if m["scale"] not in (1, 1000) else "")
+
+
+def _unit(pid: int, season: str | None):
+    M = store2().M
+    u = M[M.player_id == pid]
+    if u.empty:
+        raise HTTPException(404, "no position unit for this player")
+    seasons = sorted(u.season.unique())
+    if season is None:
+        pref = [s for s in ("2025-26", "2024-25", "2026-27") if s in set(u[u.peer].season)] or seasons[::-1]
+        season = pref[0]
+    uu = u[u.season == season]
+    if uu.empty:
+        raise HTTPException(404, f"no unit in {season}")
+    return uu.sort_values("minutes").iloc[-1], seasons, season
+
+
+def _pct(row, metric, peers: pd.DataFrame, own: bool):
+    v = row[metric]
+    if pd.isna(v):
+        return None
+    if own and not pd.isna(row.get(f"{metric}_pct")):
+        return float(row[f"{metric}_pct"])
+    p = peers[metric].dropna()
+    return None if p.empty else float(100 * ((p < v).mean() + 0.5 * (p == v).mean()))
+
+
+def position_panel(pid: int, season: str | None = None, vs: str | None = None, maps: bool = True) -> dict:
+    S2 = store2()
+    row, seasons, season = _unit(pid, season)
+    group = row.group
+    cmp_group = vs if vs in (group, row.get("second_group")) and vs else group
+    M = S2.M
+    peers = M[(M.season == season) & (M.group == cmp_group) & M.peer]
+    own = cmp_group == group and bool(row.peer)
+    cat = S2.C["metrics"]
+    tg = S2.T["groups"][cmp_group]
+
+    def item(m, extra=None):
+        k = m["metric"] if isinstance(m, dict) else m
+        c = cat[k]
+        r = S2.rel.get((k, cmp_group))
+        rel = None if r is None or r.reliability != r.reliability else float(r.reliability)
+        return {"metric": k, "label": c["label"], "direction": c["direction"], "value": None if pd.isna(row[k]) else float(row[k]),
+                "percentile": _pct(row, k, peers, own), "reliability": rel, "r": None if r is None or r.r != r.r else float(r.r),
+                "reliability_label": "low" if r is None else r.label, "n_reliability": None if r is None else int(r.n),
+                "definition": _definition(c), "peers": int(len(peers)), **(extra or {})}
+
+    blocks = []
+    in_panel = set()
+    for b in tg["blocks"]:
+        its = []
+        for m in b["chosen"]:
+            it = item(m, {"always_shown": m.get("always_shown", False), "note": m.get("note")})
+            if m["metric"] in ("gk_goals_prevented_p90", "gk_goals_prevented_per_sot"):
+                gi = S2.gki[(S2.gki.season == season) & (S2.gki.player_id == pid) & (S2.gki.team_id == row.team_id)]
+                if not gi.empty:
+                    g0 = gi.iloc[0]
+                    it["interval90"] = [float(g0.gp_p90_lo90), float(g0.gp_p90_hi90)] if m["metric"].endswith("p90") else \
+                        [float(g0.gp_sot_lo90), float(g0.gp_sot_hi90)]
+                    it["note"] = "noisy over one season"
+            its.append(it)
+            in_panel.add(m["metric"])
+        blocks.append({"block": b["block"], "quota": b["quota"], "items": its, "unfilled": b.get("unfilled"), "note": b.get("note")})
+    separate = [item(m) for m in tg.get("shown_separately", [])]
+    in_panel |= {m["metric"] for m in tg.get("shown_separately", [])}
+    more = []
+    for k, c in cat.items():
+        if cmp_group in c["groups"] and k not in in_panel:
+            it = item(k)
+            it["flag"] = "LOW RELIABILITY" if (it["reliability"] is None or it["reliability"] < REL_FLOOR) else None
+            more.append(it)
+    for k, lab in S2.C.get("model_based", {}).items():
+        if (k.startswith("gk_") and cmp_group == "GK") or (not k.startswith("gk_") and cmp_group != "GK"):
+            v = row.get(k)
+            more.append({"metric": k, "label": lab, "direction": "good", "value": None if pd.isna(v) else float(v),
+                         "percentile": _pct(row, k, peers, own), "reliability": None, "reliability_label": "n/a",
+                         "flag": "CV-validated, test pending", "definition": lab + " (development seasons, out-of-fold predictions)",
+                         "peers": int(len(peers))})
+    out = {"player_id": pid, "name": store().player_name.get(pid, row.player_name), "season": season, "seasons": seasons,
+           "team": row.team, "team_id": int(row.team_id), "group": group, "share": float(row.share), "hybrid": bool(row.hybrid),
+           "second_group": row.get("second_group") if row.hybrid else None,
+           "second_share": float(row.second_share) if row.hybrid and not pd.isna(row.second_share) else None,
+           "compared_with": cmp_group, "minutes": float(row.minutes), "peer": bool(row.peer), "peers": int(len(peers)),
+           "roles_v1_role": None if pd.isna(row.roles_v1_role) else int(row.roles_v1_role), "label": row.label,
+           "blocks": blocks, "shown_separately": separate, "more": more, "template_note": tg.get("note"),
+           "first_block": tg.get("first_block"), "templates": "config/position_templates_v2_1.json",
+           "models_note": "panels use the baselines; xDuel v2 and PSxG v2 values (CV-validated, test pending) are in 'more'"}
+    if maps:
+        out["maps"] = position_maps(pid, season, int(row.team_id), group)
+    return out
+
+
+def position_maps(pid: int, season: str, team_id: int, group: str) -> dict:
+    S, S2 = store(), store2()
+    E = S2.events[(S2.events.player_id == pid) & (S2.events.season == season) & (S2.events.team_id == team_id)]
+    pts = lambda d, cols: rec(d[cols])  # noqa: E731
+    out = {}
+    if group in ("CB", "FB", "DM/CM"):
+        out["defensive"] = pts(E[E.type.isin(["Tackle", "Interception", "BallRecovery", "Clearance", "Block"])], ["type", "x", "y"])
+        out["aerials"] = pts(E[E.type == "Aerial"], ["x", "y", "won"])
+        gd = E[E.type.isin(["Tackle", "Challenge"])].assign(won=lambda d: d.type == "Tackle")
+        out["ground"] = pts(gd, ["x", "y", "won", "type"])
+    if group == "DM/CM":
+        out["recoveries"] = pts(E[E.type == "BallRecovery"], ["x", "y"])
+        mids = E.match_id.unique().tolist()
+        a = S2.actions.loc[S2.actions.index.isin(mids)]
+        p = a[(a.player_id == pid) & (a.type == "pass") & (a.result == "success")]
+        import positions as pos
+        pr = pos.progressive(p.x.values, p.y.values, p.end_x.values, p.end_y.values)
+        out["prog_passes"] = rec(p[pr][["x", "y", "end_x", "end_y"]])
+        tu = S.turn[(S.turn.player_id == pid) & (S.turn.season == season) & (S.turn.team_id == team_id)]
+        out["turnovers"] = pts(tu, ["x", "y", "kind"])
+    if group in ("AM", "W", "ST"):
+        sh = S.shots[(S.shots.player_id == pid) & (S.shots.season == season) & (S.shots.team_id == team_id) & ~S.shots.is_penalty]
+        out["shots"] = pts(sh, ["x", "y", "xg", "goal", "minute"])
+        kp = E[E.type == "Pass"]
+        out["chances_open"] = pts(kp[~kp.set_piece], ["x", "y", "end_x", "end_y", "assist"])
+        out["chances_set_piece"] = pts(kp[kp.set_piece], ["x", "y", "end_x", "end_y", "assist"])
+    if group == "GK":
+        g = S2.gk_shots[(S2.gk_shots.gk == pid) & (S2.gk_shots.season == season)]
+        out["goal_mouth"] = pts(g, ["goal_mouth_y", "goal_mouth_z", "psxg_baseline", "goal", "minute"])
+        out["claims"] = pts(E[E.type.isin(["Claim", "Punch", "KeeperSweeper", "Smother"])], ["type", "x", "y", "won"])
+        gi = S2.gki[(S2.gki.season == season) & (S2.gki.player_id == pid) & (S2.gki.team_id == team_id)]
+        out["goals_prevented"] = rec(gi)[0] if not gi.empty else None
+        out["goal_frame"] = {"y": [30.74, 37.26], "z": 38.0}
+    return out
+
+
+@app.get("/players/{pid}/position")
+def player_position(pid: int, season: str | None = None, vs: str | None = None):
+    return js(position_panel(pid, season, vs))
+
+
+# ---------------------------------------------------------------------------------------------- highlights
+HL_DIR = APP.parent / "reports" / "highlights"
+
+
+@app.get("/highlights/{pid}")
+def player_highlights(pid: int, season: str = "2025-26", option: str | None = None):
+    import highlights as hl
+    try:
+        row, _, season = _unit(pid, season)
+        group = row.group
+    except HTTPException:
+        group = None
+    if option is not None and option not in hl.OPTIONS:
+        raise HTTPException(400, f"option must be one of {list(hl.OPTIONS)}")
+    H = hl.highlights(pid, season, option, group)
+    vids = sorted(p.name for p in HL_DIR.glob(f"highlights_{pid}_*.mp4")) if HL_DIR.exists() else []
+    H["videos"] = [f"/media/highlights/{v}" for v in vids]
+    return js(H)
 
 
 # ---------------------------------------------------------------------------------------------- movers / models
@@ -348,6 +563,8 @@ def index():
 
 if WEB.exists():
     app.mount("/web", StaticFiles(directory=WEB), name="web")
+HL_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media/highlights", StaticFiles(directory=HL_DIR), name="highlights")
 
 
 def main():

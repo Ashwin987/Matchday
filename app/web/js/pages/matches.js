@@ -36,31 +36,52 @@ export async function render(el, [mid], params) {
   const pl = Object.entries(D.players).sort((a, b) => a[1].localeCompare(b[1]));
   const fPl = h("select", { "aria-label": "Filter player" }, [h("option", { value: "" }, "All players"), ...pl.map(([k, v]) => h("option", { value: k }, v))]);
   const evHolder = h("div");
+  const fMode = h("select", { "aria-label": "Events shown" }, [h("option", { value: "shots" }, "Shots + passes leading to a shot"),
+    h("option", { value: "all" }, "Show all actions"), h("option", { value: "density" }, "Density of all actions")]);
   const drawEvents = () => {
     const svg = pitchSvg({ stripes: true }), g = s("g");
+    const mode = fMode.value;
     let cnt = 0;
-    for (let i = 0; i < n; i++) {
-      const ty = TYPES.includes(A.type[i]) ? A.type[i] : "other";
-      if (fTeam.value && String(A.team_id[i]) !== fTeam.value) continue;
-      if (fType.value && ty !== fType.value) continue;
-      if (fPl.value && String(A.player_id[i]) !== fPl.value) continue;
-      cnt++;
-      const c = tcol[A.team_id[i]], x = A.x[i], y = py(A.y[i]);
-      const t = s("title", {}, `${A.minute[i]}' ${D.players[A.player_id[i]] || ""} ${A.type[i]} (${A.result[i]}); value ${sgn(A.rating_value[i], 3)}${A.xg[i] ? `; xG ${fmt(A.xg[i], 2)}` : ""}`);
-      if ((ty === "pass" || ty === "carry" || ty === "cross") && fType.value) g.append(s("line", { x1: x, y1: y, x2: A.end_x[i], y2: py(A.end_y[i]), stroke: c, "stroke-width": 0.25, opacity: A.result[i] === "fail" ? 0.35 : 0.7 }));
-      g.append(s(ty === "shot" ? "rect" : "circle", ty === "shot" ? { x: x - 1, y: y - 1, width: 2, height: 2, fill: c } : { cx: x, cy: y, r: 0.7, fill: A.result[i] === "fail" ? "none" : c, stroke: c, "stroke-width": 0.25, opacity: 0.8 }, t));
+    const keep = (i) => (!fTeam.value || String(A.team_id[i]) === fTeam.value) && (!fPl.value || String(A.player_id[i]) === fPl.value);
+    if (mode === "density") {
+      const NX = 21, NY = 14, grid = new Array(NX * NY).fill(0);
+      for (let i = 0; i < n; i++) {
+        if (!keep(i)) continue;
+        const ty = TYPES.includes(A.type[i]) ? A.type[i] : "other";
+        if (fType.value && ty !== fType.value) continue;
+        cnt++;
+        grid[Math.min(NX - 1, Math.floor(A.x[i] / (105 / NX))) * NY + Math.min(NY - 1, Math.floor(A.y[i] / (68 / NY)))]++;
+      }
+      const mx = Math.max(1, ...grid);
+      grid.forEach((v, j) => { if (!v) return; const ix = Math.floor(j / NY), iy = j % NY;
+        g.append(s("rect", { x: ix * 105 / NX, y: py((iy + 1) * 68 / NY), width: 105 / NX, height: 68 / NY, fill: "var(--c1)", opacity: (0.1 + 0.85 * v / mx).toFixed(3) }, s("title", {}, `${v} actions`))); });
+    } else {
+      for (let i = 0; i < n; i++) {
+        if (!keep(i)) continue;
+        const ty = TYPES.includes(A.type[i]) ? A.type[i] : "other";
+        if (mode === "shots" && !(ty === "shot" || A.to_shot[i])) continue;
+        if (mode === "all" && fType.value && ty !== fType.value) continue;
+        cnt++;
+        const c = tcol[A.team_id[i]], x = A.x[i], y = py(A.y[i]);
+        const t = s("title", {}, `${A.minute[i]}' ${D.players[A.player_id[i]] || ""} ${A.type[i]} (${A.result[i]}); value ${sgn(A.rating_value[i], 3)}${A.xg[i] ? `; xG ${fmt(A.xg[i], 2)}` : ""}`);
+        if ((A.to_shot[i] || ((ty === "pass" || ty === "carry" || ty === "cross") && fType.value)) && A.end_x[i] !== null)
+          g.append(s("line", { x1: x, y1: y, x2: A.end_x[i], y2: py(A.end_y[i]), stroke: c, "stroke-width": A.to_shot[i] ? 0.45 : 0.25, opacity: A.result[i] === "fail" ? 0.35 : 0.75 }));
+        if (ty === "shot") g.append(s("circle", { cx: x, cy: y, r: 0.8 + 3 * Math.sqrt(A.xg[i] || 0), fill: A.result[i] === "success" ? c : "none", stroke: c, "stroke-width": 0.35 }, t));
+        else g.append(s("circle", { cx: x, cy: y, r: 0.7, fill: A.result[i] === "fail" ? "none" : c, stroke: c, "stroke-width": 0.25, opacity: 0.8 }, t));
+      }
     }
     svg.append(g);
-    evHolder.replaceChildren(figure("Events on the pitch", `${cnt} actions shown; metres, each team attacking left to right`,
-      "Filled = successful, hollow = failed, squares = shots. Choose an action type to see pass and carry lines.", svg, legend([[CAT[0], m.home_team], [CAT[1], m.away_team]])));
+    const cap = mode === "shots" ? "Shots (size = xG, filled = goal) and the pass or cross right before each shot, with its line. Switch to all actions or a density view."
+      : mode === "all" ? "Filled = successful, hollow = failed. Choose an action type to see pass and carry lines." : "Darker = more actions in that zone (all actions of the filtered team/player).";
+    evHolder.replaceChildren(figure("Events on the pitch", `${cnt} actions shown; metres, each team attacking left to right`, cap, svg,
+      legend([[CAT[0], m.home_team], [CAT[1], m.away_team]])));
   };
-  [fTeam, fType, fPl].forEach((x) => x.addEventListener("change", drawEvents));
+  [fTeam, fType, fPl, fMode].forEach((x) => x.addEventListener("change", drawEvents));
   drawEvents();
-  el.append(h("section", { class: "card", style: "margin-top:16px" }, [h("div", { class: "controls" }, [fTeam, fType, fPl]), evHolder]));
+  el.append(h("section", { class: "card", style: "margin-top:16px" }, [h("div", { class: "controls" }, [fMode, fTeam, fType, fPl]), evHolder]));
   // replay
   const seqs = D.sequences.filter((q) => q.n >= 3).sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
-  const qsel = h("select", { "aria-label": "Possession sequence" }, seqs.slice(0, 60).map((q) => h("option", { value: q.seq },
-    `${Math.floor(q.start)}' ${teamName[q.team_id]} · ${q.n} actions · value ${sgn(q.value, 3)}${q.shot ? " · shot" : ""} · ${q.phase || "unlabelled"}`)));
+  const qsel = h("select", { "aria-label": "Possession" }, seqs.slice(0, 80).map((q) => h("option", { value: q.seq }, `${q.label}${q.shot ? " · shot" : ""}`)));
   const play = h("button", { type: "button", "aria-pressed": "false" }, "Play");
   const speed = h("select", { "aria-label": "Replay speed" }, [0.5, 1, 2, 4].map((v) => h("option", { value: v, selected: v === 1 }, `${v}×`)));
   const restart = h("button", { type: "button" }, "Restart");
@@ -72,7 +93,10 @@ export async function render(el, [mid], params) {
     const q = +qsel.value; idx = []; for (let i = 0; i < n; i++) if (A.seq[i] === q) idx.push(i);
     k = 0; prog = 0; trail.replaceChildren(); stopAnim(); drawStep(0);
   };
-  const pos = (i, f) => { const sx = A.x[i], sy = py(A.y[i]), ex = A.end_x[i] ?? sx, ey = A.end_y[i] !== null ? py(A.end_y[i]) : sy; return [sx + (ex - sx) * f, sy + (ey - sy) * f]; };
+  // coordinates run in each team's own attacking direction: mirror the other team into the possession team's frame
+  const mir = (i) => idx.length && A.team_id[i] !== A.team_id[idx[0]];
+  const X = (i, v) => (v === null ? null : mir(i) ? 105 - v : v), Y = (i, v) => (v === null ? null : mir(i) ? 68 - v : v);
+  const pos = (i, f) => { const sx = X(i, A.x[i]), sy = py(Y(i, A.y[i])), ex = X(i, A.end_x[i]) ?? sx, ey = A.end_y[i] !== null ? py(Y(i, A.end_y[i])) : sy; return [sx + (ex - sx) * f, sy + (ey - sy) * f]; };
   function drawStep(f) {
     if (!idx.length) return;
     const i = idx[Math.min(k, idx.length - 1)];
@@ -82,8 +106,9 @@ export async function render(el, [mid], params) {
   }
   function commit(i) {
     const c = tcol[A.team_id[i]], [ex, ey] = pos(i, 1), v = A.rating_value[i] || 0;
-    trail.append(s("line", { x1: A.x[i], y1: py(A.y[i]), x2: ex, y2: ey, stroke: c, "stroke-width": 0.45, opacity: 0.8, "stroke-dasharray": A.type[i] === "carry" ? "1 0.8" : null }));
-    trail.append(s("circle", { cx: A.x[i], cy: py(A.y[i]), r: 0.6 + Math.min(2.5, Math.abs(v) * 25), fill: v >= 0 ? "var(--over)" : "var(--under)", opacity: 0.55 }, s("title", {}, `${A.type[i]}: ${sgn(v, 3)}`)));
+    const [sx, sy] = pos(i, 0);
+    trail.append(s("line", { x1: sx, y1: sy, x2: ex, y2: ey, stroke: c, "stroke-width": 0.45, opacity: 0.8, "stroke-dasharray": A.type[i] === "carry" ? "1 0.8" : null }));
+    trail.append(s("circle", { cx: sx, cy: sy, r: 0.6 + Math.min(2.5, Math.abs(v) * 25), fill: v >= 0 ? "var(--over)" : "var(--under)", opacity: 0.55 }, s("title", {}, `${A.type[i]}: ${sgn(v, 3)}`)));
   }
   function tick(ts) {
     const dt = last ? (ts - last) / 1000 : 0; last = ts;
@@ -100,10 +125,10 @@ export async function render(el, [mid], params) {
   });
   restart.addEventListener("click", load); qsel.addEventListener("change", load);
   el.append(h("section", { class: "card", style: "margin-top:16px" }, [
-    h("h2", { style: "margin-top:0" }, "Replay a possession sequence"),
+    h("h2", { style: "margin-top:0" }, "Replay a possession"),
     h("div", { class: "controls" }, [qsel, play, restart, h("label", {}, ["Speed ", speed])]),
     figure("Animated replay", "metres; circle size = size of the value change (blue = up, red = down)",
-      `The ball follows each action in order. ${D.notes.sequence}; phase labels are ${D.notes.phase.split("(")[1]?.replace(")", "") || "approximate"}.`, rsvg), info]));
+      `The ball follows each action in order. Each replay is ${D.notes.sequence}. Phase: ${D.notes.phase}.`, rsvg), info]));
   if (seqs.length) load();
   return () => stopAnim();
 }
