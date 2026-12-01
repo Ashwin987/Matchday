@@ -1,0 +1,1406 @@
+{
+ "rule": "a metric enters a group's default panel only if it is relevant to the group (catalogue) AND its split-half reliability (Spearman-Brown, development seasons, players >= 1800 minutes) is >= 0.4; at most 12 per panel: the group's headline metrics first, then one per category, then metrics where higher is good, then neutral and bad ones, each by reliability; everything else relevant goes to 'more' with its reliability label (low = < 0.4)",
+ "reliability_labels": {
+  "reliable": ">= 0.7",
+  "moderate": "0.4-0.7",
+  "low": "< 0.4"
+ },
+ "groups": {
+  "GK": {
+   "panel": [
+    {
+     "metric": "gk_long_pcoe_per100",
+     "label": "Long-pass PCOE per 100 long passes",
+     "reliability": 0.742,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to GK; reliability 0.74"
+    },
+    {
+     "metric": "gk_cross_claim_rate",
+     "label": "Crosses claimed or punched per cross faced into the box (%)",
+     "reliability": 0.658,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to GK; reliability 0.66"
+    },
+    {
+     "metric": "errors_shot_p90",
+     "label": "Errors leading to a shot per 90",
+     "reliability": 0.479,
+     "reliability_label": "moderate",
+     "direction": "bad",
+     "reason": "relevant to GK; reliability 0.48"
+    },
+    {
+     "metric": "gk_prog_passes_p90",
+     "label": "Progressive passes per 90",
+     "reliability": 0.828,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to GK; reliability 0.83"
+    },
+    {
+     "metric": "gk_launch_share",
+     "label": "Launch share: long passes / all passes (%)",
+     "reliability": 0.954,
+     "reliability_label": "reliable",
+     "direction": "neutral",
+     "reason": "relevant to GK; reliability 0.95"
+    },
+    {
+     "metric": "gk_sot_faced_p90",
+     "label": "Shots on target faced per 90",
+     "reliability": 0.848,
+     "reliability_label": "reliable",
+     "direction": "neutral",
+     "reason": "relevant to GK; reliability 0.85"
+    },
+    {
+     "metric": "gk_sweeper_outside_p90",
+     "label": "Sweeper actions outside the box per 90",
+     "reliability": 0.768,
+     "reliability_label": "reliable",
+     "direction": "neutral",
+     "reason": "relevant to GK; reliability 0.77"
+    },
+    {
+     "metric": "gk_psxg_p90",
+     "label": "PSxG faced per 90 (recalibrated xG baseline; model not kept)",
+     "reliability": 0.704,
+     "reliability_label": "reliable",
+     "direction": "neutral",
+     "reason": "relevant to GK; reliability 0.70"
+    }
+   ],
+   "more": [
+    {
+     "metric": "errors_goal_p90",
+     "label": "Errors leading to a goal per 90",
+     "reliability": -0.239,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "gk_goals_prevented_p90",
+     "label": "Goals prevented per 90 (PSxG - goals conceded)",
+     "reliability": -0.828,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "gk_goals_prevented_per_sot",
+     "label": "Goals prevented per 100 shots on target faced",
+     "reliability": -0.456,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "gk_goals_prevented_model_p90",
+     "label": "Goals prevented per 90, PSxG model (EXPLORATORY: model not kept)",
+     "reliability": -0.661,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "gk_save_pct_vs_exp",
+     "label": "Save % minus expected save %",
+     "reliability": -0.456,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    }
+   ],
+   "panel_size_note": null
+  },
+  "CB": {
+   "panel": [
+    {
+     "metric": "prog_passes_p90",
+     "label": "Progressive passes per 90",
+     "reliability": 0.897,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.90"
+    },
+    {
+     "metric": "aerial_above_exp_p90",
+     "label": "Aerials won above expected per 90 (xDuel)",
+     "reliability": 0.749,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.75"
+    },
+    {
+     "metric": "aerials_won_p90",
+     "label": "Aerials won per 90",
+     "reliability": 0.911,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.91"
+    },
+    {
+     "metric": "passes_final_third_p90",
+     "label": "Passes into the final third per 90",
+     "reliability": 0.9,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.90"
+    },
+    {
+     "metric": "aerials_opp_box_won_p90",
+     "label": "Aerials won in the opponent box per 90",
+     "reliability": 0.827,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.83"
+    },
+    {
+     "metric": "pv_passing_p90",
+     "label": "pv-v1.1 passing value per 90",
+     "reliability": 0.823,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.82"
+    },
+    {
+     "metric": "prog_carries_p90",
+     "label": "Progressive carries per 90",
+     "reliability": 0.767,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.77"
+    },
+    {
+     "metric": "shots_blocked_p90",
+     "label": "Shots blocked per 90",
+     "reliability": 0.752,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.75"
+    },
+    {
+     "metric": "aerial_above_exp_per_duel",
+     "label": "Aerials won above expected per duel (xDuel)",
+     "reliability": 0.709,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.71"
+    },
+    {
+     "metric": "tackles_won_p90",
+     "label": "Tackles won per 90",
+     "reliability": 0.705,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.70"
+    },
+    {
+     "metric": "aerial_win_pct",
+     "label": "Aerial win %",
+     "reliability": 0.7,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.70"
+    },
+    {
+     "metric": "tackles_won_padj",
+     "label": "Tackles won per 1,000 opponent touches",
+     "reliability": 0.649,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to CB; reliability 0.65"
+    }
+   ],
+   "more": [
+    {
+     "metric": "tackle_success",
+     "label": "Tackle success % (tackles / (tackles + dribbled past))",
+     "reliability": -0.128,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "interceptions_p90",
+     "label": "Interceptions per 90",
+     "reliability": 0.634,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "interceptions_padj",
+     "label": "Interceptions per 1,000 opponent touches",
+     "reliability": 0.629,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "recoveries_p90",
+     "label": "Ball recoveries per 90",
+     "reliability": 0.577,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "recoveries_own_p90",
+     "label": "Recoveries in own third per 90",
+     "reliability": 0.463,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "xg_blocked_p90",
+     "label": "xG blocked per 90",
+     "reliability": 0.6,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "clearances_p90",
+     "label": "Clearances per 90",
+     "reliability": 0.854,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "clearances_padj",
+     "label": "Clearances per 1,000 opponent touches",
+     "reliability": 0.836,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "headed_clearance_share",
+     "label": "Headed clearances %",
+     "reliability": 0.734,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "aerial_win_pct_own_box",
+     "label": "Aerial win % in own box",
+     "reliability": -0.105,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "ground_above_exp_p90",
+     "label": "Ground duels won above expected per 90 (xDuel)",
+     "reliability": -0.295,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "dribbled_past_p90",
+     "label": "Times dribbled past per 90",
+     "reliability": 0.508,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "dribbled_past_above_exp_p90",
+     "label": "Dribbled past above expected per 90 (xDuel)",
+     "reliability": -0.295,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "fouls_p90",
+     "label": "Fouls committed per 90",
+     "reliability": 0.629,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "errors_shot_p90",
+     "label": "Errors leading to a shot per 90",
+     "reliability": -0.068,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "errors_goal_p90",
+     "label": "Errors leading to a goal per 90",
+     "reliability": -0.112,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "threat_removed_p90",
+     "label": "Threat removed per 90 (pv-v1.1 defensive part of defensive actions)",
+     "reliability": 0.176,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "attack_started_p90",
+     "label": "Attack started per 90 (pv-v1.1 offensive part of defensive actions)",
+     "reliability": 0.299,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "pv_defending_p90",
+     "label": "pv-v1.1 defending value per 90",
+     "reliability": 0.226,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "pcoe_per100",
+     "label": "PCOE per 100 passes (xPass v1)",
+     "reliability": 0.606,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pcoe_long_per100",
+     "label": "PCOE per 100 long passes",
+     "reliability": 0.244,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "turnovers_p90",
+     "label": "Turnovers per 90",
+     "reliability": 0.906,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    }
+   ],
+   "panel_size_note": null
+  },
+  "FB": {
+   "panel": [
+    {
+     "metric": "prog_carries_p90",
+     "label": "Progressive carries per 90",
+     "reliability": 0.929,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.93"
+    },
+    {
+     "metric": "xa_p90",
+     "label": "xA per 90 (xg-v1.2, non-penalty)",
+     "reliability": 0.628,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.63"
+    },
+    {
+     "metric": "aerials_won_p90",
+     "label": "Aerials won per 90",
+     "reliability": 0.866,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.87"
+    },
+    {
+     "metric": "prog_passes_p90",
+     "label": "Progressive passes per 90",
+     "reliability": 0.874,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.87"
+    },
+    {
+     "metric": "sca_p90",
+     "label": "Shot-creating actions per 90",
+     "reliability": 0.704,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.70"
+    },
+    {
+     "metric": "box_touches_p90",
+     "label": "Touches in the opponent box per 90",
+     "reliability": 0.872,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.87"
+    },
+    {
+     "metric": "passes_final_third_p90",
+     "label": "Passes into the final third per 90",
+     "reliability": 0.868,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.87"
+    },
+    {
+     "metric": "recoveries_p90",
+     "label": "Ball recoveries per 90",
+     "reliability": 0.832,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.83"
+    },
+    {
+     "metric": "pv_carrying_p90",
+     "label": "pv-v1.1 carrying value per 90",
+     "reliability": 0.792,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.79"
+    },
+    {
+     "metric": "attack_started_p90",
+     "label": "Attack started per 90 (pv-v1.1 offensive part of defensive actions)",
+     "reliability": 0.781,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.78"
+    },
+    {
+     "metric": "pv_passing_p90",
+     "label": "pv-v1.1 passing value per 90",
+     "reliability": 0.744,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.74"
+    },
+    {
+     "metric": "key_passes_p90",
+     "label": "Key passes per 90",
+     "reliability": 0.692,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to FB; reliability 0.69"
+    }
+   ],
+   "more": [
+    {
+     "metric": "tackles_won_p90",
+     "label": "Tackles won per 90",
+     "reliability": 0.512,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "tackle_success",
+     "label": "Tackle success % (tackles / (tackles + dribbled past))",
+     "reliability": 0.418,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "interceptions_p90",
+     "label": "Interceptions per 90",
+     "reliability": 0.485,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "interceptions_padj",
+     "label": "Interceptions per 1,000 opponent touches",
+     "reliability": 0.41,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "tackles_won_padj",
+     "label": "Tackles won per 1,000 opponent touches",
+     "reliability": 0.514,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "recoveries_own_p90",
+     "label": "Recoveries in own third per 90",
+     "reliability": 0.678,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "shots_blocked_p90",
+     "label": "Shots blocked per 90",
+     "reliability": 0.068,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "clearances_p90",
+     "label": "Clearances per 90",
+     "reliability": 0.799,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "aerial_win_pct",
+     "label": "Aerial win %",
+     "reliability": 0.545,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "aerial_above_exp_p90",
+     "label": "Aerials won above expected per 90 (xDuel)",
+     "reliability": 0.545,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "ground_above_exp_p90",
+     "label": "Ground duels won above expected per 90 (xDuel)",
+     "reliability": 0.085,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "dribbled_past_p90",
+     "label": "Times dribbled past per 90",
+     "reliability": 0.707,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "dribbled_past_above_exp_p90",
+     "label": "Dribbled past above expected per 90 (xDuel)",
+     "reliability": 0.085,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "fouls_p90",
+     "label": "Fouls committed per 90",
+     "reliability": 0.74,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "errors_shot_p90",
+     "label": "Errors leading to a shot per 90",
+     "reliability": -0.102,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "errors_goal_p90",
+     "label": "Errors leading to a goal per 90",
+     "reliability": -0.035,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "threat_removed_p90",
+     "label": "Threat removed per 90 (pv-v1.1 defensive part of defensive actions)",
+     "reliability": -0.132,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "pv_defending_p90",
+     "label": "pv-v1.1 defending value per 90",
+     "reliability": 0.059,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "passes_into_box_p90",
+     "label": "Passes into the box per 90",
+     "reliability": 0.565,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pcoe_per100",
+     "label": "PCOE per 100 passes (xPass v1)",
+     "reliability": 0.601,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "turnovers_p90",
+     "label": "Turnovers per 90",
+     "reliability": 0.854,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "crosses_p90",
+     "label": "Crosses per 90",
+     "reliability": 0.932,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "take_ons_p90",
+     "label": "Take-ons attempted per 90",
+     "reliability": 0.928,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "take_on_success",
+     "label": "Take-on success %",
+     "reliability": 0.415,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pv_dribbling_p90",
+     "label": "pv-v1.1 dribbling value per 90",
+     "reliability": 0.691,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    }
+   ],
+   "panel_size_note": null
+  },
+  "DM/CM": {
+   "panel": [
+    {
+     "metric": "prog_passes_p90",
+     "label": "Progressive passes per 90",
+     "reliability": 0.902,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.90"
+    },
+    {
+     "metric": "recoveries_p90",
+     "label": "Ball recoveries per 90",
+     "reliability": 0.86,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.86"
+    },
+    {
+     "metric": "pcoe_per100",
+     "label": "PCOE per 100 passes (xPass v1)",
+     "reliability": 0.649,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.65"
+    },
+    {
+     "metric": "aerials_won_p90",
+     "label": "Aerials won per 90",
+     "reliability": 0.911,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.91"
+    },
+    {
+     "metric": "prog_carries_p90",
+     "label": "Progressive carries per 90",
+     "reliability": 0.907,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.91"
+    },
+    {
+     "metric": "sca_p90",
+     "label": "Shot-creating actions per 90",
+     "reliability": 0.9,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.90"
+    },
+    {
+     "metric": "passes_final_third_p90",
+     "label": "Passes into the final third per 90",
+     "reliability": 0.896,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.90"
+    },
+    {
+     "metric": "passes_into_box_p90",
+     "label": "Passes into the box per 90",
+     "reliability": 0.875,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.88"
+    },
+    {
+     "metric": "pv_carrying_p90",
+     "label": "pv-v1.1 carrying value per 90",
+     "reliability": 0.863,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.86"
+    },
+    {
+     "metric": "recoveries_padj",
+     "label": "Ball recoveries per 1,000 opponent touches",
+     "reliability": 0.829,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.83"
+    },
+    {
+     "metric": "pv_passing_p90",
+     "label": "pv-v1.1 passing value per 90",
+     "reliability": 0.821,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.82"
+    },
+    {
+     "metric": "xa_p90",
+     "label": "xA per 90 (xg-v1.2, non-penalty)",
+     "reliability": 0.778,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to DM/CM; reliability 0.78"
+    }
+   ],
+   "more": [
+    {
+     "metric": "tackles_won_p90",
+     "label": "Tackles won per 90",
+     "reliability": 0.753,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "tackle_success",
+     "label": "Tackle success % (tackles / (tackles + dribbled past))",
+     "reliability": 0.481,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "interceptions_p90",
+     "label": "Interceptions per 90",
+     "reliability": 0.522,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "interceptions_padj",
+     "label": "Interceptions per 1,000 opponent touches",
+     "reliability": 0.538,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "tackles_won_padj",
+     "label": "Tackles won per 1,000 opponent touches",
+     "reliability": 0.742,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "recoveries_mid_p90",
+     "label": "Recoveries in middle third per 90",
+     "reliability": 0.684,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "high_regains_p90",
+     "label": "High regains (final-third wins) per 90",
+     "reliability": 0.717,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "aerial_win_pct",
+     "label": "Aerial win %",
+     "reliability": 0.362,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "aerial_above_exp_p90",
+     "label": "Aerials won above expected per 90 (xDuel)",
+     "reliability": 0.442,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "ground_above_exp_p90",
+     "label": "Ground duels won above expected per 90 (xDuel)",
+     "reliability": 0.394,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "dribbled_past_p90",
+     "label": "Times dribbled past per 90",
+     "reliability": 0.683,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "fouls_p90",
+     "label": "Fouls committed per 90",
+     "reliability": 0.849,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "errors_shot_p90",
+     "label": "Errors leading to a shot per 90",
+     "reliability": -0.02,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "errors_goal_p90",
+     "label": "Errors leading to a goal per 90",
+     "reliability": -0.158,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "threat_removed_p90",
+     "label": "Threat removed per 90 (pv-v1.1 defensive part of defensive actions)",
+     "reliability": 0.402,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "attack_started_p90",
+     "label": "Attack started per 90 (pv-v1.1 offensive part of defensive actions)",
+     "reliability": 0.592,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pv_defending_p90",
+     "label": "pv-v1.1 defending value per 90",
+     "reliability": 0.518,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pcoe_long_per100",
+     "label": "PCOE per 100 long passes",
+     "reliability": 0.063,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "turnovers_p90",
+     "label": "Turnovers per 90",
+     "reliability": 0.907,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    }
+   ],
+   "panel_size_note": null
+  },
+  "AM": {
+   "panel": [
+    {
+     "metric": "npxg_p90",
+     "label": "npxG per 90",
+     "reliability": 0.857,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.86"
+    },
+    {
+     "metric": "xa_p90",
+     "label": "xA per 90 (xg-v1.2, non-penalty)",
+     "reliability": 0.831,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.83"
+    },
+    {
+     "metric": "sca_p90",
+     "label": "Shot-creating actions per 90",
+     "reliability": 0.8,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.80"
+    },
+    {
+     "metric": "high_regains_p90",
+     "label": "High regains (final-third wins) per 90",
+     "reliability": 0.692,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.69"
+    },
+    {
+     "metric": "passes_final_third_p90",
+     "label": "Passes into the final third per 90",
+     "reliability": 0.937,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.94"
+    },
+    {
+     "metric": "passes_into_box_p90",
+     "label": "Passes into the box per 90",
+     "reliability": 0.848,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.85"
+    },
+    {
+     "metric": "box_touches_p90",
+     "label": "Touches in the opponent box per 90",
+     "reliability": 0.914,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.91"
+    },
+    {
+     "metric": "prog_passes_p90",
+     "label": "Progressive passes per 90",
+     "reliability": 0.93,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.93"
+    },
+    {
+     "metric": "prog_carries_p90",
+     "label": "Progressive carries per 90",
+     "reliability": 0.924,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.92"
+    },
+    {
+     "metric": "np_shots_p90",
+     "label": "Non-penalty shots per 90",
+     "reliability": 0.87,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.87"
+    },
+    {
+     "metric": "key_passes_p90",
+     "label": "Key passes per 90",
+     "reliability": 0.835,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.84"
+    },
+    {
+     "metric": "pv_carrying_p90",
+     "label": "pv-v1.1 carrying value per 90",
+     "reliability": 0.805,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to AM; reliability 0.81"
+    }
+   ],
+   "more": [
+    {
+     "metric": "recoveries_final_p90",
+     "label": "Recoveries in final third per 90",
+     "reliability": 0.486,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "fouls_p90",
+     "label": "Fouls committed per 90",
+     "reliability": 0.874,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pcoe_per100",
+     "label": "PCOE per 100 passes (xPass v1)",
+     "reliability": 0.784,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "turnovers_p90",
+     "label": "Turnovers per 90",
+     "reliability": 0.892,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pv_passing_p90",
+     "label": "pv-v1.1 passing value per 90",
+     "reliability": 0.717,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "xg_per_shot",
+     "label": "npxG per shot",
+     "reliability": 0.793,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "goals_minus_xg_p90",
+     "label": "Non-penalty goals - npxG per 90",
+     "reliability": -0.006,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "take_ons_p90",
+     "label": "Take-ons attempted per 90",
+     "reliability": 0.926,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "take_on_success",
+     "label": "Take-on success %",
+     "reliability": 0.578,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pv_shooting_p90",
+     "label": "pv-v1.1 shooting value per 90",
+     "reliability": 0.6,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pv_dribbling_p90",
+     "label": "pv-v1.1 dribbling value per 90",
+     "reliability": 0.741,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    }
+   ],
+   "panel_size_note": null
+  },
+  "W": {
+   "panel": [
+    {
+     "metric": "sca_p90",
+     "label": "Shot-creating actions per 90",
+     "reliability": 0.842,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.84"
+    },
+    {
+     "metric": "npxg_p90",
+     "label": "npxG per 90",
+     "reliability": 0.733,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.73"
+    },
+    {
+     "metric": "xa_p90",
+     "label": "xA per 90 (xg-v1.2, non-penalty)",
+     "reliability": 0.588,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.59"
+    },
+    {
+     "metric": "fouls_p90",
+     "label": "Fouls committed per 90",
+     "reliability": 0.809,
+     "reliability_label": "reliable",
+     "direction": "bad",
+     "reason": "relevant to W; reliability 0.81"
+    },
+    {
+     "metric": "prog_carries_p90",
+     "label": "Progressive carries per 90",
+     "reliability": 0.943,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.94"
+    },
+    {
+     "metric": "passes_into_box_p90",
+     "label": "Passes into the box per 90",
+     "reliability": 0.864,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.86"
+    },
+    {
+     "metric": "box_touches_p90",
+     "label": "Touches in the opponent box per 90",
+     "reliability": 0.907,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.91"
+    },
+    {
+     "metric": "pv_carrying_p90",
+     "label": "pv-v1.1 carrying value per 90",
+     "reliability": 0.867,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.87"
+    },
+    {
+     "metric": "np_shots_p90",
+     "label": "Non-penalty shots per 90",
+     "reliability": 0.849,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.85"
+    },
+    {
+     "metric": "pcoe_per100",
+     "label": "PCOE per 100 passes (xPass v1)",
+     "reliability": 0.814,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.81"
+    },
+    {
+     "metric": "key_passes_p90",
+     "label": "Key passes per 90",
+     "reliability": 0.694,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.69"
+    },
+    {
+     "metric": "pv_dribbling_p90",
+     "label": "pv-v1.1 dribbling value per 90",
+     "reliability": 0.473,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to W; reliability 0.47"
+    }
+   ],
+   "more": [
+    {
+     "metric": "recoveries_final_p90",
+     "label": "Recoveries in final third per 90",
+     "reliability": 0.302,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "high_regains_p90",
+     "label": "High regains (final-third wins) per 90",
+     "reliability": 0.29,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "turnovers_p90",
+     "label": "Turnovers per 90",
+     "reliability": 0.923,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "pv_passing_p90",
+     "label": "pv-v1.1 passing value per 90",
+     "reliability": 0.422,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "crosses_p90",
+     "label": "Crosses per 90",
+     "reliability": 0.943,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "xg_per_shot",
+     "label": "npxG per shot",
+     "reliability": 0.35,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "goals_minus_xg_p90",
+     "label": "Non-penalty goals - npxG per 90",
+     "reliability": 0.032,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "take_ons_p90",
+     "label": "Take-ons attempted per 90",
+     "reliability": 0.905,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "take_on_success",
+     "label": "Take-on success %",
+     "reliability": 0.237,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "pv_shooting_p90",
+     "label": "pv-v1.1 shooting value per 90",
+     "reliability": 0.181,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    }
+   ],
+   "panel_size_note": null
+  },
+  "ST": {
+   "panel": [
+    {
+     "metric": "npxg_p90",
+     "label": "npxG per 90",
+     "reliability": 0.686,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.69"
+    },
+    {
+     "metric": "aerials_opp_box_won_p90",
+     "label": "Aerials won in the opponent box per 90",
+     "reliability": 0.663,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.66"
+    },
+    {
+     "metric": "xg_per_shot",
+     "label": "npxG per shot",
+     "reliability": 0.544,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.54"
+    },
+    {
+     "metric": "aerials_won_p90",
+     "label": "Aerials won per 90",
+     "reliability": 0.941,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.94"
+    },
+    {
+     "metric": "turnovers_p90",
+     "label": "Turnovers per 90",
+     "reliability": 0.902,
+     "reliability_label": "reliable",
+     "direction": "bad",
+     "reason": "relevant to ST; reliability 0.90"
+    },
+    {
+     "metric": "sca_p90",
+     "label": "Shot-creating actions per 90",
+     "reliability": 0.881,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.88"
+    },
+    {
+     "metric": "box_touches_p90",
+     "label": "Touches in the opponent box per 90",
+     "reliability": 0.849,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.85"
+    },
+    {
+     "metric": "key_passes_p90",
+     "label": "Key passes per 90",
+     "reliability": 0.834,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.83"
+    },
+    {
+     "metric": "xa_p90",
+     "label": "xA per 90 (xg-v1.2, non-penalty)",
+     "reliability": 0.737,
+     "reliability_label": "reliable",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.74"
+    },
+    {
+     "metric": "aerial_above_exp_per_duel",
+     "label": "Aerials won above expected per duel (xDuel)",
+     "reliability": 0.665,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.67"
+    },
+    {
+     "metric": "aerial_win_pct",
+     "label": "Aerial win %",
+     "reliability": 0.646,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.65"
+    },
+    {
+     "metric": "np_shots_p90",
+     "label": "Non-penalty shots per 90",
+     "reliability": 0.634,
+     "reliability_label": "moderate",
+     "direction": "good",
+     "reason": "relevant to ST; reliability 0.63"
+    }
+   ],
+   "more": [
+    {
+     "metric": "recoveries_final_p90",
+     "label": "Recoveries in final third per 90",
+     "reliability": 0.414,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "high_regains_p90",
+     "label": "High regains (final-third wins) per 90",
+     "reliability": 0.557,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "aerial_above_exp_p90",
+     "label": "Aerials won above expected per 90 (xDuel)",
+     "reliability": 0.498,
+     "reliability_label": "moderate",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "fouls_p90",
+     "label": "Fouls committed per 90",
+     "reliability": 0.778,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "goals_minus_xg_p90",
+     "label": "Non-penalty goals - npxG per 90",
+     "reliability": -0.988,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "take_ons_p90",
+     "label": "Take-ons attempted per 90",
+     "reliability": 0.939,
+     "reliability_label": "reliable",
+     "flag": "relevant, beyond the panel size"
+    },
+    {
+     "metric": "take_on_success",
+     "label": "Take-on success %",
+     "reliability": 0.266,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "pv_shooting_p90",
+     "label": "pv-v1.1 shooting value per 90",
+     "reliability": 0.268,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    },
+    {
+     "metric": "pv_dribbling_p90",
+     "label": "pv-v1.1 dribbling value per 90",
+     "reliability": 0.323,
+     "reliability_label": "low",
+     "flag": "LOW RELIABILITY"
+    }
+   ],
+   "panel_size_note": null
+  }
+ }
+}
