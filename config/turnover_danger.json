@@ -1,0 +1,54 @@
+{
+ "registration": {
+  "name": "turnover danger v1: expected opponent danger after a turnover",
+  "written": "2026-12-02",
+  "status": "written BEFORE any danger model was fitted",
+  "unit": "an outfield turnover (failed open-play pass or cross, failed take-on, dispossession, miscontrol, error not duplicating another turnover within 5 s), 2024-25 and 2025-26 for fitting; 2026-27 rounds 1-10 descriptive only (no test claim)",
+  "note_errors": "Error events are recorded by the provider only when the error led to a shot or goal (97% are followed by an opponent shot in window a), so type = error is outcome-defined; errors are kept as a type with their own rates and therefore add almost nothing to danger above expected",
+  "windows": "(a) the opponent possession in progress at the turnover, else the next possession if it is the opponent's and the turnover ended its team's possession (no later action by that team in it); shots at or after the turnover time. (b) opponent shots from the turnover time to 15 s after it. Counter-attack flags: the possession of window a is a counter (phases v1.5); a shot in the window came from a counter possession",
+  "targets": {
+   "shot_a": "opponent shot (non-penalty) in the rest of the opponent's next possession (phases v1.5): the opponent possession in progress at the turnover, else the next possession if it is the opponent's; shots at or after the turnover time",
+   "xg_a": "non-penalty xG (xg-v1.2) of those shots",
+   "shot_b": "opponent shot in the 15 s from the turnover time (inclusive)",
+   "xg_b": "non-penalty xG in the next 15 s"
+  },
+  "features": [
+   "x, y (metres, turnover team's attacking frame)",
+   "turnover type",
+   "phase (v1.5) of the turnover team's possession",
+   "game state (goal difference for the turnover team, clipped to [-2, 2])",
+   "home",
+   "own team's pre-match style axes 1-5 (style_ratings_prematch a_mean)",
+   "opponent's pre-match style axes 1-5"
+  ],
+  "model": {
+   "estimator": "sklearn HistGradientBoostingClassifier (binary) / HistGradientBoostingRegressor (xG, squared error)",
+   "params": {
+    "max_iter": 300,
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 100,
+    "l2_regularization": 0.0,
+    "early_stopping": false,
+    "random_state": 20331
+   },
+   "categorical": "one-hot (type, phase)",
+   "calibration": "isotonic regression fitted on inner out-of-fold predictions (5 inner match-grouped folds, seed 20332) within each training fold only"
+  },
+  "baseline": "18 zones (6 x 3) x turnover type: shot rate (Laplace +1/+2) or mean xG, from the training folds",
+  "cv": "5 match-grouped folds of the development matches (xg_model.make_folds, seed 20241)",
+  "keep_rule": {
+   "binary": "keep the model only if its log loss is lower than the baseline's in ALL 5 folds AND its pooled out-of-fold ECE (10 equal-width bins) <= baseline ECE + 0.002; otherwise use the baseline",
+   "continuous": "keep only if its mean squared error is lower in ALL 5 folds AND its pooled calibration error (mean absolute difference of mean predicted and mean observed xG over 10 equal-count bins of the prediction, weighted by bin size) <= baseline + 0.002; otherwise use the baseline"
+  },
+  "player_outputs": "per player-season with >= 900 minutes: actual minus expected (sum of the kept model's or baseline's predictions: out-of-fold for development, fitted on all development data for 2026-27), per 90 and per 100 turnovers, 90% match-bootstrap intervals (1000 resamples, seed 20333); percentiles within positions v2 groups; split-half reliability (odd vs even matches, development, >= 1,800 minutes, Spearman-Brown only when r > 0)",
+  "pv_gap": "for turnovers that are pv actions (failed passes, crosses, take-ons): actual opponent goal within the next 10 actions (pv's own horizon) minus pv-v1.2 P(concede) after the turnover, summed per player-season; and the same with actual npxG within 10 actions; correlation of the gap with usage, 90% player-bootstrap interval",
+  "seeds": {
+   "folds": 20241,
+   "inner": 20332,
+   "hgb": 20331,
+   "bootstrap": 20333
+  }
+ },
+ "settings_sha256": "0cfa421c2a7e982ade1095a1f8233b8084ca1f963d38612075f34f9f20439526"
+}
