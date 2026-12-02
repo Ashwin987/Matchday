@@ -199,6 +199,27 @@ export async function render(el, [pid, tab], params) {
       .map(([k, lab, kind]) => ({ label: lab, pct: k === "losses_p90" ? 100 - rk[`${k}_pct`] : rk[`${k}_pct`], value: rk[k], color: COL[kind] }));
     el.append(h("section", { class: "card", style: "margin-top:16px" }, [figure(`Risk profile (${cur.season})`, `percentile among ${rk.peer_label || "same-role players"} (${rk.n_peers} peers)`,
       "Green = higher is good, red = higher is risky, grey = neutral.", pctBars(rows)),
-      h("p", { class: "small muted" }, `PCOE per 100 passes: ${cur.pcoe ? sgn(cur.pcoe.pcoe_per100, 2) : "–"}${cur.pcoe && cur.pcoe.label ? ` (${cur.pcoe.label})` : ""} · npxG + xA per 90: ${cur.xg ? fmt(cur.xg.npxg_xa_p90, 2) : "–"}`)]));
+      h("p", { class: "small muted" }, `PCOE per 100 passes: ${cur.pcoe ? sgn(cur.pcoe.pcoe_per100, 2) : "–"}${cur.pcoe && cur.pcoe.label ? ` (${cur.pcoe.label})` : ""} · npxG + xA per 90: ${cur.xg ? fmt(cur.xg.npxg_xa_p90, 2) : "–"}`),
+      turnoverDanger(cur.turnover_danger)]));
   }
+}
+
+// turnover danger: actual vs expected opponent chances after his turnovers (data/turnover_danger)
+function turnoverDanger(td) {
+  if (!td) return h("p", { class: "small muted" }, "Turnover danger: not available (under 900 minutes in the season, or goalkeeper).");
+  const pct = (v) => (v === null || v === undefined ? "–" : `${Math.round(v)}th pct`);
+  const col = (v) => (v > 0 ? "var(--bad)" : CAT[0]);
+  const rows = [
+    { label: "npxG, rest of opp. possession", value: td.above_xg_a_p90, ci: [td.above_xg_a_p90_lo, td.above_xg_a_p90_hi], color: col(td.above_xg_a_p90) },
+    { label: "npxG, next 15 seconds", value: td.above_xg_b_p90, ci: [td.above_xg_b_p90_lo, td.above_xg_b_p90_hi], color: col(td.above_xg_b_p90) }];
+  const line = (k, lab, d) => `${lab}: actual ${fmt(td[`${k}_p90`], d)} vs expected ${fmt(td[`exp_${k}_p90`], d)} per 90 (above expected ${sgn(td[`above_${k}_p90`], d)}, 90% [${sgn(td[`above_${k}_p90_lo`], d)}, ${sgn(td[`above_${k}_p90_hi`], d)}], ${pct(td[`above_${k}_p90_pct`])})`;
+  return h("div", { class: "td-block", style: "margin-top:14px;border-top:1px solid var(--grid);padding-top:10px" }, [
+    figure("Turnover danger", `opponent chances after his turnovers, actual minus expected per 90 (90% match-bootstrap interval); ${td.group} group`,
+      `${fmt(td.turnovers_p90, 1)} turnovers per 90 (${pct(td.turnovers_p90_pct)}), ${td.n} in the season. Red = more danger than expected. ${td.label}.`,
+      intervals(rows, { left: 220, zero: true })),
+    h("p", { class: "small" }, line("xg_a", "npxG conceded, rest of possession", 3)),
+    h("p", { class: "small" }, line("shot_a", "Opponent shots, rest of possession", 2)),
+    h("p", { class: "small" }, line("xg_b", "npxG conceded, next 15 s", 3)),
+    h("p", { class: "small muted" }, `Possession value check (failed passes and take-ons): actual npxG within 10 actions minus pv-v1.2 P(concede) = ${td.gap_npxg_per100 === null || td.gap_npxg_per100 === undefined ? "–" : sgn(td.gap_npxg_per100, 2)} per 100 turnovers. ` +
+      `Split-half reliability of "above expected" (npxG per 90): r = ${fmt(td.reliability_xg_a_p90, 2)}; treat one season with caution.`)]);
 }

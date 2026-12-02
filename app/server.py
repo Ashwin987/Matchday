@@ -67,6 +67,7 @@ class Store:
         pq = lambda n: pd.read_parquet(data / n)  # noqa: E731
         self.style, self.pv, self.roles = pq("team_style.parquet"), pq("player_pv.parquet"), pq("player_roles.parquet")
         self.ages, self.risk, self.pcoe = pq("player_ages.parquet"), pq("player_risk.parquet"), pq("player_pcoe.parquet")
+        self.td = pq("player_turnover_danger.parquet") if (data / "player_turnover_danger.parquet").exists() else None
         self.xg, self.turn, self.shots = pq("player_xg.parquet"), pq("player_turnovers.parquet"), pq("shots.parquet")
         self.seasons, self.matches = pq("player_seasons.parquet"), pq("matches.parquet")
         self.actions = pq("actions.parquet").set_index("match_id").sort_index()
@@ -260,6 +261,19 @@ def risk_vs_group(S: Store, r: dict) -> dict:
     return out
 
 
+def turnover_danger(S: Store, season: str, pid: int):
+    """Turnover danger for the player-season (all teams; >= 900 minutes, outfield): actual vs expected opponent chances."""
+    if S.td is None:
+        return None
+    t = S.td[(S.td.season == season) & (S.td.player_id == pid)]
+    if t.empty:
+        return None
+    r = rec(t)[0]
+    r["note"] = ("expected = model of turnover location, type, phase, game state, home and both teams' pre-match styles; "
+                 + ("out-of-fold (development season)" if season != "2026-27" else "2026-27 rounds 1-10, descriptive only"))
+    return r
+
+
 def player_seasons(S: Store, pid: int) -> list:
     pv = S.pv[S.pv.player_id == pid]
     out = []
@@ -283,7 +297,8 @@ def player_seasons(S: Store, pid: int) -> list:
             "risk": None if rk.empty else risk_vs_group(S, rec(rk)[0]),
             "value_version": getattr(r, "model_version", "pv-v1.2"), "penalties": int(getattr(r, "penalties", 0) or 0),
             "value_p90_v11": getattr(r, "rating_value_per90_v11", None),
-            "pcoe": None if pc.empty else rec(pc)[0], "xg": None if xg.empty else rec(xg)[0]})
+            "pcoe": None if pc.empty else rec(pc)[0], "xg": None if xg.empty else rec(xg)[0],
+            "turnover_danger": turnover_danger(S, r.season, pid)})
         if out[-1]["pcoe"] is None and r.season == "2026-27":           # stored frozen xpass-v1 test predictions
             t = store2().pcoe_test
             t = t[(t.player_id == pid) & (t.team_id == r.team_id)]

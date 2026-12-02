@@ -258,5 +258,372 @@ def verify_prereg():
     return h
 
 
+# ------------------------------------------------------------------------------------------------ 3. models and CV
+NUM = ["x", "y", "game_state", "home"] + [f"own_axis{i}" for i in range(1, 6)] + [f"opp_axis{i}" for i in range(1, 6)]
+CAT = ["kind", "phase"]
+L_, W_ = 105.0, 68.0
+
+
+def zone18(x, y):
+    return np.clip((np.asarray(x) / (L_ / 6)).astype(int), 0, 5) * 3 + np.clip((np.asarray(y) / (W_ / 3)).astype(int), 0, 2)
+
+
+class Baseline:
+    """18 zones x type: Laplace shot rate (binary) or mean xG (continuous), from the training rows."""
+
+    def __init__(self, binary):
+        self.binary = binary
+
+    def _key(self, d):
+        return d.kind.astype(str).values + "|" + zone18(d.x.values, d.y.values).astype(str)
+
+    def fit(self, d, y):
+        g = pd.DataFrame({"k": self._key(d), "y": y}).groupby("k").y.agg(["sum", "size"])
+        self.rate = (((g["sum"] + 1) / (g["size"] + 2)) if self.binary else g["sum"] / g["size"]).to_dict()
+        self.base = float(np.mean(y))
+        return self
+
+    def predict(self, d):
+        return np.array([self.rate.get(k, self.base) for k in self._key(d)])
+
+
+class HGBM:
+    def __init__(self, binary):
+        self.binary = binary
+
+    def _x(self, d, fit=False):
+        X = d[NUM].astype(float).copy()
+        for c in CAT:
+            if fit:
+                setattr(self, f"lv_{c}", sorted(d[c].astype(str).unique()))
+            for lv in getattr(self, f"lv_{c}"):
+                X[f"{c}={lv}"] = (d[c].astype(str) == lv).astype(float)
+        return X.values
+
+    def fit(self, d, y):
+        from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+        est = HistGradientBoostingClassifier if self.binary else HistGradientBoostingRegressor
+        self.m = est(**HGB).fit(self._x(d, True), y)
+        return self
+
+    def predict(self, d):
+        X = self._x(d)
+        return self.m.predict_proba(X)[:, 1] if self.binary else self.m.predict(X)
+
+
+class Calibrated:
+    """HGB + isotonic map fitted on inner out-of-fold predictions (5 match-grouped folds) of the training data only."""
+
+    def __init__(self, binary):
+        self.binary = binary
+
+    def fit(self, d, y):
+        import xg_model
+        from sklearn.isotonic import IsotonicRegression
+        f = d.match_id.map(xg_model.make_folds(d.match_id, k=5, seed=SEED_INNER)).values
+        inner = np.full(len(d), np.nan)
+        for k in range(5):
+            tr, te = f != k, f == k
+            inner[te] = HGBM(self.binary).fit(d[tr], y[tr]).predict(d[te])
+        lo, hi = (1e-4, 1 - 1e-4) if self.binary else (0.0, None)
+        self.iso = IsotonicRegression(out_of_bounds="clip", y_min=lo, y_max=hi).fit(inner, y)
+        self.m = HGBM(self.binary).fit(d, y)
+        return self
+
+    def predict(self, d):
+        return self.iso.predict(self.m.predict(d))
+
+
+def logloss(y, p):
+    p = np.clip(p, 1e-6, 1 - 1e-6)
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
+def ece_binary(y, p):
+    import xg_model
+    return xg_model.ece(y, p)
+
+
+def ece_continuous(y, p, bins=10):
+    """Mean |mean predicted - mean observed| over 10 equal-count bins of the prediction, weighted by bin size."""
+    o = np.argsort(p, kind="mergesort")
+    parts = np.array_split(o, bins)
+    return float(sum(len(b) * abs(p[b].mean() - y[b].mean()) for b in parts) / len(p))
+
+
+def counted():
+    T = pd.read_parquet(OUT / "turnovers.parquet")
+    return T[T.counted].reset_index(drop=True)
+
+
+def stage_cv():
+    import xg_model
+    h = verify_prereg()
+    T = counted()
+    D = T[T.season.isin(DEV)].reset_index(drop=True)
+    X = T[T.season == TEST].reset_index(drop=True)
+    f = D.match_id.map(xg_model.make_folds(D.match_id, k=5, seed=SEED_FOLDS)).values
+    rows, decision = [], {}
+    pred_d = D[["event_uid", "match_id", "season", "player_id", "kind"]].copy()
+    pred_x = X[["event_uid", "match_id", "season", "player_id", "kind"]].copy()
+    for tgt, kind in TARGETS.items():
+        t0 = time.time()
+        binary = kind == "binary"
+        y = D[tgt].values.astype(float)
+        om, ob = np.full(len(D), np.nan), np.full(len(D), np.nan)
+        for k in range(5):
+            tr, te = f != k, f == k
+            om[te] = Calibrated(binary).fit(D[tr], y[tr]).predict(D[te])
+            ob[te] = Baseline(binary).fit(D[tr], y[tr]).predict(D[te])
+            yt = y[te]
+            loss = (lambda a, b: logloss(a, b)) if binary else (lambda a, b: float(np.mean((a - b) ** 2)))
+            rows.append({"target": tgt, "fold": k, "n": int(te.sum()), "events": float(yt.sum()),
+                         "metric": "log_loss" if binary else "mse", "model": loss(yt, om[te]), "baseline": loss(yt, ob[te])})
+            if binary:
+                rows[-1].update(auc_model=float(_auc(yt, om[te])), auc_baseline=float(_auc(yt, ob[te])))
+        cal = ece_binary if binary else ece_continuous
+        fr = [r for r in rows if r["target"] == tgt]
+        wins = all(r["model"] < r["baseline"] for r in fr)
+        em, eb = cal(y, om), cal(y, ob)
+        keep = bool(wins and em <= eb + ECE_TOL)
+        decision[tgt] = {"model_better_all_folds": wins, "folds_model_better": int(sum(r["model"] < r["baseline"] for r in fr)),
+                         "calibration_model": em, "calibration_baseline": eb, "keep_model": keep,
+                         "used": "calibrated HGB" if keep else "baseline (18 zones x type)",
+                         "pooled_model": float(np.mean([r["model"] for r in fr])), "pooled_baseline": float(np.mean([r["baseline"] for r in fr]))}
+        pred_d[f"exp_{tgt}"] = om if keep else ob
+        pred_d[f"model_{tgt}"], pred_d[f"baseline_{tgt}"] = om, ob
+        full = (Calibrated if keep else Baseline)(binary).fit(D, y)
+        pred_x[f"exp_{tgt}"] = full.predict(X)
+        log(f"{tgt}: keep={keep} wins={decision[tgt]['folds_model_better']}/5 cal {em:.4f} vs {eb:.4f} ({time.time() - t0:.0f}s)")
+    pd.DataFrame(rows).to_csv(OUT / "cv_table.csv", index=False)
+    pd.concat([pred_d, pred_x], ignore_index=True).to_parquet(OUT / "predictions.parquet", index=False)
+    (OUT / "cv_decision.json").write_text(json.dumps({"settings_sha256": h, "decision": decision,
+                                                      "note": "development out-of-fold; 2026-27 r1-10 predicted by the rule's choice fitted "
+                                                              "on all development data (descriptive only)"}, indent=1), encoding="utf-8")
+    print(pd.DataFrame(rows).to_string())
+
+
+def _auc(y, p):
+    from sklearn.metrics import roc_auc_score
+    return roc_auc_score(y, p) if 0 < y.sum() < len(y) else np.nan
+
+
+# ------------------------------------------------------------------------------------------------ 4. player-seasons
+MIN_MIN, REL_MIN = 900, 1800
+
+
+def player_match_minutes():
+    import roles as rl
+    pm = pd.read_parquet(ROOT / "data" / "clean" / "player_tables" / "player_match.parquet", columns=["season", "match_id", "player_id", "minutes"])
+    pm["season"] = season_fix(pm.season)
+    pm = pm[pm.minutes > 0].astype({"match_id": "int64", "player_id": "int64"})
+    return pm[pm.match_id.isin(set(rl.allowed_matches().match_id))]
+
+
+def units_player_season():
+    u = pd.read_parquet(ROOT / "data" / "positions_v2" / "units.parquet")
+    top = u.sort_values("minutes").groupby(["season", "player_id"]).last().reset_index()
+    tot = u.groupby(["season", "player_id"]).agg(minutes=("minutes", "sum"), teams=("team", lambda s: " / ".join(sorted(set(s)))))
+    return top[["season", "player_id", "player_name", "group", "team_id"]].merge(tot.reset_index(), on=["season", "player_id"])
+
+
+def turnovers_with_expected():
+    T = counted()
+    pr = pd.read_parquet(OUT / "predictions.parquet", columns=["event_uid"] + [f"exp_{t}" for t in TARGETS])
+    T = T.merge(pr, on="event_uid", how="left")
+    assert T[[f"exp_{t}" for t in TARGETS]].notna().all().all()
+    for t in TARGETS:
+        T[f"d_{t}"] = T[t] - T[f"exp_{t}"]
+    return T
+
+
+def match_level(T, pm):
+    """Per player-match: minutes, turnovers, actual / expected / difference sums (matches without a turnover kept with zeros)."""
+    cols = {"n": ("event_uid", "size")}
+    for t in TARGETS:
+        cols.update({t: (t, "sum"), f"exp_{t}": (f"exp_{t}", "sum"), f"d_{t}": (f"d_{t}", "sum")})
+    g = T.groupby(["season", "player_id", "match_id"]).agg(**cols).reset_index()
+    pm = pm.groupby(["season", "player_id", "match_id"]).minutes.sum().reset_index()
+    return pm.merge(g, on=["season", "player_id", "match_id"], how="left").fillna(0.0)
+
+
+def stage_players():
+    verify_prereg()
+    T = turnovers_with_expected()
+    M = match_level(T, player_match_minutes())
+    U = units_player_season()
+    agg = {c: (c, "sum") for c in M.columns if c not in ("season", "player_id", "match_id")}
+    P = M.groupby(["season", "player_id"]).agg(matches=("match_id", "nunique"), **agg).reset_index()
+    P = P.rename(columns={"minutes": "minutes_pm"}).merge(U, on=["season", "player_id"], how="left")
+    P["minutes"] = P.minutes.fillna(P.minutes_pm)
+    P = P[(P.minutes >= MIN_MIN) & (P.group != "GK") & P.group.notna()].reset_index(drop=True)
+    P["turnovers_p90"] = P.n / P.minutes * 90
+    for t in TARGETS:
+        P[f"{t}_p90"], P[f"exp_{t}_p90"] = P[t] / P.minutes * 90, P[f"exp_{t}"] / P.minutes * 90
+        P[f"above_{t}_p90"] = P[f"d_{t}"] / P.minutes * 90
+        P[f"above_{t}_per100"] = P[f"d_{t}"] / P.n * 100
+    # 90% match-bootstrap intervals (resampling the player's matches, zero-turnover matches included)
+    rng = np.random.default_rng(SEED_BOOT)
+    keyset = set(zip(P.season, P.player_id))
+    lo_hi = {}
+    for (se, pid), g in M.groupby(["season", "player_id"]):
+        if (se, pid) not in keyset:
+            continue
+        w = rng.multinomial(len(g), np.full(len(g), 1 / len(g)), size=N_BOOT)
+        mins, n = w @ g.minutes.values, w @ g.n.values
+        r = {}
+        for t in TARGETS:
+            d = w @ g[f"d_{t}"].values
+            r[f"above_{t}_p90"] = np.percentile(d / mins * 90, [5, 95])
+            r[f"above_{t}_per100"] = np.nanpercentile(np.where(n > 0, d / np.maximum(n, 1) * 100, np.nan), [5, 95])
+        lo_hi[(se, pid)] = r
+    for t in TARGETS:
+        for kind in ("p90", "per100"):
+            c = f"above_{t}_{kind}"
+            P[c + "_lo"] = [lo_hi[(a, b)][c][0] for a, b in zip(P.season, P.player_id)]
+            P[c + "_hi"] = [lo_hi[(a, b)][c][1] for a, b in zip(P.season, P.player_id)]
+    # percentiles within positions v2 groups (same season, >= 900 minutes, outfield)
+    for c in ["turnovers_p90"] + [f"{p}{t}_p90" for t in TARGETS for p in ("", "exp_", "above_")] + [f"above_{t}_per100" for t in TARGETS]:
+        P[c + "_pct"] = P.groupby(["season", "group"])[c].rank(pct=True) * 100
+    P["label"] = np.where(P.season == TEST, "2026-27 rounds 1-10 (descriptive)", "development (out-of-fold expected)")
+    P.to_parquet(OUT / "player_season.parquet", index=False)
+    rel = reliability(M, P)
+    (OUT / "reliability.json").write_text(json.dumps(rel, indent=1), encoding="utf-8")
+    log(f"player-seasons {len(P)}; reliability: " + json.dumps({k: (round(v["r"], 3), v["spearman_brown"]) for k, v in rel.items()}))
+
+
+def reliability(M, P):
+    """Split-half (odd vs even matches in date order of the player's season), development, >= 1,800 minutes."""
+    dates = pd.read_parquet(ROOT / "data" / "clean" / "matches_all.parquet", columns=["match_id", "start_date"])
+    M = M.merge(dates.astype({"match_id": "int64"}), on="match_id", how="left").sort_values(["season", "player_id", "start_date", "match_id"])
+    M["half"] = M.groupby(["season", "player_id"]).cumcount() % 2
+    keep = P[(P.season.isin(DEV)) & (P.minutes >= REL_MIN)][["season", "player_id"]]
+    H = M.merge(keep, on=["season", "player_id"]).drop(columns=["start_date", "match_id"]).groupby(["season", "player_id", "half"]).sum().reset_index()
+    out = {}
+    rng = np.random.default_rng(SEED_BOOT + 1)
+    for t in TARGETS:
+        for kind in ("p90", "per100"):
+            v = H[f"d_{t}"] / (H.minutes / 90 if kind == "p90" else H.n.clip(lower=1) / 100)
+            w = H.assign(v=v).pivot_table(index=["season", "player_id"], columns="half", values="v").dropna()
+            a, b = w[0].values, w[1].values
+            r = float(np.corrcoef(a, b)[0, 1])
+            bs = [np.corrcoef(a[i], b[i])[0, 1] for i in rng.integers(0, len(a), (N_BOOT, len(a)))]
+            out[f"above_{t}_{kind}"] = {"n_player_seasons": int(len(a)), "r": r, "r_90": [float(x) for x in np.percentile(bs, [5, 95])],
+                                        "spearman_brown": float(2 * r / (1 + r)) if r > 0 else None}
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ 5. does pv underprice turnovers?
+def stage_pvgap():
+    from scipy.stats import spearmanr
+    verify_prereg()
+    av = pd.read_parquet(ROOT / "data" / "model" / "pv_v1_2" / "action_values.parquet",
+                         columns=["event_uid", "match_id", "action_seq", "team_id", "type", "result", "xg", "is_penalty", "p_concedes",
+                                  "rating_defensive"]).sort_values(["match_id", "action_seq"]).reset_index(drop=True)
+    n = len(av)
+    mid, team = av.match_id.values, av.team_id.values
+    scored = ((av.type == "shot") & (av.result == "success")).values           # goal for the acting team
+    og = (av.type == "own_goal").values                                         # goal against the acting team
+    npxg = np.where((av.type == "shot") & ~av.is_penalty.astype("boolean").fillna(False).astype(bool), av.xg.fillna(0).values, 0.0)
+    T = turnovers_with_expected()
+    T = T[T.pv_action].copy()
+    pos = pd.Series(np.arange(n), index=av.event_uid.values)
+    i0 = pos.reindex(T.event_uid.values).values
+    assert not np.isnan(i0).any()
+    i0 = i0.astype(int)
+    g10, x10 = np.zeros(len(T), bool), np.zeros(len(T))
+    for k in range(1, 11):
+        j = np.minimum(i0 + k, n - 1)
+        same = (mid[j] == mid[i0]) & (i0 + k < n)
+        opp = team[j] != team[i0]
+        g10 |= same & ((scored[j] & opp) | (og[j] & ~opp))
+        x10 += np.where(same & opp, npxg[j], 0.0)
+    T["goal10"], T["npxg10"] = g10.astype(int), x10
+    T["pv_p_concedes"] = av.p_concedes.values[i0]
+    T["pv_increase"] = -av.rating_defensive.values[i0]
+    T.to_parquet(OUT / "pv_turnovers.parquet", index=False)
+    U = units_player_season()
+    rp = pd.read_parquet(ROOT / "data" / "system_fit" / "risk" / "risk_profile.parquet", columns=["season", "player_id", "minutes", "usage"]).dropna()
+    rp = (rp.assign(w=rp.usage * rp.minutes).groupby(["season", "player_id"])[["w", "minutes"]].sum()
+          .pipe(lambda d: (d.w / d.minutes).rename("usage")).reset_index())
+    G = T.groupby(["season", "player_id"]).agg(n=("event_uid", "size"), pv_p=("pv_p_concedes", "sum"), pv_inc=("pv_increase", "sum"),
+                                                goal10=("goal10", "sum"), npxg10=("npxg10", "sum"), exp_xg_a=("exp_xg_a", "sum"),
+                                                xg_a=("xg_a", "sum")).reset_index()
+    G = G.merge(U, on=["season", "player_id"], how="left").merge(rp, on=["season", "player_id"], how="left")
+    G = G[(G.minutes >= MIN_MIN) & (G.group != "GK") & G.group.notna()].reset_index(drop=True)
+    G["gap_goal"], G["gap_npxg"], G["gap_expxg"] = G.goal10 - G.pv_p, G.npxg10 - G.pv_p, G.exp_xg_a - G.pv_p
+    for c in ("gap_goal", "gap_npxg", "gap_expxg"):
+        G[c + "_per100"] = G[c] / G.n * 100
+        G[c + "_p90"] = G[c] / G.minutes * 90
+    G.to_parquet(OUT / "pv_gap_player_season.parquet", index=False)
+    rng = np.random.default_rng(SEED_BOOT + 2)
+    Td = T[T.season.isin(DEV)]
+    pooled = {"turnovers_pv_actions": int(len(T)), "dev_turnovers": int(len(Td)),
+              "mean_pv_p_concedes": float(Td.pv_p_concedes.mean()), "mean_pv_increase": float(Td.pv_increase.mean()),
+              "mean_goal10": float(Td.goal10.mean()), "mean_npxg10": float(Td.npxg10.mean()), "mean_exp_xg_a": float(Td.exp_xg_a.mean())}
+    mg = Td.groupby("match_id").agg(g=("goal10", "sum"), p=("pv_p_concedes", "sum"), x=("npxg10", "sum"))
+    idx = rng.integers(0, len(mg), (N_BOOT, len(mg)))
+    pooled["ratio_goal10_to_pv"] = float(mg.g.sum() / mg.p.sum())
+    pooled["ratio_goal10_to_pv_90"] = [float(v) for v in np.percentile(mg.g.values[idx].sum(1) / mg.p.values[idx].sum(1), [5, 95])]
+    pooled["ratio_npxg10_to_pv"] = float(mg.x.sum() / mg.p.sum())
+    pooled["ratio_npxg10_to_pv_90"] = [float(v) for v in np.percentile(mg.x.values[idx].sum(1) / mg.p.values[idx].sum(1), [5, 95])]
+    by_kind = Td.groupby("kind")[["pv_p_concedes", "pv_increase", "goal10", "npxg10", "exp_xg_a"]].mean().to_dict("index")
+    corr = {}
+    for scope, D in (("development", G[G.season.isin(DEV)]), ("2026-27 r1-10 (descriptive)", G[G.season == TEST])):
+        D = D.dropna(subset=["usage"])
+        corr[scope] = {}
+        for c in ("gap_goal_per100", "gap_npxg_per100", "gap_expxg_per100", "gap_npxg_p90"):
+            r = float(spearmanr(D.usage, D[c]).statistic)
+            ii = rng.integers(0, len(D), (N_BOOT, len(D)))
+            bs = [spearmanr(D.usage.values[i], D[c].values[i]).statistic for i in ii]
+            corr[scope][c] = {"n": int(len(D)), "spearman": r, "interval90": [float(v) for v in np.percentile(bs, [5, 95])]}
+        q = D.usage.quantile(0.8)
+        corr[scope]["top_usage_quintile"] = {"n": int((D.usage >= q).sum()), "mean_gap_npxg_per100": float(D[D.usage >= q].gap_npxg_per100.mean()),
+                                             "mean_gap_goal_per100": float(D[D.usage >= q].gap_goal_per100.mean()),
+                                             "rest_mean_gap_npxg_per100": float(D[D.usage < q].gap_npxg_per100.mean()),
+                                             "rest_mean_gap_goal_per100": float(D[D.usage < q].gap_goal_per100.mean())}
+    res = {"pooled_development": pooled, "by_kind_development": by_kind, "gap_vs_usage": corr,
+           "definitions": {"pv_p_concedes": "pv-v1.2 P(turnover team concedes within 10 actions) after the turnover action",
+                           "pv_increase": "pv-v1.2 increase in P(concede) caused by the action (= -rating_defensive)",
+                           "goal10": "opponent goal (incl. own goal by the turnover team) within the next 10 actions",
+                           "npxg10": "opponent non-penalty xG (xg-v1.2) within the next 10 actions",
+                           "gap": "sum over the player's pv-action turnovers of outcome minus pv P(concede); positive = pv underprices",
+                           "usage": "risk profile usage (share of the team's on-ball actions while on the pitch), minutes-weighted over teams"}}
+    (OUT / "pv_gap.json").write_text(json.dumps(res, indent=1), encoding="utf-8")
+    log(json.dumps(pooled, indent=1) + "\n" + json.dumps(corr, indent=1))
+
+
+# ------------------------------------------------------------------------------------------------ 6. named players
+def stage_named():
+    P = pd.read_parquet(OUT / "player_season.parquet")
+    G = pd.read_parquet(OUT / "pv_gap_player_season.parquet")
+    keep = ["season", "player_id", "player_name", "group", "teams", "minutes", "n", "turnovers_p90", "turnovers_p90_pct"]
+    for t in TARGETS:
+        keep += [f"{t}_p90", f"exp_{t}_p90", f"above_{t}_p90", f"above_{t}_p90_lo", f"above_{t}_p90_hi", f"above_{t}_per100",
+                 f"above_{t}_per100_lo", f"above_{t}_per100_hi", f"above_{t}_p90_pct", f"above_{t}_per100_pct"]
+    N = P[P.player_id.isin(NAMED)][keep].merge(
+        G[["season", "player_id", "n", "pv_p", "pv_inc", "goal10", "npxg10", "exp_xg_a", "gap_goal", "gap_npxg", "gap_expxg",
+           "gap_goal_per100", "gap_npxg_per100", "gap_expxg_per100", "usage"]].rename(columns={"n": "n_pv", "exp_xg_a": "exp_xg_a_pv"}),
+        on=["season", "player_id"], how="left")
+    N["player"] = N.player_id.map(NAMED)
+    N = N.sort_values(["player", "season"])
+    N.to_csv(OUT / "named_players.csv", index=False, encoding="utf-8")
+    missing = [(nm, s) for pid, nm in NAMED.items() for s in DEV + [TEST] if not ((N.player_id == pid) & (N.season == s)).any()]
+    (OUT / "named_missing.json").write_text(json.dumps({"below_900_minutes_or_absent": missing}, ensure_ascii=False, indent=1), encoding="utf-8")
+    pd.set_option("display.width", 250)
+    print(N[["player", "season", "minutes", "n", "xg_a_p90", "exp_xg_a_p90", "above_xg_a_p90", "above_xg_a_p90_lo", "above_xg_a_p90_hi",
+             "above_xg_a_p90_pct", "gap_npxg_per100", "usage"]].round(3).to_string(index=False))
+
+
+def stage_settings():
+    import pv_v11 as pv
+    skip = {"output_hashes.json", "prior_file_hashes.json"}
+    files = sorted(p for p in OUT.rglob("*") if p.is_file() and p.name not in skip)
+    h = {p.relative_to(ROOT).as_posix(): pv.sha_file(p) for p in files}
+    (OUT / "output_hashes.json").write_text(json.dumps({"settings_sha256": verify_prereg(), "files": h}, indent=1), encoding="utf-8")
+    log(f"{len(h)} output hashes")
+
+
 if __name__ == "__main__":
-    {"build": stage_build, "prereg": stage_prereg}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()
+    {"build": stage_build, "prereg": stage_prereg, "cv": stage_cv, "players": stage_players, "pvgap": stage_pvgap,
+     "named": stage_named, "settings": stage_settings}.get(sys.argv[1] if len(sys.argv) > 1 else "", lambda: print(__doc__))()

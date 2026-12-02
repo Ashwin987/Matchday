@@ -41,7 +41,8 @@ SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, ou
             ("system_fit_v3_robust", "System fit v3 robustness (exploratory robustness checks; registered v3 verdicts unchanged)"),
             ("scouting", "Scouting cards (descriptive and exploratory; current data 2025-26 + 2026-27 rounds 1-10)"),
             ("positions", "Position cards (position-group percentiles with reliability; xDuel and PSxG baselines as pre-registered)"),
-            ("positions_v2", "Position cards v2 (groups with hybrid flag, block quotas; v2 models CV-validated, test pending)")]
+            ("positions_v2", "Position cards v2 (groups with hybrid flag, block quotas; v2 models CV-validated, test pending)"),
+            ("turnover_danger", "Turnover danger (actual vs expected opponent chances after turnovers; development out-of-fold, 2026-27 r1-10 descriptive)")]
 
 
 class Manifest:

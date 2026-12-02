@@ -142,6 +142,7 @@ def export_players():
     wjson("role_names.json", rjson("data/roles/role_names_draft.json")["names"])
     rpq("data/scouting/player_ages.parquet")[["player_id", "age", "match_id", "date"]].to_parquet(OUT / "player_ages.parquet", index=False)
     rpq("data/system_fit/risk/risk_profile.parquet").to_parquet(OUT / "player_risk.parquet", index=False)
+    export_turnover_danger()
     rpq("data/model/xpass_v1/player_season_xpass.parquet",
         columns=["season", "player_id", "team_id", "passes", "pcoe_per100", "pcoe_lo", "pcoe_hi", "pcoe_per100_open_play"]
         ).to_parquet(OUT / "player_pcoe.parquet", index=False)
@@ -164,6 +165,23 @@ def export_players():
 
 
 # ------------------------------------------------------------------------------------------------ matches
+def export_turnover_danger():
+    """Turnover danger per player-season (data/turnover_danger): actual vs expected opponent chances after his turnovers."""
+    if not (ROOT / "data" / "turnover_danger" / "player_season.parquet").exists():
+        return
+    td = rpq("data/turnover_danger/player_season.parquet")
+    gap = rpq("data/turnover_danger/pv_gap_player_season.parquet", columns=["season", "player_id", "n", "gap_npxg_per100", "gap_goal_per100", "usage"])
+    cols = ["season", "player_id", "group", "minutes", "n", "turnovers_p90", "turnovers_p90_pct", "label"]
+    for t in ("shot_a", "xg_a", "shot_b", "xg_b"):
+        cols += [f"{t}_p90", f"exp_{t}_p90", f"above_{t}_p90", f"above_{t}_p90_lo", f"above_{t}_p90_hi", f"above_{t}_p90_pct",
+                 f"above_{t}_per100", f"above_{t}_per100_lo", f"above_{t}_per100_hi"]
+    rel = rjson("data/turnover_danger/reliability.json")
+    out = td[cols].merge(gap.rename(columns={"n": "n_pv_turnovers"}), on=["season", "player_id"], how="left")
+    out["reliability_xg_a_p90"] = rel["above_xg_a_p90"]["r"]
+    out["reliability_shot_a_p90"] = rel["above_shot_a_p90"]["r"]
+    out.to_parquet(OUT / "player_turnover_danger.parquet", index=False)
+
+
 def export_matches():
     m = rpq("data/clean/matches_all.parquet", columns=["match_id", "season", "start_date", "home_team_id", "home_team", "away_team_id",
                                                        "away_team", "home_score", "away_score", "home_manager", "away_manager", "venue"])
