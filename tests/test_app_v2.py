@@ -184,3 +184,13 @@ def _archived_ok(k, h, pv) -> bool:
     app/data_archive/pre_pv_v1_2/. Every other frozen file must be unchanged."""
     a = ROOT / "app" / "data_archive" / "pre_pv_v1_2" / k[len("app/data/"):]
     return k.startswith("app/data/") and a.exists() and pv.sha_file(a) == h
+
+
+def test_front_end_javascript_parses():
+    """Every front-end module must parse (node --check); a syntax error breaks a whole page."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node not installed")
+    for p in sorted((APP / "web" / "js").rglob("*.js")):
+        r = subprocess.run([node, "--input-type=module", "--check"], input=p.read_text(encoding="utf-8"), capture_output=True, text=True, encoding="utf-8")
+        assert r.returncode == 0, f"{p}: {r.stderr[:300]}"

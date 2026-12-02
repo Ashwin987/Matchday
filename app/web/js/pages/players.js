@@ -189,7 +189,7 @@ export async function render(el, [pid, tab], params) {
   const vrows = seasons.map((x) => ({ label: `${x.season} ${x.team} (${Math.round(x.minutes)} min)`, value: x.value_p90, ci: [x.value_lo, x.value_hi], color: CAT[0] }));
   const fams = Object.entries(cur.families_p90).filter(([k]) => k !== "keeper").map(([k, v]) => ({ label: k.replace("_", " "), value: v, color: v >= 0 ? CAT[0] : "var(--under)" }));
   el.append(h("div", { class: "grid2", style: "margin-top:16px" }, [
-    h("section", { class: "card" }, figure("Value per 90 by season", "rating value per 90 (pv-v1.2; v1.1 in the "more" drawer), 90% interval from 50 refits",
+    h("section", { class: "card" }, figure("Value per 90 by season", "rating value per 90 (pv-v1.2; v1.1 in the 'more' drawer), 90% interval from 50 refits",
       "Possession value added per 90 minutes; the bar is the model's uncertainty, not match-to-match variation.", intervals(vrows, { left: 250 }))),
     h("section", { class: "card" }, figure(`Where the value comes from (${cur.season})`, "rating value per 90 by action family",
       "Positive = actions that raised his team's scoring chances net of conceding chances.", intervals(fams, { left: 120, zero: true })))]));
