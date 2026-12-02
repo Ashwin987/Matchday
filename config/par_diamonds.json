@@ -1,0 +1,209 @@
+{
+ "rules": {
+  "name": "PAR + diamonds v1: points above replacement, club data, diamonds (Transfer Room), ratings and plain language",
+  "written": "2026-12-02",
+  "status": "written and committed BEFORE any of Steps 1-6 was computed",
+  "data": {
+   "development": [
+    "2024-25",
+    "2025-26"
+   ],
+   "current_partial": "2026-27 rounds 1-10 (roles.allowed_matches); descriptive only, labelled 'partial season'; nothing after round 10 is read",
+   "value_model": "pv-v1.2 rating value (data/model/pv_v1_2): player_season_pv for totals, action_values for player-match totals",
+   "xg_model": "xg-v1.2 non-penalty xG (data/model/xg_v1.2/team_match_xg.parquet npxg_for / npxg_against)",
+   "positions": "positions v2 group per (season, player_id, team_id) (data/positions_v2/units.parquet)",
+   "unit": "player-team-season (season, player_id, team_id); a player who changed club in a season has one row per club. Players matched by player_id",
+   "minutes": "positions v2 units minutes; player-match minutes from data/positions_v2/player_match_counts.parquet"
+  },
+  "step1_points_per_goal": {
+   "primary": "OLS of team-season league points on team-season goal difference, 40 development team-seasons (2024-25 + 2025-26), with intercept; b = slope, 95% t-interval (df = n - 2)",
+   "points": "3 per win, 1 per draw from data/clean/matches_all.parquet final scores",
+   "sensitivity": {
+    "model": "independent Poisson goals per match on development matches: log E[goals] = mu + home + attack(team-season) - defence(opponent team-season); one attack and one defence per team-season (sum-to-zero within season), common mu and home; statsmodels GLM Poisson",
+    "marginal": "for every team-season, expected points over its 38 matches = sum of 3 P(win) + P(draw) from the two Poisson means (goals truncated at 15); then add +1 goal of expected difference spread evenly: +0.5/38 to the team's mean and -0.5/38 to the opponent's mean in each match (floored at 0.01); marginal = new - old expected points",
+    "report": "mean, min and max across the 40 team-seasons"
+   },
+   "rule_of_thumb": "league points / league goals per development season and pooled, compared with b"
+  },
+  "step2_value_to_goals": {
+   "k": "OLS through the origin of team-season non-penalty xG difference (xg-v1.2) on the team-season sum of player pv-v1.2 rating_value (player_season_pv summed by season, team_id); 40 development team-seasons; 95% t-interval (df = n - 1)",
+   "also": "the same with an intercept, with R^2 (both fits)",
+   "goal_contribution": "player goal contribution = rating value total x k"
+  },
+  "step3_levels": {
+   "value_per90": "rating_value / minutes x 90 (pv-v1.2)",
+   "replacement": "per positions v2 group and season: R_raw = minutes-weighted value per 90 of players in the group with 270-899 minutes (sum value / sum minutes x 90); group mean G = minutes-weighted value per 90 of all players in the group-season; replacement = (M x R_raw + 900 x G) / (M + 900), M = summed minutes of the 270-899 players",
+   "average": "minutes-weighted value per 90 of players in the group-season with >= 900 minutes",
+   "minutes_threshold_unit": "minutes of the player-team-season row",
+   "current_partial": "2026-27 rows use the 2025-26 levels (no 2026-27 player reaches 900 minutes in 10 rounds)"
+  },
+  "step4_par": {
+   "PAR": "(value/90 - replacement/90) x minutes/90 x k x b",
+   "PAA": "(value/90 - average/90) x minutes/90 x k x b",
+   "PAR_per38": "(value/90 - replacement/90) x 38 x k x b (per 3,420 minutes)",
+   "intervals": "90% percentile interval over 200 draws; draw j: the player's matches resampled with replacement (player-match value and minutes; value/90 = resampled value / resampled minutes x 90; season minutes kept at the observed total), b_j ~ Normal(b, se_b), k_j ~ Normal(k, se_k) independently; seed 20401; the same b_j, k_j for every player in draw j",
+   "validation": {
+    "i_team": "per development season: team summed PAR + 20 replacement-level baseline points vs actual points: Pearson correlation and mean absolute error (also reported pooled)",
+    "ii_stability": "PAR per 90 (summed PAR / summed minutes x 90 over a player's rows in a season) 2024-25 vs 2025-26 for players with >= 900 minutes in both seasons; Pearson r with 95% Fisher-z interval",
+    "iii_position": "PAR distribution by positions v2 group (>= 900 minutes, development): n, mean, median, 10th/90th percentiles, share > 0, mean PAR per 38; a written note on whether CB and GK look under-credited (possession value is on-ball only)",
+    "note": "pre-set; whatever comes out is reported"
+   },
+   "departure_tool": {
+    "a_replacement": "points lost = PAR",
+    "b_average": "points lost = PAA",
+    "c_named": "points lost if replaced by player Y in the same minutes = (value/90_X - value/90_Y) x minutes_X/90 x k x b; interval from draws j: X's draw j and Y's draw j (independent resamples) with the shared b_j, k_j",
+    "export": "per player-team-season value/90 draws (200) and the b_j, k_j draws so the app computes (c) for any pair"
+   }
+  },
+  "step5_club": {
+   "per_team_season": [
+    "points",
+    "goal difference",
+    "non-penalty xG difference (xg-v1.2)",
+    "summed PAR",
+    "dependency = top player's PAR / sum of positive PAR",
+    "most valuable player = highest PAR"
+   ],
+   "positional_strength": "per group: (team summed value - league group rate/90 x team group minutes/90) x k x b x 38 / team matches = points per 38 matches vs a league-average group; league group rate = minutes-weighted value/90 of the group in that season (all players); groups with < 900 team minutes are not ranked; weakest three ranked groups = 'where to strengthen'",
+   "style": {
+    "source": "style-ratings-v1 team-season axis scores (archetype table: app/data/teams.json archetypes axis1-5); analyst label = archetype name",
+    "rule": "z = team-season axis score / SD of the 40 development team-season scores on that axis; z >= +0.5 -> high phrase, z <= -0.5 -> low phrase, otherwise middle phrase",
+    "phrases": {
+     "axis1": {
+      "high": "keeps the ball",
+      "mid": "mixes short and direct play",
+      "low": "goes direct"
+     },
+     "axis2": {
+      "high": "defends high",
+      "mid": "defends in a mid-block",
+      "low": "defends deep"
+     },
+     "axis3": {
+      "high": "lets opponents into its own third",
+      "mid": "average space conceded near goal",
+      "low": "keeps opponents away from its own third"
+     },
+     "axis4": {
+      "high": "attacks mostly down the left",
+      "mid": "attacks down both flanks",
+      "low": "attacks mostly down the right"
+     },
+     "axis5": {
+      "high": "plays forward quickly",
+      "mid": "moderate tempo going forward",
+      "low": "builds slowly"
+     }
+    }
+   }
+  },
+  "step6_diamonds": {
+   "season": "list for season S uses data from seasons <= S only (main list S = 2025-26; retro S = 2024-25)",
+   "eligible": "player with >= 900 minutes summed over his rows in S (his S club = the club with most minutes); age <= 24 at the end of S = 'age' on the saved page of his last allowed match of S (WhoScored matchCentreData, read locally from data/raw; no download); S club outside S's top 6 by points (ties: goal difference, then goals scored)",
+   "group": "positions v2 group of his main S row",
+   "score": "forecast PAR per 38 = (M0 forecast value/90 - replacement/90 of his group in S) x 38 x k x b",
+   "m0": "the mover-test M0 specification (system_fit_model.fit_mixed 'M0': role dummies, depth, home, opponent style axes, game-state shares, player random intercept, minutes-weighted REML) on outfield player-match units (system_fit player_match_frame, unit = True) of seasons <= S, outcome y1 = pv-v1.2 rating value per 90 (player-match pv-v1.2 totals x 90 / minutes); forecast row = role (minutes-modal in S), depth (minutes-weighted mean in S), home 0.5, opponent style 0, game-state shares at his S means, plus his random intercept (as scouting_data.m0_forecasts); 90% interval from fixed-effect covariance + conditional random-effect variance",
+   "goalkeepers": "M0 has no goalkeepers: GK score uses his own value/90 shrunk toward the GK group mean with 900 pseudo-minutes; flagged 'GK: no M0 forecast'",
+   "b_k_for_retro": "the retro list uses b and k refitted on 2024-25 team-seasons only",
+   "shortlist": "top 10 overall by score, and top 5 per positions v2 group; diamonds = union",
+   "tags": {
+    "risk": "unusualness percentile (mean distance to every S club's same-role template, scouting rule, templates from S units >= 900 minutes) and turnovers per 90 percentile (system_fit risk profile), both within positions v2 group peers (>= 900 minutes, season S); GK: none",
+    "plays_like": "roles-v1 role in plain words (data/roles/role_names_draft.json) of his main S row; GK: 'goalkeeper'",
+    "reliability_flags": [
+     "minutes < 1800 ('one part-season')",
+     "hybrid positions v2 row ('plays two positions')",
+     "changed club in S ('two clubs this season')",
+     "M0 90% interval width > 0.15 value/90 ('wide forecast')",
+     "GK: no M0 forecast"
+    ],
+    "market_value": "empty field for manual entry"
+   },
+   "retro_check": {
+    "list": "2024-25 diamonds built with 2024-25 data only",
+    "outcome": "among list players with >= 900 minutes in 2025-26: share in the top 20% of their 2025-26 positions v2 group (main row) by value/90 among players with >= 900 minutes (pv-v1.2); same share for all eligible non-diamonds",
+    "intervals": "Wilson 95% for each share; Newcombe (hybrid Wilson score) 95% for the difference",
+    "note": "pre-set; any result reported"
+   }
+  },
+  "step7_ratings_language": {
+   "OVR": "OVR = min(99, round(p)), p = 100 x (number of peers below + 0.5 x number equal) / n of pv-v1.2 value/90 among positions v2 group peers (>= 900 minutes, same season); a row's own value is compared with the peers' (itself included if a peer); 90% range = 5th-95th percentile of the same mapping applied to his 200 bootstrap value/90 draws; 2026-27 rows rated against 2025-26 peers; rows < 900 minutes are rated and flagged 'low minutes'",
+   "blocks": "block rating = mean over the block's metrics in config/position_templates_v2_1.json of the positions v2 percentile (direction 'good' as is, 'bad' as 100 - pct, 'neutral' excluded); a block with no rated metric is shown as 'style, not rated'; defined for peer rows only",
+   "verdict_words": {
+    "SUCCESS": "Proven",
+    "FAILURE": "Not proven",
+    "NOT TESTABLE": "Couldn't test",
+    "EXPLORATORY": "Early sign",
+    "DESCRIPTIVE": "Description"
+   },
+   "plain_language_file": "app/content/plain_language.json: every metric shown in the app (plain name, one-sentence meaning, higher is good/bad/neutral, technical name); verdict mapping; every finding (app findings cards, model/test list and the PAR findings) with a one-sentence Scout summary and an Analyst summary with the exact numbers",
+   "scout_summaries": {
+    "unit": "player-team-season rows with block ratings (peer rows), all seasons",
+    "inputs": "s1, s2 = his two highest-rated blocks (block rating); OVR; risk percentiles within positions v2 group peers: turnovers_p90, losses_p90 (size), counters_conceded_p90, unusualness, gains_p90 (outfield only)",
+    "top_risk_flag": "the risk flag (turnovers, losses, counters conceded, unusualness) with the highest percentile; used only if >= 85",
+    "templates_in_order_first_match_wins": [
+     {
+      "id": "high_risk_creator",
+      "rule": "gains_p90 pct >= 90 AND turnovers_p90 pct >= 85",
+      "text": "High-risk, high-reward {s1_noun}: among the top 10% for value gained but gives the ball away often."
+     },
+     {
+      "id": "elite",
+      "rule": "OVR >= 90 AND s1 >= 80 AND s2 >= 80",
+      "text": "Elite {group_noun}: top-level {s1_word} and {s2_word}."
+     },
+     {
+      "id": "secure",
+      "rule": "turnovers_p90 pct <= 25 AND s1 >= 70",
+      "text": "Secure {s1_noun} who rarely loses the ball; also good at {s2_word}."
+     },
+     {
+      "id": "specialist",
+      "rule": "s1 >= 80 AND s2 < 50",
+      "text": "Specialist {s1_noun}: {s1_word} stands out, the rest is below the group's middle."
+     },
+     {
+      "id": "two_strengths",
+      "rule": "s1 >= 70 AND s2 >= 70",
+      "text": "Strong at {s1_word} and {s2_word}."
+     },
+     {
+      "id": "below_level",
+      "rule": "OVR < 25",
+      "text": "Below his position's level on value added; best area: {s1_word}."
+     },
+     {
+      "id": "default",
+      "rule": "otherwise",
+      "text": "Solid {group_noun}; best areas: {s1_word} and {s2_word}."
+     }
+    ],
+    "risk_clause": "if the top risk flag pct >= 85 and the template is not high_risk_creator, append ' Watch: {risk_phrase}.'",
+    "risk_phrases": {
+     "turnovers_p90": "loses the ball often",
+     "losses_p90": "his mistakes cost a lot of value",
+     "counters_conceded_p90": "his turnovers lead to counter-attacks",
+     "unusualness": "unusual profile, harder to predict at a new club"
+    },
+    "block_words": "block name in lower case (e.g. 'defending', 'progression'); nouns: Defending -> defender, Progression / Progression and retention -> progressor, Creation -> creator, Attacking -> goal threat, Aerial -> aerial threat, Link-up -> link-up player, Pressing -> presser, Attacking set pieces -> set-piece threat, Shot-stopping -> shot-stopper, Box control -> box commander, Sweeping -> sweeper, Distribution -> distributor",
+    "group_nouns": {
+     "GK": "goalkeeper",
+     "CB": "centre-back",
+     "FB": "full-back",
+     "DM/CM": "central midfielder",
+     "AM": "attacking midfielder",
+     "W": "winger",
+     "ST": "striker"
+    },
+    "check": "a test re-evaluates every statement's rule from the Analyst numbers stored with it; any mismatch fails"
+   }
+  },
+  "seeds": {
+   "bootstrap": 20401,
+   "retro": 20402
+  },
+  "n_boot": 200,
+  "player_interval": 0.9,
+  "model_interval": 0.95
+ },
+ "settings_sha256": "a7ddb86ea4233d9943d71d91005473144108dbcb333fd0c1905d2ce4eb3479ac"
+}
