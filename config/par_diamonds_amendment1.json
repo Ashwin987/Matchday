@@ -1,0 +1,19 @@
+{
+ "amendment": {
+  "name": "PAR + diamonds amendment 1: k with an intercept (labelled amendment; the registered k is kept and reported)",
+  "written": "2026-12-02",
+  "amends": "config/par_diamonds.json",
+  "amends_settings_sha256": "a7ddb86ea4233d9943d71d91005473144108dbcb333fd0c1905d2ce4eb3479ac",
+  "status": "written after Step 2 (k) and Step 3 (levels) had been computed and BEFORE Steps 4-7 (PAR, validation, club data, diamonds, ratings) were computed",
+  "what_was_seen": "Step 2 only: registered k (OLS through the origin of team-season npxG difference on summed pv-v1.2 rating value) = 0.0361, 95% [-0.0503, 0.1225], uncentred R^2 0.018; with an intercept: slope 1.7293, R^2 0.861. Every development team-season has a positive summed rating value (43.9 to 87.8; league total about 1,320 per season, 1.74 per team-match) while xG difference sums to 0 across the league, so the through-origin fit cannot absorb the offset and its slope is near 0",
+  "reason": "PAR uses differences in value (player minus replacement or average), so the conversion needed is the marginal slope of xG difference on summed value; with an offset in summed value, that is the slope of the fit with an intercept",
+  "rule": {
+   "k_amended": "slope of OLS with intercept of team-season npxG difference (xg-v1.2) on the team-season sum of player pv-v1.2 rating value; 40 development team-seasons; 95% t-interval (df = n - 2); se used for the draws",
+   "k_retro": "for the 2024-25 retro list: the same with-intercept slope fitted on the 20 2024-25 team-seasons only",
+   "draws": "k_j = k + se_k z_j with the same standard-normal z_j for the registered and amended k (same seed and order as registered)",
+   "use": "amended k = the headline conversion in the app (labelled 'k: amendment 1'); every PAR, PAA, PAR per 38, departure value and validation (i)-(iii) is ALSO computed and reported with the registered k (suffix _reg). Rankings (PAR leaderboards, diamonds, where to strengthen) are identical under both because k x b is one positive constant",
+   "unchanged": "everything else in config/par_diamonds.json"
+  }
+ },
+ "settings_sha256": "55a6ce70d26617a241d13a04020e3fc41632e485990fac0804960ae1e2674e59"
+}
