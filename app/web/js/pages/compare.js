@@ -17,7 +17,7 @@ export async function render(el, _r, params) {
   const [A, B] = D.players;
   const unitRow = (p, c) => p.unit ? { label: p.name, value: p.unit.value_p90, ci: [p.unit.value_lo, p.unit.value_hi], color: c } : null;
   const vr = [unitRow(A, CAT[0]), unitRow(B, CAT[1])].filter(Boolean);
-  el.append(h("section", { class: "card" }, vr.length ? figure(`Value per 90, ${season}`, "rating value per 90 (pv-v1.1), 90% interval",
+  el.append(h("section", { class: "card" }, vr.length ? figure(`Value per 90, ${season}`, "rating value per 90 (pv-v1.2), 90% interval",
     vr.length === 2 && (vr[0].ci[1] < vr[1].ci[0] || vr[1].ci[1] < vr[0].ci[0]) ? "The intervals do not overlap: the model separates the two players on overall value."
       : "Overlapping intervals mean the model cannot separate the two players on overall value.", intervals(vr, { left: 170, zero: false })) : h("p", {}, "Neither player has a unit this season.")));
   const fams = A.unit && B.unit ? Object.keys(A.unit.families_p90).filter((k) => k !== "keeper") : [];

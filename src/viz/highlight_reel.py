@@ -52,7 +52,7 @@ class Writer:
 
 
 def season_value_p90(pid, season):
-    pv = pd.read_parquet(ROOT / "data" / "model" / "pv_v1_1" / "player_season_pv.parquet",
+    pv = pd.read_parquet(ROOT / "data" / "model" / "pv_v1_2" / "player_season_pv.parquet",
                          columns=["season", "player_id", "minutes", "rating_value_per90", "team"])
     r = pv[(pv.player_id == pid) & (pv.season == season)].sort_values("minutes")
     return (float(r.rating_value_per90.iloc[-1]), r.team.iloc[-1], float(r.minutes.iloc[-1])) if len(r) else (None, None, None)
@@ -115,7 +115,7 @@ def render(pid: int, season: str = "2025-26", option: str | None = None) -> Path
     H = hl.highlights(pid, season, option, group)
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"highlights_{pid}_{season}_{H['option']}.mp4"
-    footer = style.footer_text(data_version(), "pv-v1.1 / phases v1.5", season, len(H["clips"]), "actions")
+    footer = style.footer_text(data_version(), "pv-v1.2 / phases v1.5", season, len(H["clips"]), "actions")
     W = Writer(path, footer)
     with style.theme("light"):
         fig = style.figure(SIZE, "light")
@@ -128,7 +128,7 @@ def render(pid: int, season: str = "2025-26", option: str | None = None) -> Path
             clip_frames(W, fig, c, pid, th, cols, footer)
         v90, team, mins = season_value_p90(pid, season)
         card_frames(W, fig, [(name, 48, th["ink"]), (f"{season} · {team} · {mins:.0f} minutes" if team else season, 24, th["muted"]),
-                             (f"Season value per 90 (pv-v1.1 rating value): {v90:+.3f}" if v90 is not None else "", 30, cols[0]),
+                             (f"Season value per 90 (pv-v1.2 rating value): {v90:+.3f}" if v90 is not None else "", 30, cols[0]),
                              ("Highlights chosen by model value, not by video", 15, th["muted"])], END_S, th)
         plt.close(fig)
     W.close()

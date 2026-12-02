@@ -2,14 +2,16 @@ import { get } from "../api.js";
 import { h, s, figure, pitchSvg, py, fmt, sgn, CAT } from "../svg.js";
 
 // Animated SVG replay of a player's top 10 actions, each with its full possession (phases v1.5).
-export async function renderHighlights(el, pid, season, option) {
-  const H = await get(`/highlights/${pid}?season=${season}${option ? `&option=${option}` : ""}`);
-  const osel = h("select", { "aria-label": "Highlight type", onchange: (e) => (location.hash = `#/players/${pid}/highlights?season=${season}&option=${e.target.value}`) },
+export async function renderHighlights(el, pid, season, option, pen = false) {
+  const H = await get(`/highlights/${pid}?season=${season}${option ? `&option=${option}` : ""}${pen ? "&include_penalties=true" : ""}`);
+  const nav = (o, p) => (location.hash = `#/players/${pid}/highlights?season=${season}&option=${o}${p ? "&pen=1" : ""}`);
+  const penBox = h("label", {}, [h("input", { type: "checkbox", checked: pen, onchange: (e) => nav(H.option, e.target.checked) }), " include penalties"]);
+  const osel = h("select", { "aria-label": "Highlight type", onchange: (e) => nav(e.target.value, pen) },
     Object.entries(H.options).map(([k, v]) => h("option", { value: k, selected: k === H.option }, `${v}${k === H.default_option ? " (default)" : ""}`)));
   const card = h("section", { class: "card", style: "margin-top:12px" }, [
     h("h2", { style: "margin-top:0" }, `${H.player}: highlights ${H.season}`),
-    h("div", { class: "controls" }, [osel]),
-    h("p", { class: "muted small" }, `${H.option_label}. Total value of the 10 actions: ${sgn(H.total_value_of_10, 3)}. ${H.caption}`)]);
+    h("div", { class: "controls" }, [osel, penBox]),
+    h("p", { class: "muted small" }, `${H.option_label}${H.include_penalties ? " (penalties included)" : " (penalties excluded)"}. Total value of the 10 actions: ${sgn(H.total_value_of_10, 3)} (${H.rating_version}). ${H.caption}`)]);
   if (H.videos.length) card.append(h("p", { class: "small" }, ["Video reel: ", ...H.videos.map((v) => h("a", { href: v }, v.split("/").pop()))]));
   el.append(card);
   if (!H.clips.length) { el.append(h("p", {}, "No actions of this kind in this season.")); return; }

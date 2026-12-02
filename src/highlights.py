@@ -1,7 +1,8 @@
 """Player highlights: the top 10 actions of a player-season and their full possessions (phases v1.5). Shared by the app
-(/highlights/{player_id}) and src/viz/highlight_reel.py. Reads app/data/v2/ (app/build_data_v2.py).
+(/highlights/{player_id}) and src/viz/highlight_reel.py. Reads app/data/v2/ (app/build_data_v2.py; pv-v1.2 values).
+Penalties are excluded by default (include_penalties=True adds them).
 
-Options: "value" (pv-v1.1 rating value), "shots" (xG), "ball_wins" (rating value of tackles, interceptions, recoveries),
+Options: "value" (pv-v1.2 rating value), "shots" (xG), "ball_wins" (rating value of tackles, interceptions, recoveries),
 "saves" (baseline PSxG of the shot saved). Default by position group: CB/FB = ball_wins, GK = saves, others = value.
 Chosen by model value, not by video; event data shows only the ball and on-ball actions, no off-ball runs.
 """
@@ -13,7 +14,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "app" / "data" / "v2"
-OPTIONS = {"value": "Top 10 actions by pv-v1.1 rating value", "shots": "Top 10 shots by xG",
+OPTIONS = {"value": "Top 10 actions by rating value (pv-v1.2)", "shots": "Top 10 shots by xG",
            "ball_wins": "Top 10 ball wins by value (tackles, interceptions, recoveries)", "saves": "Top 10 saves by PSxG (baseline)"}
 CAPTION = "Chosen by model value, not by video; event data shows only the ball and on-ball actions, no off-ball runs."
 BALL_WIN = ["tackle", "interception", "ball_recovery"]
@@ -53,9 +54,11 @@ def default_option(group: str | None) -> str:
     return "ball_wins" if group in ("CB", "FB") else "saves" if group == "GK" else "value"
 
 
-def select(player_id: int, season: str, option: str, n: int = 10) -> pd.DataFrame:
+def select(player_id: int, season: str, option: str, n: int = 10, include_penalties: bool = False) -> pd.DataFrame:
     a = actions()
     me = a[(a.player_id == player_id) & (a.season == season)]
+    if not include_penalties and "is_penalty" in me:
+        me = me[~me.is_penalty.fillna(False).astype(bool)]
     if option == "value":
         top = me.sort_values("rating_value", ascending=False)
         score = top.rating_value
@@ -106,9 +109,10 @@ def clip(row_index: int) -> dict:
             "target_type": r.type, "target_value": float(r.rating_value), "actions": acts}
 
 
-def highlights(player_id: int, season: str, option: str | None = None, group: str | None = None) -> dict:
+def highlights(player_id: int, season: str, option: str | None = None, group: str | None = None,
+               include_penalties: bool = False) -> dict:
     option = option or default_option(group)
-    top = select(player_id, season, option)
+    top = select(player_id, season, option, include_penalties=include_penalties)
     clips = []
     for i, r in top.iterrows():
         c = clip(i)
@@ -117,4 +121,5 @@ def highlights(player_id: int, season: str, option: str | None = None, group: st
         clips.append(c)
     return {"player_id": player_id, "player": names().get(player_id), "season": season, "option": option,
             "option_label": OPTIONS[option], "options": OPTIONS, "default_option": default_option(group), "group": group,
-            "total_value_of_10": float(sum(c["target_value"] for c in clips)), "clips": clips, "caption": CAPTION}
+            "total_value_of_10": float(sum(c["target_value"] for c in clips)), "clips": clips, "caption": CAPTION,
+            "include_penalties": include_penalties, "rating_version": "pv-v1.2 (penalties valued against a penalty baseline)"}

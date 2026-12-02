@@ -123,10 +123,15 @@ def export_teams():
 
 # ------------------------------------------------------------------------------------------------ players
 def export_players():
-    pv = rpq("data/model/pv_v1_1/player_season_pv.parquet")
-    keep = ["season", "player_id", "team_id", "player_name", "team", "minutes", "matches", "actions"] + \
+    # pv-v1.2 is the default rating (penalty baseline); pv-v1.1 values are kept alongside (*_v11) for the "more" drawer
+    pv = rpq("data/model/pv_v1_2/player_season_pv.parquet")
+    keep = ["season", "player_id", "team_id", "player_name", "team", "minutes", "matches", "actions", "penalties"] + \
            [c for c in pv.columns if c.endswith("_per90")]
-    pv[keep].to_parquet(OUT / "player_pv.parquet", index=False)
+    old = rpq("data/model/pv_v1_1/player_season_pv.parquet")[["season", "player_id", "team_id", "rating_value_per90",
+                                                             "rating_value_lo_per90", "rating_value_hi_per90"]]
+    old.columns = ["season", "player_id", "team_id", "rating_value_per90_v11", "rating_value_lo_per90_v11", "rating_value_hi_per90_v11"]
+    pv[keep].merge(old, on=["season", "player_id", "team_id"], how="left").assign(model_version="pv-v1.2").to_parquet(
+        OUT / "player_pv.parquet", index=False)
     smb = rpq("data/roles/season_memberships.parquet")
     dev = smb[smb.season.isin(["2024-25", "2025-26"])]
     smb["depth"] = (smb.onball_mean_x - dev.onball_mean_x.mean()) / dev.onball_mean_x.std()
@@ -169,7 +174,7 @@ def export_matches():
     m["season"] = m.season.str.replace(r"^(\d{4})/\d{2}(\d{2})$", r"\1-\2", regex=True)          # 2024/2025 -> 2024-25
     assert set(m.season) <= {"2024-25", "2025-26", "2026-27"}
     m.drop(columns="start_date").to_parquet(OUT / "matches.parquet", index=False)
-    av = rpq("data/model/pv_v1_1/action_values.parquet",
+    av = rpq("data/model/pv_v1_2/action_values.parquet",
              columns=["event_uid", "match_id", "season", "action_seq", "period", "minute", "team_id", "player_id", "type", "result",
                       "x", "y", "end_x", "end_y", "xg", "rating_value"])
     assert set(av.match_id) <= allowed

@@ -2,7 +2,7 @@
 
     python app/build_data_v2.py        (about 3 minutes)
 
-- actions_v2.parquet: pv-v1.1 actions with the context layer's possession (phases v1.5; possession_id as stored, assigned by
+- actions_v2.parquet: pv-v1.2 actions (with is_penalty) with the context layer's possession (phases v1.5; possession_id as stored, assigned by
   re-running xg_features.possessions read-only and checked against the stored table), its phase, and the score before the action
 - player_events.parquet: on-ball and defensive events for the position maps
 - gk_shots.parquet: shots on target with the goalkeeper faced, baseline PSxG (v1 rule: the v1 PSxG model was not kept) and the save
@@ -81,9 +81,9 @@ def event_possessions() -> pd.DataFrame:
 
 def export_actions(EP):
     import roles as rl
-    av = pd.read_parquet(src("data/model/pv_v1_1/action_values.parquet"),
+    av = pd.read_parquet(src("data/model/pv_v1_2/action_values.parquet"),            # pv-v1.2 (penalty baseline) is the default
                          columns=["event_uid", "match_id", "season", "action_seq", "period", "minute", "team_id", "player_id", "type",
-                                  "result", "x", "y", "end_x", "end_y", "xg", "rating_value"])
+                                  "result", "x", "y", "end_x", "end_y", "xg", "rating_value", "is_penalty"])
     assert set(av.match_id) <= set(rl.allowed_matches().match_id)
     ev = pd.read_parquet(ROOT / "data" / "clean" / "events_all.parquet", columns=["event_uid", "expanded_minute", "second"])
     av = av.merge(ev, on="event_uid", how="left").merge(EP[["event_uid", "possession_id", "phase_v1_5"]], on="event_uid", how="left")

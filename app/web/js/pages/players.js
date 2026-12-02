@@ -171,7 +171,7 @@ export async function render(el, [pid, tab], params) {
     h("a", { href: `#/players/${pid}${P ? `?season=${P.season}` : ""}`, role: "tab", "aria-selected": String(tab !== "highlights"), class: "tab" }, "Profile"),
     h("a", { href: `#/players/${pid}/highlights${P ? `?season=${P.season}` : ""}`, role: "tab", "aria-selected": String(tab === "highlights"), class: "tab" }, "Highlights")]);
   el.append(tabs);
-  if (tab === "highlights") return renderHighlights(el, pid, P ? P.season : "2025-26", params.get("option"));
+  if (tab === "highlights") return renderHighlights(el, pid, P ? P.season : "2025-26", params.get("option"), params.get("pen") === "1");
   if (P) {
     const note = [P.template_note, `${P.peers} ${P.compared_with} peers with 900+ minutes in ${P.season}${P.peer ? "" : " (he is below 900 minutes: percentiles place him among them)"}`,
       P.models_note].filter(Boolean).join(" · ");
@@ -189,7 +189,7 @@ export async function render(el, [pid, tab], params) {
   const vrows = seasons.map((x) => ({ label: `${x.season} ${x.team} (${Math.round(x.minutes)} min)`, value: x.value_p90, ci: [x.value_lo, x.value_hi], color: CAT[0] }));
   const fams = Object.entries(cur.families_p90).filter(([k]) => k !== "keeper").map(([k, v]) => ({ label: k.replace("_", " "), value: v, color: v >= 0 ? CAT[0] : "var(--under)" }));
   el.append(h("div", { class: "grid2", style: "margin-top:16px" }, [
-    h("section", { class: "card" }, figure("Value per 90 by season", "rating value per 90 (pv-v1.1), 90% interval from 50 refits",
+    h("section", { class: "card" }, figure("Value per 90 by season", "rating value per 90 (pv-v1.2; v1.1 in the "more" drawer), 90% interval from 50 refits",
       "Possession value added per 90 minutes; the bar is the model's uncertainty, not match-to-match variation.", intervals(vrows, { left: 250 }))),
     h("section", { class: "card" }, figure(`Where the value comes from (${cur.season})`, "rating value per 90 by action family",
       "Positive = actions that raised his team's scoring chances net of conceding chances.", intervals(fams, { left: 120, zero: true })))]));
@@ -197,7 +197,7 @@ export async function render(el, [pid, tab], params) {
   if (rk) {
     const rows = RISK_ROWS.filter(([k]) => rk[`${k}_pct`] !== undefined && rk[`${k}_pct`] !== null)
       .map(([k, lab, kind]) => ({ label: lab, pct: k === "losses_p90" ? 100 - rk[`${k}_pct`] : rk[`${k}_pct`], value: rk[k], color: COL[kind] }));
-    el.append(h("section", { class: "card", style: "margin-top:16px" }, [figure(`Risk profile (${cur.season})`, `percentile among same-role players (${rk.n_peers} peers; ${rk.label})`,
+    el.append(h("section", { class: "card", style: "margin-top:16px" }, [figure(`Risk profile (${cur.season})`, `percentile among ${rk.peer_label || "same-role players"} (${rk.n_peers} peers)`,
       "Green = higher is good, red = higher is risky, grey = neutral.", pctBars(rows)),
       h("p", { class: "small muted" }, `PCOE per 100 passes: ${cur.pcoe ? sgn(cur.pcoe.pcoe_per100, 2) : "–"}${cur.pcoe && cur.pcoe.label ? ` (${cur.pcoe.label})` : ""} · npxG + xA per 90: ${cur.xg ? fmt(cur.xg.npxg_xa_p90, 2) : "–"}`)]));
   }

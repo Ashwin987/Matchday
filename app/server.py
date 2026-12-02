@@ -229,6 +229,37 @@ def players(search: str = Query("", max_length=60), limit: int = 25):
     return js({"query": search, "results": out})
 
 
+RISK_METRICS = ["gains_p90", "losses_p90", "turnovers_p90", "counters_conceded_p90", "usage", "value_per100_actions", "onoff_xgd_p90"]
+
+
+def group_peers(season: str, player_id: int, team_id: int):
+    """The position-panel peers of a player-season-team: same positions v2 group, same season, >= 900 minutes."""
+    M = store2().M
+    u = M[(M.season == season) & (M.player_id == player_id) & (M.team_id == team_id)]
+    if u.empty or pd.isna(u.group.iloc[0]):
+        return None, None
+    g = u.group.iloc[0]
+    return g, M[(M.season == season) & (M.group == g) & M.peer][["season", "player_id", "team_id"]]
+
+
+def risk_vs_group(S: Store, r: dict) -> dict:
+    """Risk percentiles against the SAME peers as the position panel (positions v2 group), not roles-v1 roles."""
+    g, peers = group_peers(r["season"], int(r["player_id"]), int(r["team_id"]))
+    if peers is None:
+        return {**r, "peer_label": "same-role players (no positions v2 group)", "risk_peer_ids": []}
+    P = S.risk.merge(peers, on=["season", "player_id", "team_id"], how="inner")
+    out = dict(r)
+    for k in RISK_METRICS:
+        v = r.get(k)
+        p = P[k].dropna()
+        out[f"{k}_pct"] = None if v is None or (isinstance(v, float) and math.isnan(v)) or p.empty else \
+            float(100 * ((p < v).mean() + 0.5 * (p == v).mean()))
+    out["n_peers"] = int(len(P))
+    out["peer_label"] = f"{g} players (positions v2 group, the panel's peers)"
+    out["risk_peer_ids"] = sorted(int(x) for x in P.player_id)
+    return out
+
+
 def player_seasons(S: Store, pid: int) -> list:
     pv = S.pv[S.pv.player_id == pid]
     out = []
@@ -249,7 +280,9 @@ def player_seasons(S: Store, pid: int) -> list:
                 "role": int(role.role.iloc[0]), "membership": float(role.role_membership.iloc[0]), "depth": float(role.depth.iloc[0]),
                 "listed_position": role.listed_position.iloc[0], "role_position_flag": bool(role.role_position_flag.iloc[0]),
                 "projected": bool(role.projected.iloc[0]), "p_roles": [float(role[f"p_role_{i}"].iloc[0]) for i in range(1, 9)]},
-            "risk": None if rk.empty else rec(rk)[0],
+            "risk": None if rk.empty else risk_vs_group(S, rec(rk)[0]),
+            "value_version": getattr(r, "model_version", "pv-v1.2"), "penalties": int(getattr(r, "penalties", 0) or 0),
+            "value_p90_v11": getattr(r, "rating_value_per90_v11", None),
             "pcoe": None if pc.empty else rec(pc)[0], "xg": None if xg.empty else rec(xg)[0]})
         if out[-1]["pcoe"] is None and r.season == "2026-27":           # stored frozen xpass-v1 test predictions
             t = store2().pcoe_test
@@ -450,7 +483,17 @@ def position_panel(pid: int, season: str | None = None, vs: str | None = None, m
                          "percentile": _pct(row, k, peers, own), "reliability": None, "reliability_label": "n/a",
                          "flag": "CV-validated, test pending", "definition": lab + " (development seasons, out-of-fold predictions)",
                          "peers": int(len(peers))})
+    pvr = store().pv[(store().pv.season == season) & (store().pv.player_id == pid) & (store().pv.team_id == row.team_id)]
+    if not pvr.empty and "rating_value_per90_v11" in pvr:
+        p0 = pvr.iloc[0]
+        for k, lab, v in (("rating_value_per90", "Rating value per 90 (pv-v1.2, default: penalties against a penalty baseline)", p0.rating_value_per90),
+                          ("rating_value_per90_v11", "Rating value per 90 (pv-v1.1, previous version: penalties at full value)",
+                           p0.rating_value_per90_v11)):
+            more.append({"metric": k, "label": lab, "direction": "good", "value": None if pd.isna(v) else float(v), "percentile": None,
+                         "reliability": None, "reliability_label": "n/a", "flag": None,
+                         "definition": f"{lab}; penalties taken: {int(p0.get('penalties', 0) or 0)}", "peers": int(len(peers))})
     out = {"player_id": pid, "name": store().player_name.get(pid, row.player_name), "season": season, "seasons": seasons,
+           "peer_ids": sorted(int(x) for x in peers.player_id),
            "team": row.team, "team_id": int(row.team_id), "group": group, "share": float(row.share), "hybrid": bool(row.hybrid),
            "second_group": row.get("second_group") if row.hybrid else None,
            "second_share": float(row.second_share) if row.hybrid and not pd.isna(row.second_share) else None,
@@ -510,7 +553,7 @@ HL_DIR = APP.parent / "reports" / "highlights"
 
 
 @app.get("/highlights/{pid}")
-def player_highlights(pid: int, season: str = "2025-26", option: str | None = None):
+def player_highlights(pid: int, season: str = "2025-26", option: str | None = None, include_penalties: bool = False):
     import highlights as hl
     try:
         row, _, season = _unit(pid, season)
@@ -519,7 +562,7 @@ def player_highlights(pid: int, season: str = "2025-26", option: str | None = No
         group = None
     if option is not None and option not in hl.OPTIONS:
         raise HTTPException(400, f"option must be one of {list(hl.OPTIONS)}")
-    H = hl.highlights(pid, season, option, group)
+    H = hl.highlights(pid, season, option, group, include_penalties=include_penalties)
     vids = sorted(p.name for p in HL_DIR.glob(f"highlights_{pid}_*.mp4")) if HL_DIR.exists() else []
     H["videos"] = [f"/media/highlights/{v}" for v in vids]
     return js(H)

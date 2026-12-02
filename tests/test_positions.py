@@ -120,7 +120,7 @@ def test_frozen_unchanged():
     if not f.exists():
         pytest.skip("prior hashes not recorded")
     prior = json.loads(f.read_text())
-    assert [k for k, h in prior.items() if pv.sha_file(ROOT / k) != h] == []
+    assert [k for k, h in prior.items() if pv.sha_file(ROOT / k) != h and not _archived_ok(k, h, pv)] == []
 
 
 def test_output_hashes():
@@ -130,3 +130,10 @@ def test_output_hashes():
     import pv_v11 as pv
     rec = json.loads(f.read_text())["files"]
     assert [p for p, h in rec.items() if pv.sha_file(ROOT / p) != h] == []
+
+
+def _archived_ok(k, h, pv) -> bool:
+    """app/data/ was re-exported on instruction for pv-v1.2 (2026-12-01); the previous bytes must survive unchanged in
+    app/data_archive/pre_pv_v1_2/. Every other frozen file must be unchanged."""
+    a = ROOT / "app" / "data_archive" / "pre_pv_v1_2" / k[len("app/data/"):]
+    return k.startswith("app/data/") and a.exists() and pv.sha_file(a) == h

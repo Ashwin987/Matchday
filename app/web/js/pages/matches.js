@@ -28,7 +28,7 @@ export async function render(el, [mid], params) {
   const tl = D.timelines;
   const tser = (k) => tl.map((t) => ({ name: t.team, color: tcol[t.team_id], pts: t.t.map((x, i) => ({ x, y: t[k][i] })).filter((_, i) => i % 3 === 0 || i === t.t.length - 1) }));
   el.append(h("div", { class: "grid2" }, [
-    h("section", { class: "card" }, figure("Cumulative possession value", "summed rating value (pv-v1.1) by match minute", "The steeper line is the team whose actions were adding more value at that point.", lines(tser("value"), { xfmt: (v) => `${v}'` }), legend(tl.map((t) => [tcol[t.team_id], t.team])))),
+    h("section", { class: "card" }, figure("Cumulative possession value", "summed rating value (pv-v1.2) by match minute", "The steeper line is the team whose actions were adding more value at that point.", lines(tser("value"), { xfmt: (v) => `${v}'` }), legend(tl.map((t) => [tcol[t.team_id], t.team])))),
     h("section", { class: "card" }, figure("Cumulative xG", "expected goals (xg-v1.2) by match minute", "Each step is a shot; the height of the step is its xG.", lines(tser("xg"), { xfmt: (v) => `${v}'`, zero: true }), legend(tl.map((t) => [tcol[t.team_id], t.team]))))]));
   // event pitch with filters
   const fTeam = h("select", { "aria-label": "Filter team" }, [h("option", { value: "" }, "Both teams"), ...[m.home_team_id, m.away_team_id].map((t) => h("option", { value: t }, teamName[t]))]);

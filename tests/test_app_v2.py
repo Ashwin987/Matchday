@@ -176,4 +176,11 @@ def test_highlight_reels():
 def test_frozen_unchanged():
     import pv_v11 as pv
     prior = json.loads((ROOT / "data" / "app_v2" / "prior_file_hashes.json").read_text())
-    assert [k for k, h in prior.items() if pv.sha_file(ROOT / k) != h] == []
+    assert [k for k, h in prior.items() if pv.sha_file(ROOT / k) != h and not _archived_ok(k, h, pv)] == []
+
+
+def _archived_ok(k, h, pv) -> bool:
+    """app/data/ was re-exported on instruction for pv-v1.2 (2026-12-01); the previous bytes must survive unchanged in
+    app/data_archive/pre_pv_v1_2/. Every other frozen file must be unchanged."""
+    a = ROOT / "app" / "data_archive" / "pre_pv_v1_2" / k[len("app/data/"):]
+    return k.startswith("app/data/") and a.exists() and pv.sha_file(a) == h
