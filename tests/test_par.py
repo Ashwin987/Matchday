@@ -261,7 +261,8 @@ def test_app_endpoints(client):
     assert v["rows"][0]["PAR"] >= v["rows"][-1]["PAR"] and len(v["rows"]) == 20
     d = client.get("/value/departure?player=123761&season=2025-26&replacement=367185").json()
     assert d["vs_named"]["lo90"] <= d["vs_named"]["hi90"]
-    T = pd.read_parquet(ROOT / "app" / "data" / "par" / "par.parquet")
+    v2 = ROOT / "app" / "data" / "par_v2" / "par_v2.parquet"           # the app serves PAR v2 once it has been exported
+    T = pd.read_parquet(v2 if v2.exists() else ROOT / "app" / "data" / "par" / "par.parquet")
     x = T[(T.player_id == 123761) & (T.season == "2025-26")].iloc[0]
     assert abs(d["vs_replacement"]["points"] - x.PAR) < 1e-9
     assert len(client.get("/clubs?season=2025-26").json()["rows"]) == 20

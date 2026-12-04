@@ -275,6 +275,19 @@ def turnover_danger(S: Store, season: str, pid: int):
     return r
 
 
+NPXG_COLS = ["np_shots", "npxg", "np_goals", "npxg_p90", "npxg_per_shot", "goals_minus_npxg", "goals_minus_npxg_lo90",
+             "goals_minus_npxg_hi90", "goals_minus_npxg_p90"]
+
+
+def npxg_card(season: str, pid: int, team_id: int):
+    """Non-penalty xG fields for the player card (xg-v1.2; penalties excluded; 90% shot-bootstrap interval)."""
+    P = store_v2x()
+    if P is None:
+        return None
+    d = P.npxg[(P.npxg.season == season) & (P.npxg.player_id == pid) & (P.npxg.team_id == team_id)]
+    return None if d.empty else {**rec(d[NPXG_COLS])[0], "model": "xg-v1.2, penalties excluded"}
+
+
 def player_seasons(S: Store, pid: int) -> list:
     pv = S.pv[S.pv.player_id == pid]
     out = []
@@ -299,6 +312,7 @@ def player_seasons(S: Store, pid: int) -> list:
             "value_version": getattr(r, "model_version", "pv-v1.2"), "penalties": int(getattr(r, "penalties", 0) or 0),
             "value_p90_v11": getattr(r, "rating_value_per90_v11", None),
             "pcoe": None if pc.empty else rec(pc)[0], "xg": None if xg.empty else rec(xg)[0],
+            "npxg_card": npxg_card(r.season, pid, int(r.team_id)),
             "turnover_danger": turnover_danger(S, r.season, pid)})
         if out[-1]["pcoe"] is None and r.season == "2026-27":           # stored frozen xpass-v1 test predictions
             t = store2().pcoe_test
@@ -629,7 +643,19 @@ class StorePar:
         self.idx = {k: i for i, k in enumerate(self.key)}
         self.bk = json.loads((data / "departure_bk.json").read_text(encoding="utf-8"))
         self.meta = json.loads((data / "par_meta.json").read_text(encoding="utf-8"))
-        self.language = json.loads((APP / "content" / "plain_language.json").read_text(encoding="utf-8"))
+        lang = APP / "content" / ("plain_language_v2.json" if (APP / "content" / "plain_language_v2.json").exists() else "plain_language.json")
+        self.language = json.loads(lang.read_text(encoding="utf-8"))
+        self.version = "v1"
+        v2 = DATA / "par_v2"
+        if (v2 / "par_v2.parquet").exists():                 # PAR v2: pooled replacement, Scout top tier, big-six diamonds rule
+            self.version = "v2"
+            self.par = pd.read_parquet(v2 / "par_v2.parquet")
+            self.scout = pd.read_parquet(v2 / "scout_summaries_v2.parquet")
+            self.diamonds = {"2025-26": pd.read_parquet(v2 / "diamonds_2025_26_v2.parquet"),
+                             "2024-25 (retro)": pd.read_parquet(v2 / "diamonds_2024_25_retro_v2rule.parquet"),
+                             "2025-26 (v1 rule: outside the top six)": self.diamonds["2025-26"],
+                             "2024-25 (retro, v1 rule)": self.diamonds["2024-25 (retro)"]}
+            self.v2 = json.loads((v2 / "par_v2.json").read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=1)
@@ -740,8 +766,57 @@ def transfer_room(season: str = "2025-26"):
                                            "forecast_p90", "plays_like", "unusualness_pct", "turnovers_pct", "reliability_flags",
                                            "market_value", "ovr", "top20_next", "played_900_next")})
     meta = P.meta["steps"]["6"]
-    return js({"season": season, "rows": rows, "rule": meta["rule"]["eligible"], "score": meta["rule"]["score"],
-               "retro_check": meta["retro_check"], "seasons": list(P.diamonds), "k_note": K_NOTE})
+    rule, retro = meta["rule"]["eligible"], meta["retro_check"]
+    if P.version == "v2" and "v1 rule" not in season:
+        rule = ("Age 24 or under at the end of the season, 900+ minutes, not one of the six traditional big clubs (Arsenal, Chelsea, "
+                "Liverpool, Man City, Man Utd, Tottenham).")
+        retro = P.v2["d_diamonds"]["retro_check_v2"]
+    return js({"season": season, "rows": rows, "rule": rule, "score": meta["rule"]["score"], "par_version": P.version,
+               "retro_check": retro, "seasons": list(P.diamonds), "k_note": K_NOTE})
+
+
+class StoreV2X:
+    """PAR v2, npxG card, rest defence, transitions and promising attacks (app/data/par_v2/; src/par_v2.py export)."""
+
+    def __init__(self, data: Path = DATA / "par_v2"):
+        pq = lambda n: pd.read_parquet(data / n)  # noqa: E731
+        self.npxg, self.par = pq("player_npxg_card.parquet"), pq("par_v2.parquet")
+        self.rest, self.trp = pq("rest_defence_team_season.parquet"), pq("transitions_player_season.parquet")
+        self.prom = pq("promising_player_season.parquet")
+        self.tsum = json.loads((data / "transitions_summary.json").read_text(encoding="utf-8"))
+        self.psum = json.loads((data / "promising_summary.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def _store_v2x():
+    return StoreV2X()
+
+
+def store_v2x():
+    return _store_v2x() if (DATA / "par_v2" / "par_v2.parquet").exists() else None
+
+
+@app.get("/rest-defence")
+def rest_defence(season: str = "2025-26"):
+    P = store_v2x()
+    if P is None:
+        raise HTTPException(404, "not exported")
+    d = P.rest[P.rest.season == season].sort_values("rest_defence_score", ascending=False)
+    cols = ["season", "team_id", "team", "n", "rest_defence_score", "rest_defence_rank", "label"] + [
+        c for c in d.columns if c.startswith("above_")]
+    return js({"season": season, "rows": rec(d[cols]), "note": P.tsum["off_ball_note"],
+               "team_reliability": P.tsum["units"]["team_reliability"], "variance": P.tsum["variance"]})
+
+
+@app.get("/players/{pid}/transitions")
+def player_transitions(pid: int):
+    P = store_v2x()
+    if P is None:
+        raise HTTPException(404, "not exported")
+    t, p = P.trp[P.trp.player_id == pid], P.prom[P.prom.player_id == pid]
+    return js({"player_id": pid, "transitions": rec(t), "promising": rec(p), "note": P.tsum["off_ball_note"],
+               "transitions_reliability": P.tsum["units"]["player_reliability"], "promising_reliability": P.psum["reliability"],
+               "promising_threshold": P.psum["threshold"]["chosen"]})
 
 
 @app.get("/plain-language")

@@ -1,0 +1,1351 @@
+{
+ "version": "plain-language-v2",
+ "settings": "config/par_v2_transitions.json (+ v1 settings)",
+ "verdict_words": {
+  "SUCCESS": "Proven",
+  "FAILURE": "Not proven",
+  "NOT TESTABLE": "Couldn't test",
+  "EXPLORATORY": "Early sign",
+  "DESCRIPTIVE": "Description"
+ },
+ "metrics": [
+  {
+   "key": "tackles_won_p90",
+   "plain_name": "Tackles won",
+   "meaning": "Tackles won in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Tackles won per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "tackle_success",
+   "plain_name": "Tackle success",
+   "meaning": "Share of his tackle attempts that win the ball rather than leave him dribbled past.",
+   "higher_is": "good",
+   "technical_name": "Tackle success % (tackles / (tackles + dribbled past))",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "interceptions_p90",
+   "plain_name": "Interceptions",
+   "meaning": "Interceptions in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Interceptions per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "interceptions_padj",
+   "plain_name": "Interceptions (adjusted)",
+   "meaning": "Interceptions per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "good",
+   "technical_name": "Interceptions per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "tackles_won_padj",
+   "plain_name": "Tackles won (adjusted)",
+   "meaning": "Tackles won per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "good",
+   "technical_name": "Tackles won per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "recoveries_p90",
+   "plain_name": "Ball recoveries",
+   "meaning": "Ball recoveries in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Ball recoveries per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "recoveries_padj",
+   "plain_name": "Ball recoveries (adjusted)",
+   "meaning": "Ball recoveries per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "good",
+   "technical_name": "Ball recoveries per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "recoveries_own_p90",
+   "plain_name": "Recoveries in own third",
+   "meaning": "Recoveries in own third in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Recoveries in own third per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "recoveries_mid_p90",
+   "plain_name": "Recoveries in middle third",
+   "meaning": "Recoveries in middle third in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Recoveries in middle third per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "recoveries_final_p90",
+   "plain_name": "Recoveries in final third",
+   "meaning": "Recoveries in final third in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Recoveries in final third per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "high_regains_p90",
+   "plain_name": "High regains (final-third wins)",
+   "meaning": "High regains (final-third wins) in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "High regains (final-third wins) per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "shots_blocked_p90",
+   "plain_name": "Shots blocked",
+   "meaning": "Shots blocked in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Shots blocked per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "xg_blocked_p90",
+   "plain_name": "XG blocked",
+   "meaning": "xG blocked in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "xG blocked per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "clearances_p90",
+   "plain_name": "Clearances",
+   "meaning": "Clearances in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Clearances per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "clearances_padj",
+   "plain_name": "Clearances (adjusted)",
+   "meaning": "Clearances per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "neutral",
+   "technical_name": "Clearances per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "headed_clearance_share",
+   "plain_name": "Headed clearances %",
+   "meaning": "Headed clearances, as a percentage of the relevant actions.",
+   "higher_is": "neutral",
+   "technical_name": "Headed clearances %",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerials_won_p90",
+   "plain_name": "Headers won",
+   "meaning": "Aerials won in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Aerials won per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerial_win_pct",
+   "plain_name": "Aerial win %",
+   "meaning": "Aerial win: the share of his attempts that succeed.",
+   "higher_is": "good",
+   "technical_name": "Aerial win %",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerial_win_pct_own_box",
+   "plain_name": "Aerial win % in own box",
+   "meaning": "Aerial win in own box: the share of his attempts that succeed.",
+   "higher_is": "good",
+   "technical_name": "Aerial win % in own box",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerials_opp_box_won_p90",
+   "plain_name": "Headers won in the opponent box",
+   "meaning": "Aerials won in the opponent box in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Aerials won in the opponent box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerial_above_exp_p90",
+   "plain_name": "Headers won beyond expectations",
+   "meaning": "Aerial duels he wins per 90 beyond what an average player would win in the same duels (xDuel model).",
+   "higher_is": "good",
+   "technical_name": "Aerials won above expected per 90 (xDuel)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerial_above_exp_per_duel",
+   "plain_name": "Header win rate beyond expectations",
+   "meaning": "How much more often he wins an aerial duel than an average player would in the same duel (xDuel model).",
+   "higher_is": "good",
+   "technical_name": "Aerials won above expected per duel (xDuel)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "ground_above_exp_p90",
+   "plain_name": "Ground duels won beyond expectations",
+   "meaning": "Ground duels he wins per 90 beyond what an average player would in the same duels (xDuel model).",
+   "higher_is": "good",
+   "technical_name": "Ground duels won above expected per 90 (xDuel)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "dribbled_past_p90",
+   "plain_name": "Times beaten",
+   "meaning": "How often per 90 an opponent dribbles past him.",
+   "higher_is": "bad",
+   "technical_name": "Times dribbled past per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "dribbled_past_above_exp_p90",
+   "plain_name": "Beaten more than expected",
+   "meaning": "How often per 90 he is dribbled past beyond what an average defender facing the same take-ons would be.",
+   "higher_is": "bad",
+   "technical_name": "Dribbled past above expected per 90 (xDuel)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "fouls_p90",
+   "plain_name": "Fouls committed",
+   "meaning": "Fouls he commits per 90.",
+   "higher_is": "bad",
+   "technical_name": "Fouls committed per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "errors_shot_p90",
+   "plain_name": "Errors leading to a shot",
+   "meaning": "Mistakes per 90 that hand the opponent a shot.",
+   "higher_is": "bad",
+   "technical_name": "Errors leading to a shot per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "errors_goal_p90",
+   "plain_name": "Errors leading to a goal",
+   "meaning": "Mistakes per 90 that lead straight to a goal against.",
+   "higher_is": "bad",
+   "technical_name": "Errors leading to a goal per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "threat_removed_p90",
+   "plain_name": "Danger stopped",
+   "meaning": "Possession value his tackles, interceptions and clearances take away from the opponent's attack, per 90.",
+   "higher_is": "good",
+   "technical_name": "Threat removed per 90 (pv-v1.1 defensive part of defensive actions)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "attack_started_p90",
+   "plain_name": "Attacks started from defence",
+   "meaning": "Possession value his team gains straight after he wins the ball, per 90.",
+   "higher_is": "good",
+   "technical_name": "Attack started per 90 (pv-v1.1 offensive part of defensive actions)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pv_defending_p90",
+   "plain_name": "Defending value",
+   "meaning": "Total possession value of his defensive actions per 90.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.1 defending value per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "prog_passes_p90",
+   "plain_name": "Progressive passes",
+   "meaning": "Progressive passes in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Progressive passes per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "prog_carries_p90",
+   "plain_name": "Progressive carries",
+   "meaning": "Progressive carries in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Progressive carries per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "passes_final_third_p90",
+   "plain_name": "Passes into the final third",
+   "meaning": "Passes into the final third in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Passes into the final third per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "passes_into_box_p90",
+   "plain_name": "Passes into the box",
+   "meaning": "Passes into the box in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Passes into the box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pcoe_per100",
+   "plain_name": "Pass completion above expected",
+   "meaning": "Passes completed per 100 beyond what the xPass model expects given how hard his passes were.",
+   "higher_is": "good",
+   "technical_name": "PCOE per 100 passes (xPass v1)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pcoe_long_per100",
+   "plain_name": "Long-pass accuracy above expected",
+   "meaning": "Long passes completed per 100 beyond what the xPass model expects.",
+   "higher_is": "good",
+   "technical_name": "PCOE per 100 long passes",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "turnovers_p90",
+   "plain_name": "Ball losses",
+   "meaning": "How many times per 90 he loses the ball through a failed pass, take-on, miscontrol or being dispossessed.",
+   "higher_is": "bad",
+   "technical_name": "Turnovers per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pv_passing_p90",
+   "plain_name": "Passing value",
+   "meaning": "Possession value his passes add per 90: how much more likely his team is to score after them.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.1 passing value per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pv_carrying_p90",
+   "plain_name": "Carrying value",
+   "meaning": "Possession value his carries with the ball add per 90.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.1 carrying value per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "xa_p90",
+   "plain_name": "Chances created (quality)",
+   "meaning": "Expected goals of the shots his passes set up, per 90 (non-penalty).",
+   "higher_is": "good",
+   "technical_name": "xA per 90 (xg-v1.2, non-penalty)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "key_passes_p90",
+   "plain_name": "Key passes",
+   "meaning": "Key passes in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Key passes per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "sca_p90",
+   "plain_name": "Shot-creating actions",
+   "meaning": "Actions (passes, take-ons, fouls won) that lead directly to a shot, per 90.",
+   "higher_is": "good",
+   "technical_name": "Shot-creating actions per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "crosses_p90",
+   "plain_name": "Crosses",
+   "meaning": "Crosses in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Crosses per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "npxg_p90",
+   "plain_name": "Chance quality (shots)",
+   "meaning": "Expected goals of his non-penalty shots per 90: how good his chances were, not whether they went in.",
+   "higher_is": "good",
+   "technical_name": "npxG per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "np_shots_p90",
+   "plain_name": "Non-penalty shots",
+   "meaning": "Non-penalty shots in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Non-penalty shots per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "xg_per_shot",
+   "plain_name": "Average chance quality",
+   "meaning": "The average expected-goal value of his non-penalty shots.",
+   "higher_is": "good",
+   "technical_name": "npxG per shot",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "goals_minus_xg_p90",
+   "plain_name": "Finishing above expected",
+   "meaning": "Non-penalty goals minus expected goals per 90; noisy over one season.",
+   "higher_is": "good",
+   "technical_name": "Non-penalty goals - npxG per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "box_touches_p90",
+   "plain_name": "Touches in the opponent box",
+   "meaning": "Touches in the opponent box in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Touches in the opponent box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "take_ons_p90",
+   "plain_name": "Take-ons attempted",
+   "meaning": "Take-ons attempted in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Take-ons attempted per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "take_on_success",
+   "plain_name": "Take-on success %",
+   "meaning": "Take-on success: the share of his attempts that succeed.",
+   "higher_is": "good",
+   "technical_name": "Take-on success %",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pv_shooting_p90",
+   "plain_name": "Shooting value",
+   "meaning": "Possession value of his shots per 90 (a shot's chance of scoring compared with the attack it ended).",
+   "higher_is": "good",
+   "technical_name": "pv-v1.1 shooting value per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "pv_dribbling_p90",
+   "plain_name": "Dribbling value",
+   "meaning": "Possession value his take-ons add per 90.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.1 dribbling value per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_sot_faced_p90",
+   "plain_name": "Shots on target faced",
+   "meaning": "Shots on target faced in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Shots on target faced per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_psxg_p90",
+   "plain_name": "Shot quality faced on target",
+   "meaning": "Post-shot expected goals of the shots on target he faces per 90.",
+   "higher_is": "neutral",
+   "technical_name": "PSxG faced per 90 (recalibrated xG baseline; model not kept)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_goals_prevented_p90",
+   "plain_name": "Goals saved beyond expectations",
+   "meaning": "Post-shot expected goals faced minus goals conceded per 90; noisy over one season.",
+   "higher_is": "good",
+   "technical_name": "Goals prevented per 90 (PSxG - goals conceded)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_goals_prevented_per_sot",
+   "plain_name": "Goals saved per 100 shots on target",
+   "meaning": "Goals he prevents beyond expectations per 100 shots on target faced; noisy over one season.",
+   "higher_is": "good",
+   "technical_name": "Goals prevented per 100 shots on target faced",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_goals_prevented_model_p90",
+   "plain_name": "Goals saved (experimental model)",
+   "meaning": "Goals prevented per 90 using the PSxG model that was not kept; exploratory only.",
+   "higher_is": "good",
+   "technical_name": "Goals prevented per 90, PSxG model (EXPLORATORY: model not kept)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_save_pct_vs_exp",
+   "plain_name": "Save rate above expected",
+   "meaning": "His save percentage minus the save percentage expected from the shots he faced.",
+   "higher_is": "good",
+   "technical_name": "Save % minus expected save %",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_cross_claim_rate",
+   "plain_name": "Crosses claimed",
+   "meaning": "Share of crosses into his box that he catches or punches.",
+   "higher_is": "good",
+   "technical_name": "Crosses claimed or punched per cross faced into the box (%)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_sweeper_outside_p90",
+   "plain_name": "Sweeping outside the box",
+   "meaning": "Defensive actions he makes outside his box per 90; describes style more than quality.",
+   "higher_is": "neutral",
+   "technical_name": "Sweeper actions outside the box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_long_pcoe_per100",
+   "plain_name": "Keeper long-pass accuracy above expected",
+   "meaning": "The goalkeeper's long passes completed per 100 beyond what the xPass model expects.",
+   "higher_is": "good",
+   "technical_name": "Long-pass PCOE per 100 long passes",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_launch_share",
+   "plain_name": "Long kicking",
+   "meaning": "Share of his passes that are long balls; describes style.",
+   "higher_is": "neutral",
+   "technical_name": "Launch share: long passes / all passes (%)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_prog_passes_p90",
+   "plain_name": "Progressive passes",
+   "meaning": "Progressive passes in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Progressive passes per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "interceptions_own_half_p90",
+   "plain_name": "Interceptions in own half",
+   "meaning": "Interceptions in own half in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Interceptions in own half per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "interceptions_own_half_padj",
+   "plain_name": "Interceptions in own half (adjusted)",
+   "meaning": "Interceptions in own half per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "good",
+   "technical_name": "Interceptions in own half per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "clearances_own_box_p90",
+   "plain_name": "Clearances in own box",
+   "meaning": "Clearances in own box in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Clearances in own box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "clearances_own_box_padj",
+   "plain_name": "Clearances in own box (adjusted)",
+   "meaning": "Clearances in own box per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "neutral",
+   "technical_name": "Clearances in own box per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "recoveries_own_padj",
+   "plain_name": "Recoveries in own third (adjusted)",
+   "meaning": "Recoveries in own third per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "neutral",
+   "technical_name": "Recoveries in own third per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "def_actions_own_box_p90",
+   "plain_name": "Defensive actions in own box",
+   "meaning": "Defensive actions in own box in an average 90 minutes on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "Defensive actions in own box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "def_actions_own_box_padj",
+   "plain_name": "Defensive actions in own box (adjusted)",
+   "meaning": "Defensive actions in own box per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "neutral",
+   "technical_name": "Defensive actions in own box per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "dribbled_past_per_takeon",
+   "plain_name": "Beaten per take-on faced",
+   "meaning": "Share of take-ons against him that get past him.",
+   "higher_is": "bad",
+   "technical_name": "Dribbled past per take-on faced (%)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "dribbled_past_padj",
+   "plain_name": "Times beaten (adjusted)",
+   "meaning": "Times dribbled past per 1,000 opponent touches.",
+   "higher_is": "bad",
+   "technical_name": "Dribbled past per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerials_own_box_won_p90",
+   "plain_name": "Headers won in own box",
+   "meaning": "Aerials won in own box in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Aerials won in own box per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "aerials_own_box_won_padj",
+   "plain_name": "Headers won in own box (adjusted)",
+   "meaning": "Aerials won in own box per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "good",
+   "technical_name": "Aerials won in own box per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "ball_winning_value_p90",
+   "plain_name": "Ball-winning value",
+   "meaning": "Possession value of his tackles, interceptions and recoveries per 90.",
+   "higher_is": "good",
+   "technical_name": "Ball-winning value per 90 (pv-v1.1: tackles, interceptions, recoveries)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "ball_winning_value_padj",
+   "plain_name": "Ball-winning value (adjusted)",
+   "meaning": "Ball-winning value per 1,000 opponent touches, so players on teams that rarely defend are not penalised.",
+   "higher_is": "good",
+   "technical_name": "Ball-winning value per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "high_regains_padj",
+   "plain_name": "High regains (adjusted)",
+   "meaning": "High regains per 1,000 opponent touches, so players whose team defends less are not penalised.",
+   "higher_is": "good",
+   "technical_name": "High regains per 1,000 opponent touches",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "set_piece_npxg_p90",
+   "plain_name": "Set-piece chance quality",
+   "meaning": "Expected goals of his shots from corners and other set pieces per 90.",
+   "higher_is": "good",
+   "technical_name": "Set-piece xG per 90 (corners and other set pieces)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gk_claims_punches_p90",
+   "plain_name": "Crosses claimed or punched",
+   "meaning": "Crosses claimed or punched in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Crosses claimed or punched per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "set_piece_shots_p90",
+   "plain_name": "Set-piece shots",
+   "meaning": "Set-piece shots in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Set-piece shots per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "key_passes_open_p90",
+   "plain_name": "Open-play key passes",
+   "meaning": "Open-play key passes in an average 90 minutes on the pitch.",
+   "higher_is": "good",
+   "technical_name": "Open-play key passes per 90",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "key_passes_setpiece_p90",
+   "plain_name": "Set-piece key passes (corners and free kicks)",
+   "meaning": "Set-piece key passes per 90 (corners and free kicks).",
+   "higher_is": "neutral",
+   "technical_name": "Set-piece key passes per 90 (corners and free kicks)",
+   "source": "positions v2 catalogue"
+  },
+  {
+   "key": "gains_p90",
+   "plain_name": "Value gained",
+   "meaning": "Possession value of his actions that helped his team, per 90.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.2 gains per 90 (risk profile)",
+   "source": "app"
+  },
+  {
+   "key": "losses_p90",
+   "plain_name": "Value lost",
+   "meaning": "Size of the possession value his failed actions cost his team, per 90.",
+   "higher_is": "bad",
+   "technical_name": "pv-v1.2 losses per 90 (risk profile, size)",
+   "source": "app"
+  },
+  {
+   "key": "counters_conceded_p90",
+   "plain_name": "Counter-attacks conceded",
+   "meaning": "Opponent counter-attacks per 90 that start from his turnovers.",
+   "higher_is": "bad",
+   "technical_name": "counters conceded per 90 after his turnovers (phases v1.5)",
+   "source": "app"
+  },
+  {
+   "key": "usage",
+   "plain_name": "Share of the ball",
+   "meaning": "Share of his team's on-ball actions that are his while he is on the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "usage: share of team on-ball actions while on",
+   "source": "app"
+  },
+  {
+   "key": "value_per100_actions",
+   "plain_name": "Efficiency",
+   "meaning": "Possession value he adds per 100 on-ball actions.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.2 value per 100 on-ball actions",
+   "source": "app"
+  },
+  {
+   "key": "onoff_xgd_p90",
+   "plain_name": "Team xG difference with him on",
+   "meaning": "Team expected-goal difference per 90 with him on the pitch minus with him off.",
+   "higher_is": "good",
+   "technical_name": "on/off team npxG difference per 90",
+   "source": "app"
+  },
+  {
+   "key": "unusualness",
+   "plain_name": "Unusual profile",
+   "meaning": "How far his playing profile is from what every club asks of his role; higher = harder to predict at a new club (exploratory).",
+   "higher_is": "neutral",
+   "technical_name": "mean profile distance to all clubs' same-role templates (system-fit v3, exploratory)",
+   "source": "app"
+  },
+  {
+   "key": "above_xg_a_p90",
+   "plain_name": "Turnover danger (rest of possession)",
+   "meaning": "Opponent expected goals after his turnovers, in the rest of the opponent's possession, minus what was expected, per 90.",
+   "higher_is": "bad",
+   "technical_name": "turnover danger: actual minus expected npxG, window a, per 90",
+   "source": "app"
+  },
+  {
+   "key": "above_xg_b_p90",
+   "plain_name": "Turnover danger (next 15 seconds)",
+   "meaning": "Opponent expected goals in the 15 seconds after his turnovers minus what was expected, per 90.",
+   "higher_is": "bad",
+   "technical_name": "turnover danger: actual minus expected npxG, window b (15 s), per 90",
+   "source": "app"
+  },
+  {
+   "key": "gap_npxg_per100",
+   "plain_name": "Turnover cost missed by possession value",
+   "meaning": "Actual opponent xG after his turnovers minus what possession value already charged him, per 100 turnovers.",
+   "higher_is": "bad",
+   "technical_name": "turnover danger: npxG within 10 actions minus pv-v1.2 P(concede), per 100 turnovers",
+   "source": "app"
+  },
+  {
+   "key": "value_p90",
+   "plain_name": "Value added per 90",
+   "meaning": "Possession value (pv-v1.2) he adds per 90: how much his on-ball actions raise his team's chance of scoring and lower the opponent's.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.2 rating value per 90",
+   "source": "app"
+  },
+  {
+   "key": "families_p90",
+   "plain_name": "Value by action type",
+   "meaning": "His value per 90 split into passing, carrying, dribbling, shooting, defending, set pieces and fouls.",
+   "higher_is": "good",
+   "technical_name": "pv-v1.2 rating value per 90 by action family",
+   "source": "app"
+  },
+  {
+   "key": "npxg_xa_p90",
+   "plain_name": "Goal threat (shots + chances made)",
+   "meaning": "Non-penalty expected goals plus expected assists per 90.",
+   "higher_is": "good",
+   "technical_name": "npxG + xA per 90 (xg-v1.2)",
+   "source": "app"
+  },
+  {
+   "key": "axis1",
+   "plain_name": "Keeps the ball vs goes direct",
+   "meaning": "Team style axis 1: higher = longer possessions and more passes, lower = long balls and quick transitions.",
+   "higher_is": "neutral",
+   "technical_name": "style axis 1: possession vs direct (style-ratings-v1)",
+   "source": "app"
+  },
+  {
+   "key": "axis2",
+   "plain_name": "Defensive height",
+   "meaning": "Team style axis 2: higher = presses and defends further up the pitch.",
+   "higher_is": "neutral",
+   "technical_name": "style axis 2: defensive height",
+   "source": "app"
+  },
+  {
+   "key": "axis3",
+   "plain_name": "Space conceded near goal",
+   "meaning": "Team style axis 3: higher = opponents receive the ball more often in the team's own third.",
+   "higher_is": "bad",
+   "technical_name": "style axis 3: space conceded deep",
+   "source": "app"
+  },
+  {
+   "key": "axis4",
+   "plain_name": "Left vs right attacks",
+   "meaning": "Team style axis 4: higher = more attacks down the left, lower = down the right.",
+   "higher_is": "neutral",
+   "technical_name": "style axis 4: flank bias (left +)",
+   "source": "app"
+  },
+  {
+   "key": "axis5",
+   "plain_name": "Verticality",
+   "meaning": "Team style axis 5: higher = moves the ball forward quickly once it has it.",
+   "higher_is": "neutral",
+   "technical_name": "style axis 5: verticality",
+   "source": "app"
+  },
+  {
+   "key": "block_height_mix_m",
+   "plain_name": "Defensive line height",
+   "meaning": "Average height of the team's defensive block in metres from its own goal, adjusted for the mix of situations.",
+   "higher_is": "neutral",
+   "technical_name": "block_height_mix_m",
+   "source": "app"
+  },
+  {
+   "key": "press_height_m",
+   "plain_name": "Pressing height",
+   "meaning": "Average distance from its own goal at which the team wins or contests the ball, in metres.",
+   "higher_is": "neutral",
+   "technical_name": "press_height_m",
+   "source": "app"
+  },
+  {
+   "key": "possession_share",
+   "plain_name": "Possession",
+   "meaning": "Share of the ball the team has.",
+   "higher_is": "neutral",
+   "technical_name": "possession_share",
+   "source": "app"
+  },
+  {
+   "key": "field_tilt",
+   "plain_name": "Field tilt",
+   "meaning": "Share of final-third touches in the match that belong to the team.",
+   "higher_is": "good",
+   "technical_name": "field_tilt",
+   "source": "app"
+  },
+  {
+   "key": "log_ppda",
+   "plain_name": "Pressing intensity (PPDA)",
+   "meaning": "Opponent passes allowed per defensive action (log); lower = more intense pressing.",
+   "higher_is": "neutral",
+   "technical_name": "log PPDA",
+   "source": "app"
+  },
+  {
+   "key": "directness",
+   "plain_name": "Directness",
+   "meaning": "How straight towards goal the team's possessions travel.",
+   "higher_is": "neutral",
+   "technical_name": "directness",
+   "source": "app"
+  },
+  {
+   "key": "PAR",
+   "plain_name": "Points above replacement",
+   "meaning": "League points the player's value is worth to his club over a fringe player of his position in the same minutes.",
+   "higher_is": "good",
+   "technical_name": "(value/90 - replacement/90) x minutes/90 x k x b",
+   "source": "app"
+  },
+  {
+   "key": "PAA",
+   "plain_name": "Points above average",
+   "meaning": "League points the player's value is worth over an average regular of his position in the same minutes.",
+   "higher_is": "good",
+   "technical_name": "(value/90 - average/90) x minutes/90 x k x b",
+   "source": "app"
+  },
+  {
+   "key": "PAR_per38",
+   "plain_name": "Points above replacement per season",
+   "meaning": "PAR scaled to 38 full matches, so part-time players can be compared.",
+   "higher_is": "good",
+   "technical_name": "(value/90 - replacement/90) x 38 x k x b",
+   "source": "app"
+  },
+  {
+   "key": "goal_contribution",
+   "plain_name": "Goal contribution",
+   "meaning": "His possession value turned into goals of expected goal difference.",
+   "higher_is": "good",
+   "technical_name": "rating value total x k",
+   "source": "app"
+  },
+  {
+   "key": "dependency",
+   "plain_name": "Reliance on one player",
+   "meaning": "Share of the club's positive PAR held by its most valuable player.",
+   "higher_is": "neutral",
+   "technical_name": "top player's PAR / sum of positive PAR",
+   "source": "app"
+  },
+  {
+   "key": "positional_strength",
+   "plain_name": "Positional strength",
+   "meaning": "How many points per 38 matches a position group is worth compared with a league-average group.",
+   "higher_is": "good",
+   "technical_name": "(group value - league rate x minutes) x k x b x 38 / matches",
+   "source": "app"
+  },
+  {
+   "key": "ovr",
+   "plain_name": "Overall rating (OVR)",
+   "meaning": "0-99 percentile of value added per 90 among regulars of his position that season.",
+   "higher_is": "good",
+   "technical_name": "percentile of pv-v1.2 value/90 within positions v2 group (>= 900 minutes)",
+   "source": "app"
+  },
+  {
+   "key": "block_rating",
+   "plain_name": "Area rating",
+   "meaning": "Average percentile of the panel metrics in one area (e.g. Defending) among regulars of his position.",
+   "higher_is": "good",
+   "technical_name": "mean positions v2 percentile of a template block's metrics",
+   "source": "app"
+  },
+  {
+   "key": "diamond_score",
+   "plain_name": "Diamond score",
+   "meaning": "Forecast points above replacement per 38 matches from the shrinkage forecast (M0) of his value per 90.",
+   "higher_is": "good",
+   "technical_name": "(M0 forecast value/90 - replacement/90) x 38 x k x b",
+   "source": "app"
+  },
+  {
+   "key": "npxg_per_shot",
+   "plain_name": "Average chance quality",
+   "meaning": "Average expected-goal value of his non-penalty shots.",
+   "higher_is": "good",
+   "technical_name": "npxG per non-penalty shot",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "goals_minus_npxg",
+   "plain_name": "Finishing above expected",
+   "meaning": "Non-penalty goals minus expected goals, with a 90% range; noisy over one season.",
+   "higher_is": "good",
+   "technical_name": "non-penalty goals - npxG (xg-v1.2), 90% shot bootstrap",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_regain5",
+   "plain_name": "Counter-press wins",
+   "meaning": "Times his team won the ball back within 5 seconds of his turnovers, beyond expectations, per 100 turnovers.",
+   "higher_is": "good",
+   "technical_name": "regain within 5 s, actual - expected per 100 turnovers",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_progression_m",
+   "plain_name": "Ground given up after losing the ball",
+   "meaning": "Metres the opponent gained toward goal in the 10 seconds after his turnovers, beyond expectations, per 100 turnovers.",
+   "higher_is": "bad",
+   "technical_name": "opponent progression (m) in 10 s, actual - expected per 100 turnovers",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_final_third",
+   "plain_name": "Opponent reached the final third",
+   "meaning": "Turnovers after which the opponent reached the final third within 10 seconds, beyond expectations, per 100.",
+   "higher_is": "bad",
+   "technical_name": "final third reached, actual - expected per 100 turnovers",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_box",
+   "plain_name": "Opponent reached the box",
+   "meaning": "Turnovers after which the opponent reached the box within 10 seconds, beyond expectations, per 100.",
+   "higher_is": "bad",
+   "technical_name": "box reached, actual - expected per 100 turnovers",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_foul10",
+   "plain_name": "Fouls to stop the break",
+   "meaning": "Fouls by his team within 10 seconds of his turnovers, beyond expectations, per 100 (event data cannot tell tactical fouls apart).",
+   "higher_is": "neutral",
+   "technical_name": "foul by the losing team within 10 s, actual - expected per 100 turnovers",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_scramble_x",
+   "plain_name": "Defending without running back",
+   "meaning": "How far from its own goal his team made its first defensive action after his turnovers, compared with expectations (higher = less running back).",
+   "higher_is": "good",
+   "technical_name": "x of the losing team's first defensive action, actual - expected (m)",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "rest_defence_score",
+   "plain_name": "Rest defence",
+   "meaning": "How well a team stops attacks after losing the ball, compared with what the turnover locations would predict (on-ball events only).",
+   "higher_is": "good",
+   "technical_name": "mean z of regain5 (+), progression (-), box (-), npxG conceded (-), actual - expected",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "ended_p90",
+   "plain_name": "Promising attacks ended",
+   "meaning": "Attacks with a real chance of a goal that ended without a shot on his failed action or turnover, per 90.",
+   "higher_is": "bad",
+   "technical_name": "promising possessions ended per 90 (threshold chosen by reliability)",
+   "source": "par v2 / transitions / promising"
+  },
+  {
+   "key": "above_p90",
+   "plain_name": "Promising attacks ended beyond expectations",
+   "meaning": "Promising attacks he ended per 90 minus what was expected from the situations he was in.",
+   "higher_is": "bad",
+   "technical_name": "ended - expected per 90",
+   "source": "par v2 / transitions / promising"
+  }
+ ],
+ "findings": [
+  {
+   "id": "style",
+   "title": "Style ratings work",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "Our team-style ratings predict how a team will play next match better than simple averages.",
+   "analyst": "Held-out 2026-27 r1-10 RMSE, filter vs season mean: axis 1 0.721 vs 0.990; axis 2 0.767 vs 0.958; axis 3 0.847 vs 1.004; axis 4 0.863 vs 0.969; axis 5 0.906 vs 0.994.",
+   "source": "app/data/results.json style.test_rmse"
+  },
+  {
+   "id": "opponent",
+   "title": "The opponent shapes style",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "How high a team defends and how much space it gives near goal depend on the opponent as much as on the team itself.",
+   "analyst": "Opponent share of the style signal: axis 1 0.244; axis 2 0.517; axis 3 0.643; axis 4 0.374; axis 5 0.303.",
+   "source": "app/data/results.json style.opponent_variance_share"
+  },
+  {
+   "id": "context",
+   "title": "Context doesn't help action models",
+   "verdict": "FAILURE",
+   "verdict_plain": "Not proven",
+   "scout": "Adding team context to the shot and pass models made no practical difference.",
+   "analyst": "Test log loss xG 0.26601 vs 0.26581 with context; xPass 0.30382 vs 0.30378.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "system",
+   "title": "No detectable system effect on value",
+   "verdict": "FAILURE",
+   "verdict_plain": "Not proven",
+   "scout": "We found no sign that a team's tactical system changes how much value a player adds.",
+   "analyst": "System fit v1 (pre-registered): FAILURE (own-team style terms (M1) never beat the no-system model (M0) in cross-validation; M0 kept for all six outcomes); Mover test (pre-registered): FAILURE (M0 vs best baseline RMSE difference -0.0072, 95% interval [-0.0148, +0.0007] (52 movers)); System fit v2: IV design (pre-registered): NOT TESTABLE (both style axes had weak instruments); System fit v2: manager-change event study (pre-registered, secondary): FAILURE (primary outcome inside the placebo range on both axes (1 of 12 outcome-axis cells beyond placebo: defensive actions, axis 2)).",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "profiles",
+   "title": "Profiles move toward the role norm, not the new team",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "After a move, a player's style drifts toward what his role usually looks like, not toward his new team.",
+   "analyst": "Registered H-A: new-team blend minus unchanged profile distance -0.0718, 95% [-0.1037, -0.0416] (n 52); exploratory: new-team blend minus league blend +0.0175, 95% [-0.0015, +0.0378].",
+   "source": "app/data/results.json v3.h_a, v3_robust.h_a"
+  },
+  {
+   "id": "shrinkage",
+   "title": "Shrinkage had the lowest forecast error, but not significantly",
+   "verdict": "FAILURE",
+   "verdict_plain": "Not proven",
+   "scout": "The best way we found to forecast a signing is his own record pulled toward his role's norm, but its edge was not proven.",
+   "analyst": "Mover test (n 52) RMSE: M0 (kept) 0.0615; B1 0.0744; B2 0.0836; B3 0.0687; M0 minus best baseline -0.0072, 95% [-0.0148, +0.0007].",
+   "source": "app/data/results.json movers.results.primary"
+  },
+  {
+   "id": "risk",
+   "title": "Risk profiles: Bruno Fernandes vs Florian Wirtz",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "Both lose the ball a lot; Bruno turns far more of his actions into value.",
+   "analyst": "Percentiles among same-role players are shown on the card (scouting cards, risk block).",
+   "source": "app/data/scouting.json"
+  },
+  {
+   "id": "unusual",
+   "title": "Unusual players may be riskier signings",
+   "verdict": "EXPLORATORY",
+   "verdict_plain": "Early sign",
+   "scout": "Players with unusual profiles may do worse after a move; this is registered and awaits fresh data.",
+   "analyst": "Registered H-B mismatch slope -0.0639, 95% [-0.1242, -0.0070] (rating value per 90 per unit of mismatch).",
+   "source": "app/data/results.json v3.h_b"
+  },
+  {
+   "id": "model:xg",
+   "title": "xG (xg-v1.2)",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "xG passed its test on matches it had never seen.",
+   "analyst": "beats both baselines on the held-out 2026-27 rounds 1-10 (scored once); summary {\"test_log_loss\": 0.2660073035499707, \"baseline_distance_angle_log_loss\": 0.28028023327015583, \"test_auc\": 0.7468952459051914, \"context_variant_log_loss\": 0.2658051349112297}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:pv",
+   "title": "Possession value (pv-v1 / v1.1)",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "Possession value passed its test on matches it had never seen.",
+   "analyst": "beats the xT grid and location-only baselines on 2026-27 rounds 1-10 (scored once); summary {\"pv-v1\": 0.055819681355696586, \"xT grid baseline\": 0.05985522910234838, \"location-only\": 0.06134204081142091}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:xpass",
+   "title": "xPass (xpass-v1)",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "xPass passed its test on matches it had never seen.",
+   "analyst": "beats pass-type baselines on 2026-27 rounds 1-10; team context added nothing; summary {\"main_log_loss\": 0.30381517722283374, \"context_log_loss\": 0.30377502160803266, \"baseline_pass_type_log_loss\": 0.40387565772014017}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:style",
+   "title": "Style ratings (style-ratings-v1)",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "Style ratings passed its test on matches it had never seen.",
+   "analyst": "the filter beats season, last-5 and league means on every axis in 2026-27 rounds 1-10; removing the opponent term worsens it; summary {\"axis_rmse\": {\"axis1\": {\"filter\": 0.721, \"last5_mean\": 0.939, \"league_mean\": 1.068, \"no_game_state\": 0.813, \"no_opponent\": 0.847, \"season_mean\": 0.99}, \"axis2\": {\"filter\": 0.767, \"last5_mean\": 0.894, \"league_mean\": 0.899, \"no_game_state\": 0.787, \"no_opponent\": 0.792, \"season_mean\": 0.958}, \"axis3\": {\"filter\": 0.847, \"last5_mean\": 1.015, \"league_mean\": 0.931, \"no_game_state\": 0.858, \"no_opponent\": 0.9, \"season_mean\": 1.004}, \"axis4\": {\"filter\": 0.863, \"last5_mean\": 0.969, \"league_mean\": 0.865, \"no_game_state\": 0.853, \"no_opponent\": 0.877, \"season_mean\": 0.969}, \"axis5\": {\"filter\": 0.906, \"last5_mean\": 0.987, \"league_mean\": 0.943, \"no_game_state\": 0.908, \"no_opponent\": 0.912, \"season_mean\": 0.994}}}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:roles",
+   "title": "Roles (roles-v1)",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "Roles: a description of the data, not a test.",
+   "analyst": "unsupervised; validated by stability (bootstrap ARI), not a prediction test.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:sf_v1",
+   "title": "System fit v1 (pre-registered)",
+   "verdict": "FAILURE",
+   "verdict_plain": "Not proven",
+   "scout": "System fit v1: the effect we tested for did not show up clearly enough.",
+   "analyst": "own-team style terms (M1) never beat the no-system model (M0) in cross-validation; M0 kept for all six outcomes.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:movers",
+   "title": "Mover test (pre-registered)",
+   "verdict": "FAILURE",
+   "verdict_plain": "Not proven",
+   "scout": "Mover test: the effect we tested for did not show up clearly enough.",
+   "analyst": "M0 vs best baseline RMSE difference -0.0072, 95% interval [-0.0148, +0.0007] (52 movers); summary {\"rmse\": {\"M0 (kept)\": 0.06148643934705622, \"B1\": 0.07444927580139625, \"B2\": 0.08361575963014016, \"B3\": 0.06869130589276799}}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:sf_v2_iv",
+   "title": "System fit v2: IV design (pre-registered)",
+   "verdict": "NOT TESTABLE",
+   "verdict_plain": "Couldn't test",
+   "scout": "System fit v2: IV design: the data could not answer this question.",
+   "analyst": "both style axes had weak instruments.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:sf_v2_es",
+   "title": "System fit v2: manager-change event study (pre-registered, secondary)",
+   "verdict": "FAILURE",
+   "verdict_plain": "Not proven",
+   "scout": "System fit v2: manager-change event study: the effect we tested for did not show up clearly enough.",
+   "analyst": "primary outcome inside the placebo range on both axes (1 of 12 outcome-axis cells beyond placebo: defensive actions, axis 2).",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:sf_v3_a",
+   "title": "System fit v3 H-A: profile follows the new system",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "System fit v3 H-A: profile follows the new system passed its test on matches it had never seen.",
+   "analyst": "pre-registered, previously used sample; exploratory robustness: the league-role template does at least as well as the new team's; summary {\"P3_minus_P1\": -0.07183578058193285, \"ci95\": [-0.10368143349974805, -0.04157369188994753]}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:sf_v3_b",
+   "title": "System fit v3 H-B: mismatch costs value",
+   "verdict": "SUCCESS",
+   "verdict_plain": "Proven",
+   "scout": "System fit v3 H-B: mismatch costs value passed its test on matches it had never seen.",
+   "analyst": "pre-registered, previously used sample; exploratory robustness: not specific to the new team (random-team placebo at the 19th percentile); summary {\"slope\": -0.06393485737188483, \"ci95\": [-0.12424518951144746, -0.0070137162104940585]}.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "model:sf_v3_robust",
+   "title": "System fit v3 robustness",
+   "verdict": "EXPLORATORY",
+   "verdict_plain": "Early sign",
+   "scout": "System fit v3 robustness: early checks, not a formal test.",
+   "analyst": "shrinkage control, placebos and confounder checks; registered verdicts unchanged.",
+   "source": "app/data/models.json"
+  },
+  {
+   "id": "par_b",
+   "title": "A goal of difference is worth about 0.7 points",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "Each extra goal of goal difference was worth about 0.70 league points, less than the 'one point per goal' rule of thumb.",
+   "analyst": "OLS points on GD (40 team-seasons): b = 0.6965, 95% [0.6383, 0.7547], R^2 0.939; Poisson match-level marginal mean 0.6267 (range 0.4577 to 0.7246); league points per goal 0.9644.",
+   "source": "data/par/step1.json"
+  },
+  {
+   "id": "par_k_registered",
+   "title": "The pre-set value-to-goals conversion was unusable",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "The pre-set way of turning possession value into goals did not work, because every team piles up positive value; we use a labelled fix.",
+   "analyst": "k through the origin 0.0361, 95% [-0.0503, 0.1225], uncentred R^2 0.018; with intercept (amendment 1) 1.7293, 95% [1.5015, 1.9571], R^2 0.861.",
+   "source": "data/par/step2.json; config/par_diamonds_amendment1.json"
+  },
+  {
+   "id": "par_team_amended",
+   "title": "Team PAR tracks the table",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "Clubs with more PAR finished higher (correlation 0.82), but PAR + 20 misses actual points by about 20 on average.",
+   "analyst": "2024-25: r 0.801, MAE 21.61, mean predicted 30.74 vs actual 52.35; 2025-26: r 0.850, MAE 19.36, mean predicted 32.44 vs actual 51.80; pooled: r 0.818, MAE 20.48, mean predicted 31.59 vs actual 52.08.",
+   "source": "data/par/step4.json"
+  },
+  {
+   "id": "par_stability_amended",
+   "title": "PAR per 90 carries over between seasons",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "A player's PAR per 90 in one season moderately predicts the next (r 0.53).",
+   "analyst": "Pearson r 0.5261, 95% [0.4230, 0.6157], Spearman 0.5188, n 219.",
+   "source": "data/par/step4.json"
+  },
+  {
+   "id": "par_team_registered",
+   "title": "Team PAR tracks the table (registered k)",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "Clubs with more PAR finished higher (correlation 0.82), but PAR + 20 misses actual points by about 32 on average.",
+   "analyst": "2024-25: r 0.801, MAE 32.90, mean predicted 20.22 vs actual 52.35; 2025-26: r 0.850, MAE 31.54, mean predicted 20.26 vs actual 51.80; pooled: r 0.818, MAE 32.22, mean predicted 20.24 vs actual 52.08.",
+   "source": "data/par/step4.json"
+  },
+  {
+   "id": "par_stability_registered",
+   "title": "PAR per 90 carries over between seasons (registered k)",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "A player's PAR per 90 in one season moderately predicts the next (r 0.53).",
+   "analyst": "Pearson r 0.5261, 95% [0.4230, 0.6157], Spearman 0.5188, n 219.",
+   "source": "data/par/step4.json"
+  },
+  {
+   "id": "diamonds_retro",
+   "title": "Did last season's diamonds shine?",
+   "verdict": "DESCRIPTIVE",
+   "verdict_plain": "Description",
+   "scout": "Of the 2024-25 diamonds who played regularly in 2025-26, 6 of 21 were in their position's top 20%, against 0 of 10 other eligible players.",
+   "analyst": "Diamonds 0.286 (Wilson 95% [0.138, 0.500]); non-diamonds 0.000 ([0.000, 0.278]); difference +0.286, Newcombe 95% [-0.029, +0.500].",
+   "source": "data/par/step6.json"
+  },
+  {
+   "id": "par_v2_baseline",
+   "title": "A fixed 20-point floor was too low",
+   "verdict": "DESCRIPTIVE",
+   "scout": "A squad of fringe players is worth about 40 points, not 20; with that floor squad PAR misses the table by about 8 points.",
+   "analyst": "c = 39.99, 95% [36.82, 43.16]; MAE v1 20.48 -> v2 8.13 (leave-one-season-out 8.21); r 0.829.",
+   "source": "data/par_v2/par_v2.json",
+   "verdict_plain": "Description"
+  },
+  {
+   "id": "transitions_team_vs_player",
+   "title": "After a turnover, the team matters more than the player",
+   "verdict": "DESCRIPTIVE",
+   "scout": "What happens after a player loses the ball depends more on his team's set-up than on him; player-level numbers here are mostly noise.",
+   "analyst": "regain5: team 0.0000, player 0.0018 of variance, team/(team+player) 0.01; split-half r team 0.07, player 0.13; progression_m: team 0.0000, player 0.0027 of variance, team/(team+player) 0.00; split-half r team -0.14, player 0.17; final_third: team 0.0000, player 0.0070 of variance, team/(team+player) 0.00; split-half r team 0.02, player 0.41; box: team 0.0001, player 0.0016 of variance, team/(team+player) 0.05; split-half r team -0.20, player 0.07; foul10: team 0.0007, player 0.0006 of variance, team/(team+player) 0.54; split-half r team 0.47, player 0.15; scramble_x: team 0.0000, player 0.0075 of variance, team/(team+player) 0.00; split-half r team -0.22, player 0.06; shot_a: team 0.0006, player 0.0007 of variance, team/(team+player) 0.50; split-half r team 0.44, player 0.13; xg_a: team 0.0013, player 0.0000 of variance, team/(team+player) 1.00; split-half r team 0.44, player 0.07.",
+   "source": "data/transitions/summary.json",
+   "verdict_plain": "Description"
+  },
+  {
+   "id": "promising_reliability",
+   "title": "Ending promising attacks is a stable habit",
+   "verdict": "DESCRIPTIVE",
+   "scout": "How often a player ends promising attacks repeats from one half of the season to the other (r 0.90), partly because it follows how much of the ball he gets.",
+   "analyst": "threshold 0.03; split-half r ended per 90 0.896 [0.879, 0.912]; above expected per 90 0.298 [0.204, 0.380].",
+   "source": "data/promising/summary.json",
+   "verdict_plain": "Description"
+  }
+ ],
+ "scout_templates": [
+  {
+   "id": "elite_ovr",
+   "rule": "OVR >= 95",
+   "text": "Elite {group_noun}: standout {s1_word}."
+  },
+  {
+   "id": "high_risk_creator",
+   "rule": "gains_p90 pct >= 90 AND turnovers_p90 pct >= 85",
+   "text": "High-risk, high-reward {s1_noun}: among the top 10% for value gained but gives the ball away often."
+  },
+  {
+   "id": "elite",
+   "rule": "OVR >= 90 AND s1 >= 80 AND s2 >= 80",
+   "text": "Elite {group_noun}: top-level {s1_word} and {s2_word}."
+  },
+  {
+   "id": "secure",
+   "rule": "turnovers_p90 pct <= 25 AND s1 >= 70",
+   "text": "Secure {s1_noun} who rarely loses the ball; also good at {s2_word}."
+  },
+  {
+   "id": "specialist",
+   "rule": "s1 >= 80 AND s2 < 50",
+   "text": "Specialist {s1_noun}: {s1_word} stands out, the rest is below the group's middle."
+  },
+  {
+   "id": "two_strengths",
+   "rule": "s1 >= 70 AND s2 >= 70",
+   "text": "Strong at {s1_word} and {s2_word}."
+  },
+  {
+   "id": "below_level",
+   "rule": "OVR < 25",
+   "text": "Below his position's level on value added; best area: {s1_word}."
+  },
+  {
+   "id": "default",
+   "rule": "otherwise",
+   "text": "Solid {group_noun}; best areas: {s1_word} and {s2_word}."
+  }
+ ],
+ "scout_risk_clause": "if the top risk flag pct >= 85 and the template is not high_risk_creator, append ' Watch: {risk_phrase}.'",
+ "scout_risk_phrases": {
+  "turnovers_p90": "loses the ball often",
+  "losses_p90": "his mistakes cost a lot of value",
+  "counters_conceded_p90": "his turnovers lead to counter-attacks",
+  "unusualness": "unusual profile, harder to predict at a new club"
+ },
+ "off_ball_note": "Event data record on-ball actions only: the defending team's shape, distances and runs without the ball (rest-defence positioning) are not observed; these measures describe what happened next on the ball."
+}
