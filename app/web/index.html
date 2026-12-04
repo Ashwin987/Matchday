@@ -1,32 +1,45 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-view="scout">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tactical platform</title>
-<link rel="stylesheet" href="/web/css/app.css">
+<title>Matchday · Tactical platform</title>
+<link rel="stylesheet" href="/web/css/tokens.css">
+<link rel="stylesheet" href="/web/css/matchday.css">
 <link rel="icon" href="data:,">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
-  <div class="brand"><span class="dot" aria-hidden="true"></span>Tactical platform <span class="sub">Premier League 2024-25 to 2026-27 round 10 · local only</span></div>
-  <nav aria-label="Main">
-    <a href="#/findings">Findings</a>
-    <a href="#/teams">Teams</a>
-    <a href="#/players">Players</a>
-    <a href="#/scouting">At another club</a>
-    <a href="#/compare">Compare</a>
-    <a href="#/matches">Matches</a>
-    <a href="#/value">Value</a>
-    <a href="#/transfer">Transfer Room</a>
-    <a href="#/movers">Movers</a>
-    <a href="#/models">Models</a>
-  </nav>
-  <button id="theme" class="ghost" type="button" aria-label="Toggle light and dark theme">Theme</button>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="#/hub" aria-label="Matchday home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#17213F" stroke="#F5B83D" stroke-width="2"/><path d="M16 7l3 5.5 6 .9-4.4 4.2 1 6L16 20.7 10.4 23.6l1-6L7 13.4l6-.9z" fill="#F5B83D"/></svg>
+      MATCHDAY
+    </a>
+    <nav class="modes" aria-label="Modes">
+      <a href="#/hub" data-mode="hub">HUB</a>
+      <a href="#/player" data-mode="players">PLAYERS</a>
+      <a href="#/clubs" data-mode="clubs">CLUBS</a>
+      <a href="#/transfer" data-mode="transfer">TRANSFER ROOM</a>
+      <a href="#/results" data-mode="results">RESULTS</a>
+    </nav>
+    <div class="tools">
+      <div class="gsearch" id="gsearch">
+        <label class="sr" for="gsearch-input">Search players and clubs</label>
+        <input id="gsearch-input" type="search" placeholder="Search players and clubs" autocomplete="off" role="combobox"
+               aria-expanded="false" aria-controls="gsearch-list" aria-autocomplete="list">
+        <ul id="gsearch-list" role="listbox" aria-label="Search results"></ul>
+      </div>
+      <div class="viewswitch" role="group" aria-label="View">
+        <button type="button" data-view="scout" aria-pressed="true">Scout view</button>
+        <button type="button" data-view="analyst" aria-pressed="false">Analyst view</button>
+      </div>
+    </div>
+  </div>
 </header>
 <main id="main" tabindex="-1"><p class="muted">Loading…</p></main>
-<footer class="foot">Data: WhoScored match pages, private research, local use only. Every number is read from frozen model outputs; nothing is fetched from the internet.</footer>
+<footer class="foot">Premier League 2024-25 to 2026-27 round 10 · WhoScored match pages, private research, local use only. Every number is read
+  from frozen model outputs; nothing is fetched from the internet.</footer>
 <script type="module" src="/web/js/main.js"></script>
 </body>
 </html>

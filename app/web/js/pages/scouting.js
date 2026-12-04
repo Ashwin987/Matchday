@@ -26,6 +26,11 @@ export async function render(el, [pid]) {
   if (!id) { const r = await get("/players?search=Bruno%20Fernandes&limit=1"); id = r.results[0]?.player_id; run(); }
   let C;
   try { C = await get(`/players/${id}/scouting`); } catch (e) { el.append(h("p", { class: "err" }, e.message)); return; }
+  renderCard(el, C);
+}
+
+// the scouting card itself (also used by the v3 player page, 'At another club' tab)
+export function renderCard(el, C) {
   const head = h("section", { class: "card", style: "margin-top:16px" }, [
     h("div", { class: "row" }, [h("h2", { style: "margin:0" }, C.name), badge("DESCRIPTIVE", h), badge("EXPLORATORY", h)]),
     metaRow([`${C.team}`, `roles-v1 role ${C.role}: ${C.role_name} (listed ${C.listed_position || "?"})`,

@@ -2,9 +2,10 @@ import { get } from "../api.js";
 import { h, s, figure, pitchSvg, py, fmt, sgn, CAT } from "../svg.js";
 
 // Animated SVG replay of a player's top 10 actions, each with its full possession (phases v1.5).
-export async function renderHighlights(el, pid, season, option, pen = false) {
+export async function renderHighlights(el, pid, season, option, pen = false, base = null) {
   const H = await get(`/highlights/${pid}?season=${season}${option ? `&option=${option}` : ""}${pen ? "&include_penalties=true" : ""}`);
-  const nav = (o, p) => (location.hash = `#/players/${pid}/highlights?season=${season}&option=${o}${p ? "&pen=1" : ""}`);
+  const nav = (o, p) => (location.hash = `${base || `#/players/${pid}/highlights`}?season=${season}&option=${o}${p ? "&pen=1" : ""}`);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // reduced motion: no animation, each clip is drawn complete
   const penBox = h("label", {}, [h("input", { type: "checkbox", checked: pen, onchange: (e) => nav(H.option, e.target.checked) }), " include penalties"]);
   const osel = h("select", { "aria-label": "Highlight type", onchange: (e) => nav(e.target.value, pen) },
     Object.entries(H.options).map(([k, v]) => h("option", { value: k, selected: k === H.option }, `${v}${k === H.default_option ? " (default)" : ""}`)));
@@ -48,6 +49,7 @@ export async function renderHighlights(el, pid, season, option, pen = false) {
       `${mine ? a.player.split(" ").pop() + " " : ""}${sgn(a.value, 3)}`));
   }
   function tick(ts) {
+    if (still) { while (k < A().length) { commit(A()[k]); k++; } k = A().length - 1; draw(1); stop(); if (autoplay && ci < H.clips.length - 1) { load(ci + 1); start(); } else { autoplay = false; auto.setAttribute("aria-pressed", "false"); } return; }
     const dt = last ? (ts - last) / 1000 : 0; last = ts;
     prog += dt * +speed.value * Math.max(1.2, A().length / 4);
     while (prog >= 1 && k < A().length) { commit(A()[k]); k++; prog -= 1; }

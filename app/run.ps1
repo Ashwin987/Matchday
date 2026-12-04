@@ -7,5 +7,6 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 if ($Build -or -not (Test-Path "app\data\meta.json")) { python app\build_data.py }
 if ($Build -or -not (Test-Path "app\data\v2\meta.json")) { python app\build_data_v2.py }
-Write-Host "Tactical platform: http://127.0.0.1:$Port/  (Ctrl+C to stop; bound to 127.0.0.1 only)"
+if ($Build -or -not (Test-Path "app\data\v3\meta.json")) { python app\build_data_v3.py export }
+Write-Host "Matchday (tactical platform): http://127.0.0.1:$Port/  (Ctrl+C to stop; bound to 127.0.0.1 only)"
 python app\server.py --port $Port

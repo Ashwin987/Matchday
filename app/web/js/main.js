@@ -1,45 +1,85 @@
 import { h } from "./svg.js";
+import { get } from "./api.js";
+import { view, setView, initials, chip, colours } from "./ui.js";
 
+// App v3 "Matchday" pages + every v1/v2 page (reachable from RESULTS > For analysts).
 const PAGES = {
+  hub: () => import("./pages/hub.js"), player: () => import("./pages/player.js"), clubs: () => import("./pages/clubs.js"),
+  club: () => import("./pages/club.js"), transfer: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
+  // v1 / v2 pages (unchanged)
   findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), players: () => import("./pages/players.js"),
   scouting: () => import("./pages/scouting.js"), compare: () => import("./pages/compare.js"), matches: () => import("./pages/matches.js"),
-  movers: () => import("./pages/movers.js"), models: () => import("./pages/models.js"),
-  value: () => import("./pages/value.js"), transfer: () => import("./pages/transfer.js"),
+  movers: () => import("./pages/movers.js"), models: () => import("./pages/models.js"), value: () => import("./pages/value.js"),
+  "transfer-v2": () => import("./pages/transfer.js"),
 };
-const TITLES = { findings: "Findings", teams: "Teams", players: "Players", scouting: "At another club", compare: "Compare",
-  matches: "Matches", movers: "Movers", models: "Models", value: "Value to the club", transfer: "Transfer Room" };
+const TITLES = { hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", transfer: "Transfer Room", results: "Results", findings: "Findings",
+  teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", models: "Models",
+  value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
+const MODE = { hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", teams: "results",
+  transfer: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", models: "results", value: "results" };
 
-// ---------------------------------------------------------------------------------------------- theme
-const root = document.documentElement;
-function setTheme(t) { if (t) root.dataset.theme = t; else delete root.dataset.theme; try { localStorage.setItem("theme", t || ""); } catch (e) { /* storage blocked */ } }
-try { const t = localStorage.getItem("theme"); if (t) root.dataset.theme = t; } catch (e) { /* storage blocked */ }
-document.getElementById("theme").addEventListener("click", () => {
-  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  setTheme(dark ? "light" : "dark");
+// ---------------------------------------------------------------------------------------------- view switch
+const sw = document.querySelectorAll(".viewswitch button");
+function paintSwitch() { sw.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view()))); document.documentElement.dataset.view = view(); }
+sw.forEach((b) => b.addEventListener("click", () => { if (b.dataset.view !== view()) { setView(b.dataset.view); paintSwitch(); route(true); } }));
+paintSwitch();
+
+// ---------------------------------------------------------------------------------------------- global search (players and clubs, accent-insensitive on the server)
+const gi = document.getElementById("gsearch-input"), gl = document.getElementById("gsearch-list");
+let gt = null, gk = -1;
+const gItems = () => [...gl.querySelectorAll("a")];
+function gClose() { gl.replaceChildren(); gi.setAttribute("aria-expanded", "false"); gk = -1; }
+async function gRun() {
+  const q = gi.value.trim();
+  if (!q) { gClose(); return; }
+  const R = await get(`/v3/search?q=${encodeURIComponent(q)}`);
+  const out = [];
+  if (R.players.length) out.push(h("li", { class: "grp", role: "presentation" }, "Players"));
+  for (const p of R.players) out.push(h("li", { role: "presentation" }, h("a", { href: `#/player/${p.player_id}`, role: "option", "aria-selected": "false" },
+    [h("span", { class: "photo", style: "width:28px;height:28px;font-size:11px", "aria-hidden": "true" }, p.initials), h("span", {}, p.name),
+      h("span", { class: "muted tiny", style: "margin-left:auto" }, p.team || "")])));
+  if (R.clubs.length) out.push(h("li", { class: "grp", role: "presentation" }, "Clubs"));
+  for (const c of R.clubs) out.push(h("li", { role: "presentation" }, h("a", { href: `#/club/${c.team_id}`, role: "option", "aria-selected": "false" },
+    [chip(c.team, null, c.colours, false)])));
+  if (!out.length) out.push(h("li", { class: "grp", role: "presentation" }, "No match"));
+  gl.replaceChildren(...out); gi.setAttribute("aria-expanded", "true"); gk = -1;
+}
+gi.addEventListener("input", () => { clearTimeout(gt); gt = setTimeout(gRun, 160); });
+gi.addEventListener("keydown", (e) => {
+  const it = gItems();
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); if (!it.length) return;
+    gk = e.key === "ArrowDown" ? Math.min(it.length - 1, gk + 1) : Math.max(0, gk - 1);
+    it.forEach((a, i) => a.setAttribute("aria-selected", String(i === gk)));
+  } else if (e.key === "Enter" && it.length) { e.preventDefault(); location.hash = (it[Math.max(0, gk)]).getAttribute("href"); gi.value = ""; gClose(); }
+  else if (e.key === "Escape") gClose();
 });
+gl.addEventListener("click", () => { gi.value = ""; setTimeout(gClose, 0); });
+gi.addEventListener("blur", () => setTimeout(gClose, 200));
 
 // ---------------------------------------------------------------------------------------------- router
 let stop = null;
-async function route() {
-  const [path, query = ""] = (location.hash || "#/findings").split("?");
-  const [, page = "findings", ...rest] = path.split("/");
-  const name = PAGES[page] ? page : "findings";
+async function route(keepScroll = false) {
+  const [path, query = ""] = (location.hash || "#/hub").split("?");
+  const [, page = "hub", ...rest] = path.split("/");
+  const name = PAGES[page] ? page : "hub";
   const params = new URLSearchParams(query);
-  document.querySelectorAll("nav a").forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === `#/${name}`));
-  if (document.querySelector(`nav a[href="#/${name}"]`)) document.querySelector(`nav a[href="#/${name}"]`).setAttribute("aria-current", "page");
-  document.title = `${TITLES[name]} · Tactical platform`;
+  document.querySelectorAll(".modes a").forEach((a) => (a.dataset.mode === MODE[name] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  document.title = `${TITLES[name]} · Matchday`;
   if (stop) { try { stop(); } catch (e) { /* ignore */ } stop = null; }
   const main = document.getElementById("main");
+  const y = scrollY;
   main.replaceChildren(h("p", { class: "muted" }, "Loading…"));
   try {
     const mod = await PAGES[name]();
     const node = h("div");
     stop = (await mod.render(node, rest.filter(Boolean), params)) || null;
     main.replaceChildren(node);
-    main.focus({ preventScroll: true });
+    if (keepScroll) scrollTo(0, y); else main.focus({ preventScroll: true });
   } catch (e) {
     main.replaceChildren(h("p", { class: "err" }, `Could not load this page: ${e.message}`));
   }
 }
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => route(false));
 route();
+export { route };

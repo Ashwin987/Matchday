@@ -42,7 +42,7 @@ export function metricRow(m, { showRel = true } = {}) {
   return row;
 }
 
-function blocksView(P) {
+export function blocksView(P) {
   const wrap = h("div", { class: "blocks" });
   for (const b of P.blocks) {
     wrap.append(h("h3", { class: "blockh" }, `${b.block} (${b.items.length} of ${b.quota})`));
@@ -74,7 +74,7 @@ function arrows(svg, pts, colf) {
 }
 const TYPECOL = { Tackle: CAT[0], Interception: CAT[1], BallRecovery: CAT[2], Clearance: CAT[3], Block: CAT[6] };
 
-function mapsView(P) {
+export function mapsView(P) {
   const M = P.maps, g = P.group, out = [];
   if (["CB", "FB", "DM/CM"].includes(g)) {
     const a = pitchSvg(); dots(a, M.defensive, { fill: (p) => TYPECOL[p.type], tipf: (p) => p.type });

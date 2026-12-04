@@ -1,0 +1,52 @@
+{
+ "version": "app-v3-matchday",
+ "note": "Display rules for the App v3 'Matchday' front end. Story beats and plain sentences are generated from frozen outputs with these rules; nothing here changes a model, a verdict or a verification rule.",
+ "season": "2025-26",
+ "simulator": {
+  "players": "2025-26 units with 900+ minutes (data/par/diamonds_pool_2025_26.parquet: the PAR pipeline's M0 forecast, pv-v1.2)",
+  "clubs": "the 20 clubs of the scouting cards (current data: 2026-27)",
+  "par38": "(forecast per 90 - PAR v2 replacement level of his position group) x 38 x k x b, k and b from app/data/par/departure_bk.json (amendment 1); range from the M0 90% forecast interval",
+  "no_forecast": "goalkeepers and players without M0 units keep the Transfer Room rule: shrunk own value, flagged 'no M0 forecast'",
+  "mismatch_words": {
+   "close_below": 0.57,
+   "very_different_from": 0.72,
+   "words": ["close to how he plays now", "somewhat different", "very different"],
+   "basis": "tertiles (rounded) of all 6,780 card x club mismatches in app/data/scouting.json (33rd pct 0.569, 67th pct 0.719)"
+  },
+  "displacement_band": 0.02,
+  "displacement_basis": "scouting.json disp_band: |his usage - the club's top ball-user's usage| <= 0.02 = they would share the ball",
+  "risk_flag_from_pct": 85,
+  "risk_basis": "same cut-off as the Scout summary risk clause (plain_language scout_risk_clause)"
+ },
+ "risk_reward": {
+  "ratio": "gains per 90 / value lost per 90 (positions v2 group peers, data/par ratings)",
+  "words": [[1.5, "Clearly worth it"], [1.0, "Worth it, just"], [0.0, "Costs more than it brings"]],
+  "basis": "ratio >= 1.5, >= 1.0, below 1.0"
+ },
+ "scout_view": {
+  "hide_reliability_below": 0.4,
+  "always_shown": ["gk_goals_prevented_p90", "gk_goals_prevented_per_sot"],
+  "always_shown_note": "noisy over one season",
+  "range_words": "likely between {lo} and {hi}"
+ },
+ "transitions": {
+  "player_shown_in_scout_view": [],
+  "player_reliable": ["final_third"],
+  "team_shown": ["shot_a", "xg_a"],
+  "team_label": "descriptive; moderate reliability (split-half r about 0.44)"
+ },
+ "club_xi": {
+  "formation": "4-2-3-1",
+  "slots": [["GK", 1], ["FB", 2], ["CB", 2], ["DM/CM", 2], ["W", 2], ["AM", 1], ["ST", 1]],
+  "fallback": {"GK": [], "CB": ["FB", "DM/CM"], "FB": ["CB", "W"], "DM/CM": ["AM", "CB"], "AM": ["W", "DM/CM"], "W": ["AM", "ST", "FB"], "ST": ["W", "AM"]},
+  "rule": "most PAR v2 minutes at the club in the season per slot; a slot with too few players in its group is filled by the next most-used player of a neighbouring group, marked 'out of position'"
+ },
+ "stories": {
+  "turnovers": "highest-PAR 2025-26 player whose turnovers-per-90 or value-lost percentile is >= 85 (title says turnovers or mistakes, whichever is higher)",
+  "departure": "2025-26 club whose most valuable player (PAR v2) has the largest share of the squad's positive PAR (dependency), skipping the turnovers story's player",
+  "bargain": "the top-ranked 2025-26 diamond (v2 rule)"
+ },
+ "chance_quality_words": {"good_from": 0.12, "average_from": 0.08, "words": ["good", "average", "low"], "basis": "npxG per non-penalty shot; about the league average for outfield shooters is 0.10"},
+ "transitions_finding": {"team_led_above": 0.6, "player_led_below": 0.4, "basis": "team share of the between-unit variance (team / (team + player))"},
+ "big_six": ["Arsenal", "Chelsea", "Liverpool", "Man City", "Man Utd", "Tottenham"]
+}

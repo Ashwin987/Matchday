@@ -824,6 +824,12 @@ def plain_language():
     return js(store_par().language)
 
 
+# ---------------------------------------------------------------------------------------------- App v3 (Matchday) view models
+if (DATA / "v3" / "diamonds_pool_2025_26.parquet").exists():
+    import v3 as _v3                                            # app/v3.py: story beats and plain sentences (read-only)
+    _v3.register(app, sys.modules[__name__])
+
+
 # ---------------------------------------------------------------------------------------------- front end
 @app.get("/")
 def index():

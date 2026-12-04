@@ -1,0 +1,50 @@
+{
+ "version": "results-v3",
+ "note": "Why each finding matters (plain words) and which recorded model or settings hash backs it. Findings, verdicts and numbers come from app/content/plain_language_v3.json; this file adds context only.",
+ "why": {
+  "style": "We can describe how a team plays in numbers that hold up next week, so style tags on club pages mean something.",
+  "opponent": "Judge a team's style against who it played: a deep block against Man City says little about the side.",
+  "context": "Shot and pass quality models do not need to know the team; the same yardstick works for every club.",
+  "system": "Do not pay extra for 'system fit' on value: what a player adds travels with him.",
+  "profiles": "Expect a signing to play more like a typical player in his role, whatever the new manager's style.",
+  "shrinkage": "Forecast a signing from his own record, pulled toward his role's norm; nothing we tried did clearly better.",
+  "risk": "Two players can lose the ball equally often and still be worth very different amounts.",
+  "unusual": "Unusual players may be harder to predict after a move; a reason to scout them more, not a rule yet.",
+  "model:xg": "Chance quality numbers (xG) are trustworthy on matches the model never saw.",
+  "model:pv": "Possession value, the base of every rating and points figure here, held up on unseen matches.",
+  "model:xpass": "Pass difficulty is measured well enough to credit players for hard completions.",
+  "model:style": "Team style ratings forecast the next match better than simple averages.",
+  "model:roles": "Roles group players by what they do on the ball; they describe, they do not predict.",
+  "model:sf_v1": "The first system-fit model found no effect of team style on value.",
+  "model:movers": "On players who changed clubs, no method beat the simple forecast by enough to prove it.",
+  "model:sf_v2_iv": "This design could not separate the system's effect from everything else, so it says nothing either way.",
+  "model:sf_v2_es": "New managers did not change players' value beyond what chance alone produces.",
+  "model:sf_v3_a": "Profiles after a move are predictable from the role template.",
+  "model:sf_v3_b": "Recorded result for the mismatch test on the earlier sample; the fresh-data test is still to come.",
+  "model:sf_v3_robust": "Robustness checks point the same way but are not a formal test.",
+  "par_b": "Goal difference converts to league points at about 0.7 a goal: the exchange rate behind every points figure.",
+  "par_k_registered": "The pre-set conversion from value to goals failed, so points use a labelled fix (amendment 1).",
+  "par_team_amended": "Squad value tracks the table, which makes club-level points figures usable.",
+  "par_stability_amended": "One season of points above replacement is a fair guide, not a guarantee, for the next.",
+  "par_team_registered": "The pre-set version of the club check, kept for the record.",
+  "par_stability_registered": "The pre-set version of the stability check, kept for the record.",
+  "diamonds_retro": "The original diamonds rule picked players who kept performing, though the sample is small.",
+  "diamonds_retro_v2": "The current diamonds rule (outside the big six) also points the right way, but on very few players.",
+  "par_v2_baseline": "A squad of fringe players would still win about 40 points, so points above replacement are counted from there.",
+  "transitions_team_vs_player": "Do not judge a player on what happens after he loses the ball; it is mostly the situation.",
+  "promising_reliability": "How often a player kills promising attacks is a stable habit worth knowing; whether he does it more than expected is not yet."
+ },
+ "hash_ref": {
+  "style": "style", "context": "xg", "system": "sf_v1", "profiles": "sf_v3_a", "shrinkage": "movers", "unusual": "sf_v3_b",
+  "model:xg": "xg", "model:pv": "pv", "model:xpass": "xpass", "model:style": "style", "model:roles": "roles", "model:sf_v1": "sf_v1",
+  "model:movers": "movers", "model:sf_v2_iv": "sf_v2_iv", "model:sf_v2_es": "sf_v2_es", "model:sf_v3_a": "sf_v3_a", "model:sf_v3_b": "sf_v3_b",
+  "model:sf_v3_robust": "sf_v3_robust"
+ },
+ "settings_ref": {
+  "par_b": "config/par_diamonds.json", "par_k_registered": "config/par_diamonds.json", "par_team_amended": "config/par_diamonds_amendment1.json",
+  "par_stability_amended": "config/par_diamonds_amendment1.json", "par_team_registered": "config/par_diamonds.json",
+  "par_stability_registered": "config/par_diamonds.json", "diamonds_retro": "config/par_diamonds.json",
+  "diamonds_retro_v2": "config/par_v2_transitions.json", "par_v2_baseline": "config/par_v2_transitions.json",
+  "transitions_team_vs_player": "config/par_v2_transitions.json", "promising_reliability": "config/par_v2_transitions.json"
+ }
+}

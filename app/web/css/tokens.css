@@ -1,0 +1,64 @@
+/* App v3 "Matchday" design tokens. Local fonts only (installed system fonts, no font files, no downloads). Contrast (WCAG): text #F2F5FA >= 11.2:1 and
+   muted #9AA6C2 >= 5.0:1 on every surface below (checked in tests/test_app_v3.py). Blue text is used only on --bg, --panel and
+   --raised (>= 4.95:1); on --overlay and --line, blue is used for borders and fills only. Meaning is never red vs green:
+   blue = good / interactive, orange = risk, gold = ratings, rewards and highlights. */
+:root {
+  /* surfaces, 4 levels + lines */
+  --bg: #0B1020;
+  --panel: #111933;
+  --raised: #17213F;
+  --overlay: #1F2B4F;
+  --line: #263457;
+  /* text */
+  --text: #F2F5FA;
+  --muted: #9AA6C2;
+  /* accents */
+  --gold: #F5B83D;
+  --blue: #4C8DFF;
+  --orange: #FF8A4C;
+  --gold-soft: rgba(245, 184, 61, 0.14);
+  --blue-soft: rgba(76, 141, 255, 0.16);
+  --orange-soft: rgba(255, 138, 76, 0.15);
+  /* type */
+  --font-display: "Bahnschrift", "Arial Narrow", sans-serif;
+  --font-body: "Segoe UI", system-ui, sans-serif;
+  /* shape and motion */
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 18px;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  --focus: 0 0 0 3px var(--gold);
+  --dur: 0.5s;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* aliases for the v1/v2 pages and the SVG toolkit (src/viz palette mapped onto the tokens; no red/green meaning) */
+  --surface: var(--bg);
+  --card: var(--panel);
+  --ink: var(--text);
+  --faint: var(--muted);
+  --grid: var(--line);
+  --axis: #3A4B78;
+  --mid: var(--raised);
+  --pitch: #0E1730;
+  --pitch-line: #4D5F8F;
+  --c1: var(--blue);
+  --c2: var(--orange);
+  --c3: #6FD0C0;
+  --c4: var(--gold);
+  --c5: #E58AC1;
+  --c6: #A7D46F;
+  --c7: #A99CFF;
+  --c8: #F2F5FA;
+  --good: var(--blue);
+  --bad: var(--orange);
+  --over: var(--blue);
+  --under: var(--orange);
+  --neutral: var(--muted);
+  --radius: var(--r-m);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0s; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

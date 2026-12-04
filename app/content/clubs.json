@@ -1,0 +1,155 @@
+{
+ "note": "Club primary and secondary kit colours, used only as chips and bands (no crests, logos or photos).",
+ "clubs": [
+  {
+   "team_id": 13,
+   "team": "Arsenal",
+   "primary": "#EF0107",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 24,
+   "team": "Aston Villa",
+   "primary": "#670E36",
+   "secondary": "#95BFE5"
+  },
+  {
+   "team_id": 183,
+   "team": "Bournemouth",
+   "primary": "#DA291C",
+   "secondary": "#000000"
+  },
+  {
+   "team_id": 189,
+   "team": "Brentford",
+   "primary": "#E30613",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 211,
+   "team": "Brighton",
+   "primary": "#0057B8",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 184,
+   "team": "Burnley",
+   "primary": "#6C1D45",
+   "secondary": "#99D6EA"
+  },
+  {
+   "team_id": 15,
+   "team": "Chelsea",
+   "primary": "#034694",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 17,
+   "team": "Coventry",
+   "primary": "#7FC4EA",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 162,
+   "team": "Crystal Palace",
+   "primary": "#1B458F",
+   "secondary": "#C4122E"
+  },
+  {
+   "team_id": 31,
+   "team": "Everton",
+   "primary": "#003399",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 170,
+   "team": "Fulham",
+   "primary": "#FFFFFF",
+   "secondary": "#000000"
+  },
+  {
+   "team_id": 214,
+   "team": "Hull",
+   "primary": "#F5A12D",
+   "secondary": "#000000"
+  },
+  {
+   "team_id": 165,
+   "team": "Ipswich",
+   "primary": "#3A64A3",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 19,
+   "team": "Leeds",
+   "primary": "#FFFFFF",
+   "secondary": "#1D428A"
+  },
+  {
+   "team_id": 14,
+   "team": "Leicester",
+   "primary": "#003090",
+   "secondary": "#FDBE11"
+  },
+  {
+   "team_id": 26,
+   "team": "Liverpool",
+   "primary": "#C8102E",
+   "secondary": "#F6EB61"
+  },
+  {
+   "team_id": 167,
+   "team": "Man City",
+   "primary": "#6CABDD",
+   "secondary": "#1C2C5B"
+  },
+  {
+   "team_id": 32,
+   "team": "Man Utd",
+   "primary": "#DA291C",
+   "secondary": "#FBE122"
+  },
+  {
+   "team_id": 23,
+   "team": "Newcastle",
+   "primary": "#241F20",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 174,
+   "team": "Nottingham Forest",
+   "primary": "#DD0000",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 18,
+   "team": "Southampton",
+   "primary": "#D71920",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 16,
+   "team": "Sunderland",
+   "primary": "#EB172B",
+   "secondary": "#FFFFFF"
+  },
+  {
+   "team_id": 30,
+   "team": "Tottenham",
+   "primary": "#FFFFFF",
+   "secondary": "#132257"
+  },
+  {
+   "team_id": 29,
+   "team": "West Ham",
+   "primary": "#7A263A",
+   "secondary": "#1BB1E7"
+  },
+  {
+   "team_id": 161,
+   "team": "Wolves",
+   "primary": "#FDB913",
+   "secondary": "#231F20"
+  }
+ ]
+}
