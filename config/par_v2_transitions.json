@@ -1,0 +1,115 @@
+{
+ "rules": {
+  "name": "PAR v2 fixes, npxG on the player card, transitions after turnovers, promising attacks ended",
+  "written": "2026-12-03",
+  "status": "written and committed BEFORE anything in Steps 1-5 was computed",
+  "builds_on": {
+   "par_v1": "config/par_diamonds.json + config/par_diamonds_amendment1.json (v1 outputs in data/par/ kept unchanged)",
+   "turnover_danger": "config/turnover_danger.json (turnovers, features, model classes and keep rule reused unchanged)"
+  },
+  "data": {
+   "development": [
+    "2024-25",
+    "2025-26"
+   ],
+   "partial": "2026-27 rounds 1-10 (roles.allowed_matches), descriptive only",
+   "players": "matched by player_id",
+   "off_ball_note": "Event data record on-ball actions only: the defending team's shape, distances and runs without the ball (rest-defence positioning) are not observed; these measures describe what happened next on the ball."
+  },
+  "outputs": {
+   "step1_2": "data/par_v2/",
+   "step3": "data/transitions/",
+   "step4": "data/promising/",
+   "app": "app/data/par_v2/ (app/data archived first to app/data_archive/pre_par_v2/ with hashes)"
+  },
+  "step1_par_v2": {
+   "a_replacement": "per positions v2 group, pooling both development seasons: R_raw = sum value / sum minutes x 90 over player-team-season rows with 270-899 minutes; G = minutes-weighted value/90 of all rows of the group in both development seasons; replacement_v2 = (M x R_raw + 1800 x G) / (M + 1800), M = pooled fringe minutes. The same level is used for 2024-25, 2025-26 and 2026-27 r1-10. Average level, b and k (amendment 1, headline; registered k also computed) and the 200 value/90 draws are those of v1",
+   "a_report": "v1 vs v2 replacement per group and season; 2025-26 striker PAR distribution (n, mean, median, p10, p90, share > 0) under v1 and v2",
+   "b_baseline": "c = mean over the 40 development team-seasons of (actual points - squad PAR v2), 95% t-interval; predicted points = squad PAR v2 + c. Report MAE and r: v1 (PAR v1 + 20) vs v2 (PAR v2 + c), plus a leave-one-season-out MAE for v2 (c estimated on the other season)",
+   "c_scout": {
+    "new_first_rule": {
+     "id": "elite_ovr",
+     "rule": "OVR >= 95",
+     "text": "Elite {group_noun}: standout {s1_word}."
+    },
+    "rest": "the v1 templates in the v1 order after it, unchanged; risk clause unchanged (appended unless the template is high_risk_creator)",
+    "report": "every player-season whose summary text changes (v1 vs v2)",
+    "check": "the consistency test re-evaluates the v2 rule order"
+   },
+   "d_diamonds": {
+    "exclude": [
+     "Arsenal",
+     "Chelsea",
+     "Liverpool",
+     "Man City",
+     "Man Utd",
+     "Tottenham"
+    ],
+    "rule": "eligibility as v1 except that the club test is 'not one of the six traditional big clubs' (by team name, any finish) instead of 'outside the season's top 6 by points'; score, forecast (M0 refit, seasons <= S), tags and shortlist as v1; uses v2 replacement levels",
+    "retro": "the 2024-25 list under the new rule with 2024-25 data only (b, k refitted on 2024-25; replacement pooled over 2024-25 only for the retro list); outcome and intervals as v1",
+    "report": "both rules (v1 top-6-by-points and v2 big-six) for 2025-26 and the retro check"
+   }
+  },
+  "step2_npxg": {
+   "check": "recompute npxG per player-season from data/model/xg_shots.parquet (is_penalty == False) with xg-v1.2 predictions and compare with every exported npxG metric (positions v2 npxg_p90, xg_per_shot, goals_minus_xg_p90, set_piece_npxg_p90, xa_p90; app player_xg npxg; turnover-danger windows); list each metric with max abs difference and whether penalties are excluded",
+   "card": "per player-team-season: npxG per 90, npxG per non-penalty shot, non-penalty goals - npxG (total and per 90) with a 90% interval from 2000 bootstrap resamples of the player's non-penalty shots (goal - xG summed), seed 20501"
+  },
+  "step3_transitions": {
+   "universe": "counted outfield turnovers of the turnover-danger table followed by an opponent possession (its window-a possession exists); development seasons for models; 2026-27 r1-10 descriptive",
+   "window": "from the turnover time t to min(t + 10 s, time of the last action of that opponent possession)",
+   "outcomes": {
+    "regain5": "binary: the losing team's next possession (phases v1.5) starts at or before t + 5 s",
+    "progression_m": "continuous: max(0, furthest opponent x reached in the window - (105 - x of the turnover)), metres, opponent's attacking frame; points = start of every opponent action in the window and the end of its successful passes, carries, crosses and take-ons",
+    "final_third": "binary: an opponent point in the window with x >= 70",
+    "box": "binary: an opponent point in the window inside the box (x >= 88.5, 13.84 <= y <= 54.16)",
+    "foul10": "binary: a foul committed by the losing team in the window (actions_v2 type foul); 'tactical' cannot be told apart from other fouls in event data",
+    "scramble_x": "continuous, defined only when present: x (losing team's frame, metres from its own goal) of the losing team's first defensive action in the window (tackle, interception, clearance, block, ball recovery, foul); lower = deeper = had to run back",
+    "shot_a / xg_a": "shot conceded in the opponent possession and its npxG: the turnover-danger outcomes and expectations, reused unchanged"
+   },
+   "features_model_keep_rule": "identical to config/turnover_danger.json: features x, y, type, phase, game state, home, own and opponent pre-match style axes; calibrated HGB vs 18-zone x type baseline (Laplace rate or mean); 5 match-grouped folds (seed 20241); keep the model only if it beats the baseline in all 5 folds (log loss / MSE) AND its pooled calibration error <= baseline + 0.002; otherwise the baseline",
+   "player": "per player-season (outfield, >= 900 minutes): actual - expected per 100 turnovers in the universe, 90% match-bootstrap interval (1000, seed 20503), percentile within positions v2 group (same season), split-half reliability (odd vs even matches, development, >= 1,800 minutes; Spearman-Brown when r > 0) with a 90% bootstrap interval",
+   "team": "per team-season (the losing team): actual - expected per 100 turnovers, 90% match-bootstrap interval, split-half reliability across the 40 development team-seasons (odd vs even matches), Spearman-Brown, 90% bootstrap interval",
+   "variance": "per outcome, turnover-level residual (actual - expected), development seasons: linear mixed model with crossed random intercepts for team-season and player (ML, intercept only); shares = each variance / total and team / (team + player)",
+   "rest_defence_rank": "composite = mean of z-scores across the 40 development team-seasons of: regain5 (+), progression_m (-), box (-), xg_a (-) actual-minus-expected per 100 turnovers; top and bottom 5 per development season",
+   "honesty": "if player-level split-half r < 0.4 (or interval includes 0) the player measure is labelled unreliable; the team level is the main question"
+  },
+  "step4_promising": {
+   "possession": "phases v1.5 possession; its team = the team of its first action; team actions = its actions by that team",
+   "promising": "max pv-v1.2 p_scores over the team's actions in the possession >= threshold, and the team has no shot in the possession",
+   "ended": "the latest of (the team's last action in the possession if its result is fail) and (any counted turnover-danger turnover by the team in that possession at or after it); if that exists, its player ended the possession; otherwise nobody did",
+   "involvement": "a player with at least one team action in the possession",
+   "thresholds": [
+    0.03,
+    0.05,
+    0.08,
+    0.12,
+    0.2
+   ],
+   "choose": "the threshold with the highest split-half reliability (odd vs even matches, development, outfield, >= 1,800 minutes, Pearson r) of promising attacks ended per 90; ties -> the lower threshold; all thresholds reported",
+   "expected": "unit = a player's last action in each promising possession he was involved in (chosen threshold); y = he ended it; features: x, y, action type, p_scores at that action, phase, game state, home, own and opponent style axes; calibrated HGB vs 18-zone x action-type Laplace rate; same folds and keep rule as Step 3",
+   "player": "per player-season (outfield, >= 900 minutes): ended per 90, per 100 involvements, expected, ended above expected per 90 and per 100 involvements with 90% match-bootstrap intervals (1000, seed 20504), percentile within positions v2 group, split-half reliability",
+   "named": [
+    "Bruno Fernandes",
+    "Cole Palmer",
+    "Florian Wirtz",
+    "Bukayo Saka",
+    "Jérémy Doku",
+    "Rayan Cherki",
+    "Erling Haaland",
+    "Declan Rice",
+    "Martin Ødegaard"
+   ]
+  },
+  "step5": {
+   "export": "archive app/data (with hashes) to app/data_archive/pre_par_v2/, then write app/data/par_v2/",
+   "visuals": "reports/visuals/par_v2/: team rest-defence table; Bruno's turnovers coloured by what happened next (won back within 5 s / opponent reached the final third / shot conceded / other); Bruno's promising attacks ended map; actual vs expected scatters (transitions, promising) with named players labelled; added to reports/visuals/index.html (UTF-8)"
+  },
+  "seeds": {
+   "npxg_boot": 20501,
+   "transitions_boot": 20503,
+   "promising_boot": 20504,
+   "folds": 20241
+  }
+ },
+ "settings_sha256": "50d611948a062c9a019c9d54622690c7668a2f33305baba90b25d5f6b0c6ab7e"
+}
