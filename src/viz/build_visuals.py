@@ -42,7 +42,8 @@ SECTIONS = [("data", "Data"), ("xg", "xG model (xg-v1.2, development seasons, ou
             ("scouting", "Scouting cards (descriptive and exploratory; current data 2025-26 + 2026-27 rounds 1-10)"),
             ("positions", "Position cards (position-group percentiles with reliability; xDuel and PSxG baselines as pre-registered)"),
             ("positions_v2", "Position cards v2 (groups with hybrid flag, block quotas; v2 models CV-validated, test pending)"),
-            ("turnover_danger", "Turnover danger (actual vs expected opponent chances after turnovers; development out-of-fold, 2026-27 r1-10 descriptive)")]
+            ("turnover_danger", "Turnover danger (actual vs expected opponent chances after turnovers; development out-of-fold, 2026-27 r1-10 descriptive)"),
+            ("par", "Value to the club: points above replacement, club data and diamonds (k = amendment 1; rankings identical under the registered k)")]
 
 
 class Manifest:

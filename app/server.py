@@ -4,7 +4,8 @@
 
 Endpoints (all GET, all read-only): /findings, /teams, /teams/{id}, /players?search=, /players/{id},
 /players/{id}/scouting, /compare?a=&b=&season=, /matches?team=&season=, /matches/{id}, /movers, /models,
-/model-cards/{name}. The front end is served at / (hash routes) from app/web/. Data: app/data/ (app/build_data.py).
+/model-cards/{name}, /value (PAR leaderboard), /value/player/{id}, /value/departure, /clubs?season=, /clubs/{id},
+/transfer-room?season=, /plain-language. The front end is served at / (hash routes) from app/web/. Data: app/data/ (app/build_data.py).
 Players are always addressed by player_id.
 """
 import json
@@ -611,6 +612,141 @@ def model_card(name: str):
     if not name.endswith(".md") or "/" in name or "\\" in name or not p.exists():
         raise HTTPException(404, "no such model card")
     return p.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------------------------- value to the club (PAR)
+class StorePar:
+    """PAR, club data, diamonds, ratings and plain language (app/data/par/, app/content/; src/par.py export)."""
+
+    def __init__(self, data: Path = DATA / "par"):
+        pq = lambda n: pd.read_parquet(data / n)  # noqa: E731
+        self.par, self.clubs, self.pos = pq("par.parquet"), pq("clubs.parquet"), pq("clubs_positions.parquet")
+        self.ratings, self.scout = pq("ratings.parquet"), pq("scout_summaries.parquet")
+        self.diamonds = {"2025-26": pq("diamonds_2025_26.parquet"), "2024-25 (retro)": pq("diamonds_2024_25_retro.parquet")}
+        D = pq("departure_draws.parquet")
+        self.key = list(zip(D.season, D.player_id, D.team_id))
+        self.draws = D[[c for c in D.columns if c.startswith("d") and c[1:].isdigit()]].to_numpy()
+        self.idx = {k: i for i, k in enumerate(self.key)}
+        self.bk = json.loads((data / "departure_bk.json").read_text(encoding="utf-8"))
+        self.meta = json.loads((data / "par_meta.json").read_text(encoding="utf-8"))
+        self.language = json.loads((APP / "content" / "plain_language.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def store_par() -> StorePar:
+    return StorePar()
+
+
+PAR_COLS = ["season", "player_id", "team_id", "player_name", "team", "group", "minutes", "value_p90", "PAR", "PAR_lo", "PAR_hi",
+            "PAA", "PAA_lo", "PAA_hi", "PAR_per38", "PAR_per38_lo", "PAR_per38_hi", "label"]
+K_NOTE = ("k = amendment 1 (xG difference per unit of summed value, fitted with an intercept); the registered k (through the origin) "
+          "is near 0 and gives the same rankings with points about 48x smaller")
+
+
+@app.get("/value")
+def value(season: str = "2025-26", group: str | None = None, team_id: int | None = None, limit: int = Query(50, le=1000)):
+    P = store_par()
+    d = P.par[P.par.season == season]
+    if group:
+        d = d[d.group == group]
+    if team_id is not None:
+        d = d[d.team_id == team_id]
+    d = d.sort_values("PAR", ascending=False).head(limit)
+    return js({"season": season, "rows": rec(d[PAR_COLS]), "k_note": K_NOTE, "bk": P.bk["B"], "seasons": sorted(P.par.season.unique())})
+
+
+@app.get("/value/player/{player_id}")
+def value_player(player_id: int):
+    P = store_par()
+    d = P.par[P.par.player_id == player_id].sort_values("season")
+    if d.empty:
+        raise HTTPException(404, "no PAR rows for this player")
+    r = P.ratings[P.ratings.player_id == player_id]
+    sc = P.scout[P.scout.player_id == player_id]
+    rows = []
+    for x in rec(d[PAR_COLS]):
+        k = (x["season"], x["player_id"], x["team_id"])
+        rr = r[(r.season == k[0]) & (r.team_id == k[2])]
+        ss = sc[(sc.season == k[0]) & (sc.team_id == k[2])]
+        x["ovr"] = rr.iloc[0][["ovr", "ovr_lo90", "ovr_hi90", "low_minutes"]].to_dict() if len(rr) else None
+        x["blocks"] = {c.split("::", 1)[1]: v for c, v in rr.iloc[0].items() if c.startswith("block::") and pd.notna(v)} if len(rr) else {}
+        x["scout"] = {"text": ss.iloc[0].scout, "template": ss.iloc[0].template, "analyst": json.loads(ss.iloc[0].analyst)} if len(ss) else None
+        rows.append(x)
+    return js({"player_id": player_id, "rows": rows, "k_note": K_NOTE})
+
+
+@app.get("/value/departure")
+def value_departure(player: int, season: str, team_id: int | None = None, replacement: int | None = None,
+                    replacement_season: str | None = None):
+    """Points lost if the player leaves: replaced by (a) replacement level, (b) average, (c) a named player in his minutes."""
+    P = store_par()
+    d = P.par[(P.par.player_id == player) & (P.par.season == season)]
+    if team_id is not None:
+        d = d[d.team_id == team_id]
+    if d.empty:
+        raise HTTPException(404, "no such player-season")
+    x = d.sort_values("minutes").iloc[-1]
+    out = {"player": x.player_name, "season": season, "team": x.team, "minutes": float(x.minutes), "k_note": K_NOTE,
+           "vs_replacement": {"points": float(x.PAR), "lo90": float(x.PAR_lo), "hi90": float(x.PAR_hi)},
+           "vs_average": {"points": float(x.PAA), "lo90": float(x.PAA_lo), "hi90": float(x.PAA_hi)}}
+    if replacement is not None:
+        ys = replacement_season or season
+        y = P.par[(P.par.player_id == replacement) & (P.par.season == ys)]
+        if y.empty:
+            raise HTTPException(404, "no such replacement player-season")
+        y = y.sort_values("minutes").iloc[-1]
+        i, j = P.idx[(season, int(x.player_id), int(x.team_id))], P.idx[(ys, int(y.player_id), int(y.team_id))]
+        b, k = np.array(P.bk["b"]), np.array(P.bk["k"])
+        B = P.bk["B"]
+        pts = (x.value_p90 - y.value_p90) * x.minutes / 90 * B["k"] * B["b"]
+        X = (P.draws[i] - P.draws[j]) * x.minutes / 90 * k * b
+        out["vs_named"] = {"named": y.player_name, "named_season": ys, "named_team": y.team, "points": float(pts),
+                           "lo90": float(np.percentile(X, 5)), "hi90": float(np.percentile(X, 95))}
+    return js(out)
+
+
+@app.get("/clubs")
+def clubs(season: str = "2025-26"):
+    P = store_par()
+    c = P.clubs[P.clubs.season == season].sort_values("rank")
+    return js({"season": season, "rows": rec(c), "k_note": K_NOTE, "seasons": sorted(P.clubs.season.unique())})
+
+
+@app.get("/clubs/{team_id}")
+def club(team_id: int, season: str = "2025-26"):
+    P = store_par()
+    c = P.clubs[(P.clubs.team_id == team_id) & (P.clubs.season == season)]
+    if c.empty:
+        raise HTTPException(404, "no such club-season")
+    pos = P.pos[(P.pos.team_id == team_id) & (P.pos.season == season)]
+    top = P.par[(P.par.team_id == team_id) & (P.par.season == season)].sort_values("PAR", ascending=False)
+    return js({**rec(c)[0], "positions": rec(pos), "players": rec(top[PAR_COLS]), "k_note": K_NOTE})
+
+
+@app.get("/transfer-room")
+def transfer_room(season: str = "2025-26"):
+    P = store_par()
+    if season not in P.diamonds:
+        raise HTTPException(404, "no diamonds list for this season")
+    D = P.diamonds[season]
+    R = P.ratings.set_index(["season", "player_id", "team_id"])
+    s0 = season.split(" ")[0]
+    rows = []
+    for x in rec(D[D.diamond].sort_values("rank_overall")):
+        k = (s0, x["player_id"], x["team_id"])
+        x["ovr"] = float(R.ovr.get(k)) if k in R.index and pd.notna(R.ovr.get(k)) else None
+        rows.append({c: x.get(c) for c in ("rank_overall", "rank_in_group", "top10", "top5_group", "player_id", "player_name", "team",
+                                           "team_id", "group", "age", "minutes", "score_par38", "score_lo90", "score_hi90", "score_basis",
+                                           "forecast_p90", "plays_like", "unusualness_pct", "turnovers_pct", "reliability_flags",
+                                           "market_value", "ovr", "top20_next", "played_900_next")})
+    meta = P.meta["steps"]["6"]
+    return js({"season": season, "rows": rows, "rule": meta["rule"]["eligible"], "score": meta["rule"]["score"],
+               "retro_check": meta["retro_check"], "seasons": list(P.diamonds), "k_note": K_NOTE})
+
+
+@app.get("/plain-language")
+def plain_language():
+    return js(store_par().language)
 
 
 # ---------------------------------------------------------------------------------------------- front end

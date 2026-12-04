@@ -4,9 +4,10 @@ const PAGES = {
   findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), players: () => import("./pages/players.js"),
   scouting: () => import("./pages/scouting.js"), compare: () => import("./pages/compare.js"), matches: () => import("./pages/matches.js"),
   movers: () => import("./pages/movers.js"), models: () => import("./pages/models.js"),
+  value: () => import("./pages/value.js"), transfer: () => import("./pages/transfer.js"),
 };
 const TITLES = { findings: "Findings", teams: "Teams", players: "Players", scouting: "At another club", compare: "Compare",
-  matches: "Matches", movers: "Movers", models: "Models" };
+  matches: "Matches", movers: "Movers", models: "Models", value: "Value to the club", transfer: "Transfer Room" };
 
 // ---------------------------------------------------------------------------------------------- theme
 const root = document.documentElement;

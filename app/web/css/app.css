@@ -106,3 +106,10 @@ a.tab[aria-selected="true"] { background: var(--ink); color: var(--surface); }
 ol.hl li.sel button { background: color-mix(in srgb, var(--c1) 14%, transparent); }
 td.lm { color: var(--faint); }
 @media (max-width: 640px) { .mrow { grid-template-columns: 1fr; } }
+
+/* Transfer Room cards */
+.dgrid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.dcard p { margin: 3px 0; }
+.dcard input { width: 100%; margin-top: 2px; }
+.initials { width: 64px; height: 64px; border-radius: 50%; margin: 6px auto 0; display: grid; place-items: center; font-weight: 700;
+  font-size: 22px; background: var(--grid); color: var(--ink); }
