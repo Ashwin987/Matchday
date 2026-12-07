@@ -162,7 +162,11 @@ def index_html(cards: list) -> str:
             + "".join(parts) + "</body></html>\n")
 
 
-def main(pids=None):
+def main(pids=None, out=None):
+    """out: output folder (default reports/cards); app v3.1 re-render: reports/cards/v3_1 (new files alongside the earlier cards)."""
+    global OUT
+    if out is not None:
+        OUT = out
     t0 = time.time()
     E = cd.eligible()
     todo = [int(p) for p in (pids or E.player_id)]
@@ -174,9 +178,10 @@ def main(pids=None):
         if i % 50 == 0:
             print(f"{i}/{len(todo)} cards ({time.time() - t0:.0f}s)", flush=True)
     if pids is None:
+        OUT.mkdir(parents=True, exist_ok=True)
         (OUT / "index.html").write_text(index_html(cards), encoding="utf-8", newline="\n")
         CHECKLIST.parent.mkdir(parents=True, exist_ok=True)
-        with open(CHECKLIST, "w", encoding="utf-8-sig", newline="") as fh:
+        with open(CHECKLIST if out is None else OUT / "photo_checklist.csv", "w", encoding="utf-8-sig", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(["player_id", "name", "club", "has_photo"])
             for c in sorted(cards, key=lambda c: (c["team"], c["name"])):
@@ -186,4 +191,5 @@ def main(pids=None):
 
 
 if __name__ == "__main__":
-    main([int(x) for x in sys.argv[1:]] or None)
+    args = [a for a in sys.argv[1:] if a != "--v3_1"]
+    main([int(x) for x in args] or None, out=(ROOT / "reports" / "cards" / "v3_1") if "--v3_1" in sys.argv else None)

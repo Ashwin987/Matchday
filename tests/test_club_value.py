@@ -25,6 +25,14 @@ def T():
     return t
 
 
+@pytest.fixture(scope="module")
+def T2():
+    """post-hoc amendment 2 table (src/club_value_a2.py): what the app serves since v3.1"""
+    t = pd.read_parquet(D / "amendment2" / "club_value.parquet")
+    t["takes_l"] = t.takes.map(lambda x: json.loads(x) if x else [])
+    return t
+
+
 def test_rules_and_amendment_hashes():
     R = cv.rules()
     A = cv.amendment()
@@ -121,7 +129,8 @@ def test_earlier_outputs_unchanged():
 
 
 @built
-def test_app_beats_follow_table(T):
+def test_app_beats_follow_table(T2):
+    T = T2
     from fastapi.testclient import TestClient
     import server
     c = TestClient(server.app)
@@ -131,6 +140,10 @@ def test_app_beats_follow_table(T):
         assert ids == ["level", "minutes", "adds", "risk"]
         r = T[(T.player_id == pid) & (T.team_id == tid)].iloc[0]
         m, a = S["beats"][1], S["beats"][2]
+        if r.label == "current club":                                # v3.1 (10.4): his own club shows his actual minutes, no added value
+            assert m["label"] == "current club" and abs(m["analyst"]["minutes_full_season"] - r.minutes_full_season) < 1e-6
+            assert f"{int(round(r.minutes_full_season / 10) * 10):,} minutes in {r.full_season}" in m["scout"] and "current club" in a["scout"]
+            continue
         assert m["label"] == r.label and m["analyst"]["slotted_as"] == r.group
         assert "Assumes he plays his usual position" in m["scout"]
         for t in r.takes_l:

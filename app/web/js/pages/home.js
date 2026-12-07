@@ -91,5 +91,6 @@ export async function render(el) {
   el.append(h("section", { class: "cta", "aria-labelledby": "cta-h" }, [h("h2", { id: "cta-h" }, "Ready to scout?"),
     h("p", {}, "Start with any player or club, or let the simulator move someone for you."), h("a", { class: "btn-dark", href: "/hub" }, "Start scouting")]));
   el.append(h("footer", { class: "home-foot" }, [h("p", {}, "Data: [DATA SOURCE & LICENCE]"),
-    h("nav", { "aria-label": "Footer" }, [h("a", { href: "/report#ch-4" }, "Methods"), h("a", { href: "#/results" }, "Results"), h("a", { href: "/report" }, "Technical report")])]));
+    h("nav", { "aria-label": "Footer" }, [h("a", { href: "/report#ch-4" }, "Methods"), h("a", { href: "#/results" }, "Results"), h("a", { href: "/models" }, "Models"),
+      h("a", { href: "/about" }, "About"), h("a", { href: "/report" }, "Technical report")])]));
 }

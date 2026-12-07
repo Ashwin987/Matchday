@@ -96,10 +96,16 @@ def test_numbers_rendered_with_their_source(prov, html):
     for n in prov["numbers"]:
         if n["id"] in spans:
             assert unesc(spans[n["id"]]) == n["text"], n["id"]
-    # every provenance id is used somewhere (body text, tables) and listed in Appendix G
+    # every provenance id is used somewhere (body text, tables) and listed in the full provenance file (Appendix G is a summary)
     assert set(spans) <= {n["id"] for n in prov["numbers"]}
     assert len(spans) > 0.8 * len(prov["numbers"])
-    assert 'id="app-g"' in html and all(f"<td>{n['id']}</td>" in b for n in prov["numbers"])
+    import csv
+    with open(OUT / "provenance_full.csv", encoding="utf-8-sig", newline="") as fh:
+        full = {r["id"]: r for r in csv.DictReader(fh)}
+    assert 'id="app-g"' in html and set(full) == {n["id"] for n in prov["numbers"]}
+    assert all(full[n["id"]]["text"] == n["text"] and full[n["id"]]["source"] == n["src"] for n in prov["numbers"])
+    g = b[b.index('id="app-g"'):]
+    assert "provenance_full.csv" in g and g.count("<tr>") < 40          # compact: one row per chapter, not one per number
 
 
 @built
@@ -153,9 +159,12 @@ def test_structure_abstract_and_placeholders(html, prov):
     b = body(html)
     ab = re.sub(r"<[^>]+>", "", re.search(r'<p class="abstract">(.*?)</p>', b, re.S).group(1))
     assert 250 <= len(ab.split()) <= 300
-    for x in ("[TITLE]", "[AUTHOR NAME]", "[AFFILIATION]", "pl-2024-27-v1", "[Describe the tools and assistance used, including AI coding assistants, "
-              "as required by your institution]"):
+    for x in ("pl-2024-27-v1", "[Describe the tools and assistance used, including AI coding assistants]"):
         assert x in html, x
+    front = re.search(r'<section class="titlepage" id="front">(.*?)</section>', b, re.S).group(1)
+    assert "<h1>Technical Report</h1>" in front and "Ashwin Ramaseshan" in front
+    for x in ("[AFFILIATION]", "Date:", "Data version", "Repository commit", "read programmatically"):
+        assert x not in front, x
     ch = prov["stats"]["chapters"]
     for t in ("Introduction", "Related work", "Data", "General methodology", "Action models", "Team context", "Player measurement", "System fit",
               "Value to the club", "Discussion", "Conclusion and future work"):
@@ -197,12 +206,13 @@ def test_homepage_stories_follow_their_numbers():
     n1 = lambda x: f"{x:.1f}"  # noqa: E731
     s1, s2, s3 = H["stories"]
     a = s1["analyst"]
-    assert f"worth {n1(a['PAR'])} points" in s1["scout"] and f"likely between {n1(a['PAR_lo'])} and {n1(a['PAR_hi'])}" in s1["scout"]
-    assert f"adds {n1(a['ratio'])} of value" in s1["scout"] and s1["scout"].count(a["word"]) == 1
-    import pandas as pd
+    assert f"worth {n1(a['PAR'])} points" in s1["scout"].lower() and f"likely between {n1(a['PAR_lo'])} and {n1(a['PAR_hi'])}" in s1["scout"]
+    import pandas as pd                                            # v3.1: story 1 is the risk-vs-reward pick (config/position_relevance.json)
+    SP = json.loads((ROOT / "app" / "data" / "positions_v31" / "story_picks.json").read_text(encoding="utf-8"))["risk_reward"]
+    assert a["player_id"] == SP["player_id"] and SP["group"] not in ("CB", "GK")
     P = pd.read_parquet(ROOT / "app" / "data" / "par_v2" / "par_v2.parquet")
     top = P[P.season == "2025-26"].sort_values("PAR", ascending=False).iloc[0]
-    assert a["player_id"] == top.player_id and H["hero"]["top_player"] == top.player_id
+    assert H["hero"]["top_player"] == top.player_id
     m = json.loads((ROOT / "app" / "data" / "models.json").read_text(encoding="utf-8"))
     vs = [x["verdict"] for x in m["models"] if x["id"] in ("sf_v1", "movers", "sf_v2_iv", "sf_v2_es")]
     words = {"FAILURE": "Not proven", "NOT TESTABLE": "Couldn't test", "SUCCESS": "Proven", "EXPLORATORY": "Early sign"}

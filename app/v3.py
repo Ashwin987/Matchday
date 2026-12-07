@@ -34,6 +34,8 @@ def relabel(t):
     return t
 GROUP_NOUN = {"GK": "goalkeeper", "CB": "centre-back", "FB": "full-back", "DM/CM": "central midfielder", "AM": "attacking midfielder",
               "W": "winger", "ST": "striker"}
+GROUP_CODE = {"goalkeeper": "GK", "centre-back": "CB", "full-back": "FB", "central midfielder": "DM/CM", "attacking midfielder": "AM", "winger": "W",
+              "striker": "ST"}
 GROUP_PLURAL = {"GK": "goalkeepers", "CB": "centre-backs", "FB": "full-backs", "DM/CM": "central midfielders", "AM": "attacking midfielders",
                 "W": "wingers", "ST": "strikers"}
 srv = None                                                     # the server module (set by register)
@@ -104,6 +106,23 @@ class V3:
             self.cv_ppg_club = {c["team_id"]: c for c in self.cv_ppg["clubs"]}
             self.cv_meta = json.loads((cv / "meta.json").read_text(encoding="utf-8"))
             self.cv_cfg = json.loads((ROOT / "config" / "club_value.json").read_text(encoding="utf-8"))["rules"]
+            self.cv_a2 = None
+            a2 = cv / "amendment2"
+            if (a2 / "club_value.parquet").exists():                    # v3.1: post-hoc amendment 2 (src/club_value_a2.py export)
+                self.cv = pd.read_parquet(a2 / "club_value.parquet").set_index(["player_id", "team_id"]).sort_index()
+                self.cv_a2 = json.loads((a2 / "value.json").read_text(encoding="utf-8"))
+                self.cv_a2_cfg = json.loads((ROOT / "config" / "club_value_amendment2.json").read_text(encoding="utf-8"))["amendment"]
+        pr = APP / "data" / "positions_v31"                                # v3.1: what matters for each position (src/position_relevance.py)
+        self.rel = None
+        if (pr / "relevance_final.json").exists():
+            self.rel = json.loads((pr / "relevance_final.json").read_text(encoding="utf-8"))
+            self.rel_cfg = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]
+            self.risk31 = pd.read_parquet(pr / "risk_profile_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+            self.scout31 = pd.read_parquet(pr / "scout_summaries_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+            self.cards31 = pd.read_parquet(pr / "card_attributes_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+            self.units31 = pd.read_parquet(pr / "unit_metrics_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+            self.stories31 = json.loads((pr / "story_picks.json").read_text(encoding="utf-8"))
+            self.rel_summary = json.loads((pr / "summary.json").read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=1)
@@ -239,23 +258,63 @@ def job_beat(pid: int, team_id: int) -> dict:
                         "relation": rel, "is_current": c["is_current"], "role": card["role_name"], "note": c["note"]}}
 
 
-def risk_beat(pid: int) -> dict:
+# ---------------------------------------------------------------------------------------------- v3.1: what matters for each position
+_CAT = None
+
+
+def metric_name(m: str) -> str:
+    """plain name of a metric: app plain language, else the positions catalogue label, else the relevance config's new-metric label."""
+    global _CAT
     V = v3()
-    card = V.scout["cards"].get(str(pid))
-    if card is None or not card.get("risk_flags_top3"):
-        return {"id": "risk", "title": "Watch out for", "scout": "No risk profile for him yet.", "analyst": {}}
-    k = card["risk_flags_top3"][0]
-    r = next(r for r in card["risk"] if r["metric"] == k)
-    cut = V.cfg["simulator"]["risk_flag_from_pct"]
+    if m in V.metrics:
+        return V.metrics[m].get("plain_name", m)
+    if _CAT is None:
+        _CAT = json.loads((ROOT / "data" / "positions_v2_1" / "catalogue.json").read_text(encoding="utf-8"))
+    if m in _CAT["metrics"]:
+        return _CAT["metrics"][m]["label"]
+    if m in _CAT.get("model_based", {}):
+        return _CAT["model_based"][m]
+    nm = (V.rel_cfg or {}).get("new_metrics", {}).get(m) if V.rel is not None else None
+    return nm["label"] if nm else m.replace("_", " ")
+
+
+def rel_status(group: str, metric: str) -> str:
+    """'used' | 'noisy' | 'not relevant' for a metric in a group (final matrix); 'used' when the matrix is not built."""
+    V = v3()
+    if V.rel is None or group not in V.rel["groups"]:
+        return "used"
+    G = V.rel["groups"][group]
+    return "used" if metric in G["used"] else "noisy" if metric in G["noisy"] else "not relevant"
+
+
+def risks31(season: str, pid: int, tid: int) -> list:
+    V = v3()
+    k = (season, int(pid), int(tid))
+    if V.rel is None or k not in V.risk31.index:
+        return []
+    return json.loads(V.risk31.loc[k].risks)
+
+
+def risk_beat(pid: int) -> dict:
+    """'Watch out for': only the group's USED risk metrics (v3.1 final matrix), 2025-26 unit."""
+    V = v3()
+    x = V.pool[V.pool.player_id == pid].iloc[0]
+    rk = risks31("2025-26", pid, int(x.team_id))
+    cut = V.rel_cfg["apply"]["flag_from_pct"] if V.rel is not None else V.cfg["simulator"]["risk_flag_from_pct"]
+    noun = GROUP_NOUN[x.group]
+    if not rk:
+        return {"id": "risk", "title": "Watch out for", "scout": f"No risk measure is reliable enough for a {noun} to flag anything.", "analyst": {}}
+    r = rk[0]
     pct = int(r["percentile"])
-    phrase = V.lang["scout_risk_phrases"].get(k, r["label"])
     if r["percentile"] >= cut:
-        scout = f"Watch out: {phrase}. He is above {pct}% of players in his role on this."
+        scout = f"Watch out: {r['phrase']}. He is above {pct}% of {GROUP_PLURAL[x.group]} on this."
     else:
-        scout = f"No big risk flag: his highest is '{phrase}', where he is above {pct}% of players in his role (our flag starts at {cut}%)."
-    return {"id": "risk", "title": "Watch out for", "scout": scout,
-            "analyst": {"metric": k, "label": r["label"], "value": r["value"], "percentile": r["percentile"], "n_peers": r["n_peers"],
-                        "flag_from_pct": cut, "flagged": r["percentile"] >= cut, "exploratory": r.get("exploratory", False)}}
+        scout = (f"No big risk flag: his highest risk measure is {metric_name(r['metric']).lower()}, where he is above {pct}% of {GROUP_PLURAL[x.group]} "
+                 f"(our flag starts at {cut}%).")
+    return {"id": "risk", "title": "Watch out for", "scout": scout, "metrics": [d["metric"] for d in rk],
+            "analyst": {"measure": metric_name(r["metric"]), "value": r["value"], "percentile": r["percentile"], "flag_from_pct": cut,
+                        "flagged": r["percentile"] >= cut, "risk_measures_for_position": [metric_name(d["metric"]) for d in rk]}}
+
 
 
 CLUB_VALUE_COPY = ("Quality per game travels with a player; his value to a club depends on how much he'd play, who he'd replace, and how many points a "
@@ -264,6 +323,10 @@ CLUB_VALUE_COPY = ("Quality per game travels with a player; his value to a club 
 
 def mins(x) -> str:
     return f"{int(round(float(x) / 10.0) * 10):,}"
+
+
+def rate_word(xs: list, word: str) -> str:
+    return f"who {word}s" if len(xs) == 1 else f"who {word}"
 
 
 def names(xs: list) -> str:
@@ -287,46 +350,62 @@ def cv_row(pid: int, tid: int):
 def minutes_summary() -> dict:
     V = v3()
     M = V.cv_minutes
-    mc = M["mover_check"]
+    mc = V.cv_a2["mover_check"] if V.cv_a2 else None
+    a2, a1, rg, base = mc["amendment2"], mc["amendment1"], mc["registered"], mc["mae_baseline_same_share"]
+    better = a2["difference_ci95"][1] < 0
+    worse = a2["difference_ci95"][0] > 0
+    word = ("more accurate than" if better else "less accurate than" if worse else "about as accurate as")
     return {"kept": M["kept"], "folds_hgb_better": M["folds_hgb_better"], "cv_mean": M["cv_mean"], "cv": M["cv"], "keep_rule": M["keep_rule"],
-            "mover_check": {"n": mc["n"], "mae_rule": mc["mae_pipeline"], "mae_same_share": mc["mae_baseline_same_share"],
-                            "difference": mc["difference"], "ci95": mc["difference_ci95"], "registered": mc["registered"], "label": mc["label"]},
-            "scout": (f"Minutes are a rough guide: on {mc['n']} past transfers our minutes rule was "
-                      f"{'less' if mc['difference'] > 0 else 'more'} accurate than assuming a player keeps his old share of minutes."),
+            "mover_check": {"n": mc["n"], "label": mc["label"], "mae_same_share": base, "amendment2": a2, "amendment1": a1, "registered": rg},
+            "scout": (f"Minutes are a rough guide: on {mc['n']} past transfers our minutes rule was {word} assuming a player keeps his old share of "
+                      f"minutes (checked after the rule was changed, on transfers we had already seen)."),
             "cv_line": (f"Minutes model: {M['kept']} kept (HistGradientBoosting beat it in {M['folds_hgb_better']} of 5 club-grouped folds; "
                         f"keep rule: all 5). Mean MAE {M['cv_mean']['mae_hgb']:.3f} vs {M['cv_mean']['mae_baseline']:.3f} (share of the group's minutes)."),
-            "mover_line": (f"Mover check ({mc['label']}): MAE {mc['mae_pipeline']:.3f} for the rule vs {mc['mae_baseline_same_share']:.3f} for 'same share "
-                           f"as before', difference {mc['difference']:+.3f}, 95% [{mc['difference_ci95'][0]:+.3f}, {mc['difference_ci95'][1]:+.3f}]."),
-            "amendment": "amendment 1 (playing time carried across clubs, one-slot cap)"}
+            "mover_line": (f"Mover check ({mc['label']}): MAE {a2['mae']:.3f} with amendment 2 vs {base:.3f} for 'same share as before', difference "
+                           f"{a2['difference_vs_same_share']:+.3f} (95% interval {a2['difference_ci95'][0]:+.3f} to {a2['difference_ci95'][1]:+.3f}); "
+                           f"amendment 1 {a1['mae']:.3f}, registered rule {rg['mae']:.3f}."),
+            "amendment": "post-hoc amendment 2 (primary-group depth charts, rotation minutes, formation gaps)"}
+
+
+def gap_beat(r: dict, title: str, bid: str) -> dict:
+    return {"id": bid, "title": title, "scout": r["gap_text"], "label": "formation gap", "formation_gap": True,
+            "analyst": {"slotted_as": r["group"], "squad_season": r["squad_season"], "version": "post-hoc amendment 2"}}
 
 
 def minutes_beat(pid: int, club: int) -> dict:
     V = v3()
     r = cv_row(pid, club)
     team = dict(V.sim_clubs).get(club)
+    title = "How much he'd play"
     if r is None:
-        return {"id": "minutes", "title": "How much he'd play", "scout": "No minutes estimate for this club.", "analyst": {}}
+        return {"id": "minutes", "title": title, "scout": "No minutes estimate for this club.", "analyst": {}}
+    if r["formation_gap"]:
+        return gap_beat(r, title, "minutes")
     noun = GROUP_NOUN[r["group"]]
     ms = minutes_summary()
     assume = f"Assumes he plays his usual position ({noun})."
-    rng = f"likely between {mins(r['minutes_lo90'])} and {mins(r['minutes_hi90'])}"
     if r["is_current"]:
-        scout = f"This is his current club: about {mins(r['minutes'])} minutes a season as a {r['label']}, {rng}."
-    elif r["n_group"] == 1:
-        scout = (f"{team} have not used a {noun} in {r['squad_season']} so far, so in his usual position there are no minutes to take: "
-                 f"{r['label']}.")
-    elif r["outranks"] == 0:
-        scout = (f"{r['label'].capitalize()}: every {noun} in {team}'s squad rates higher on our forecast, so he would not take anyone's minutes.")
-    else:
-        scout = (f"{r['label'].capitalize()}: about {mins(r['minutes'])} minutes a season, {rng}. "
-                 f"He would take minutes from {names(r['takes'])}.")
-    return {"id": "minutes", "title": "How much he'd play", "scout": f"{scout} {assume}", "label": r["label"], "caveat": ms["scout"],
+        so_far = f"; {mins(r['minutes_2026_27_so_far'])} so far in 2026-27 (rounds 1-10)" if r.get("minutes_2026_27_so_far") else ""
+        full = f"{mins(r['minutes_full_season'])} minutes in {r['full_season']}" if r.get("minutes_full_season") else "no full season here yet"
+        return {"id": "minutes", "title": title, "label": "current club", "caveat": None,
+                "scout": f"Current club: {full}{so_far}.",
+                "analyst": {"label": "current club", "minutes_full_season": r.get("minutes_full_season"), "full_season": r.get("full_season"),
+                            "minutes_2026_27_so_far": r.get("minutes_2026_27_so_far"), "version": ms["amendment"]}}
+    rng = f"likely between {mins(r['minutes_lo90'])} and {mins(r['minutes_hi90'])}"
+    above = [t for t in r["takes"] if t.get("ranked_above")]
+    below = [t for t in r["takes"] if not t.get("ranked_above")]
+    who = []
+    if below:
+        who.append(f"from {names(below)}, {rate_word(below, 'rate')} lower")
+    if above:
+        who.append(f"in rotation with {names(above)}, {rate_word(above, 'rate')} higher")
+    scout = f"{r['label'].capitalize()}: about {mins(r['minutes'])} minutes a season, {rng}." + (f" He would take minutes {' and '.join(who)}." if who else "")
+    return {"id": "minutes", "title": title, "scout": f"{scout} {assume}", "label": r["label"], "caveat": ms["scout"],
             "analyst": {"slotted_as": r["group"], "label": r["label"], "minutes": r["minutes"], "minutes_lo90": r["minutes_lo90"],
-                        "minutes_hi90": r["minutes_hi90"], "model_minutes": r["model_minutes"], "outranked_minutes": r["outranked_minutes"],
-                        "rank_in_group": r["rank"], "players_in_group": r["n_group"], "club_slots": r["slots"], "available_minutes": r["available_minutes"],
-                        "squad_season": r["squad_season"], "takes": r["takes"], "depth_chart": r["depth"], "is_current": bool(r["is_current"]),
-                        "labels": V.cv_cfg["step1_1_minutes"]["d_hypothetical"]["labels"]["basis"], "cv": ms["cv_line"], "mover_check": ms["mover_line"],
-                        "rule": V.cv_cfg["step1_2_replaces"]["rule"], "version": ms["amendment"]}}
+                        "minutes_hi90": r["minutes_hi90"], "model_share": r["model_share"], "rank_in_group": r["rank"], "players_in_group": r["n_group"],
+                        "club_slots": r["slots"], "available_minutes": r["available_minutes"], "squad_season": r["squad_season"],
+                        "minutes_from_higher_ranked": r["from_above_minutes"], "takes": r["takes"], "depth_chart": r["depth"],
+                        "cv": ms["cv_line"], "mover_check": ms["mover_line"], "rule": V.cv_a2_cfg["rule"]["taking"], "version": ms["amendment"]}}
 
 
 def adds_beat(pid: int, club: int, par38: float | None = None) -> dict:
@@ -336,14 +415,18 @@ def adds_beat(pid: int, club: int, par38: float | None = None) -> dict:
     title = f"What he adds to {team}"
     if r is None:
         return {"id": "adds", "title": title, "scout": "No club value for this club.", "analyst": {}}
+    if r["formation_gap"]:
+        return {**gap_beat(r, title, "adds"), "verdict": "DESCRIPTIVE", "verdict_plain": verdict_word("DESCRIPTIVE"), "copy": CLUB_VALUE_COPY}
     pc = V.cv_ppg_club[club]
     pts, lo, hi = r["club_points"], r["club_points_lo90"], r["club_points_hi90"]
     if r["is_current"]:
         scout = f"This is his current club, so a move here adds nothing new; see his page for what he is worth to {team} now."
-    elif pts <= 0:
-        scout = f"No extra points: he would not replace anyone in {team}'s squad in his usual position."
-    else:
+    elif lo > 0:
         scout = f"About {n1(pts)} extra league points a season for {team}, {likely(lo, hi)}."
+    elif hi < 0:
+        scout = f"He would cost {team} points: about {n1(-pts)} a season, {likely(-hi, -lo)}, because he would take minutes from better players."
+    else:
+        scout = f"Too close to call for {team}: best guess {n1(pts)} points a season, {likely(lo, hi)}."
     mk = market(pid)
     per10 = None
     if mk["status"] == "entered" and not r["is_current"]:
@@ -353,9 +436,21 @@ def adds_beat(pid: int, club: int, par38: float | None = None) -> dict:
             "label": "Description: model-derived, not yet validated as a forecast of points",
             "analyst": {"club_points": pts, "club_points_lo90": lo, "club_points_hi90": hi, "upgrade_goals": r["upgrade_goals"],
                         "club_points_per_goal": pc["ppg"], "club_points_per_goal_lo90": pc["ppg_lo90"], "club_points_per_goal_hi90": pc["ppg_hi90"],
-                        "league_points_per_goal_b": V.cv_ppg["b"], "poisson_factor": pc["f"], "shrinkage_weight": pc["w"], "ppg_flag": pc["flag"],
-                        "forecast_p90": r["forecast_p90"], "takes": r["takes"], "vs_replacement_par38_context": par38,
-                        "formula": V.cv_cfg["step1_4_club_value"]["rule"], "version": "club-value v1, amendment 1"}}
+                        "league_points_per_goal_b": V.cv_ppg["b"], "shrinkage_weight": pc["w"],
+                        "forecast_p90": r["forecast_p90"], "takes": r["takes"], "vs_replacement_points_a_season": par38,
+                        "formula": V.cv_cfg["step1_4_club_value"]["rule"], "version": "club value v1, post-hoc amendment 2"}}
+
+
+def club_rankings(pid: int) -> dict:
+    """best/worst clubs for a player (formation gaps and his current club excluded)."""
+    V = v3()
+    if V.cv is None or pid not in V.cv.index.get_level_values(0):
+        return {}
+    d = V.cv.loc[pid].reset_index()
+    ok = d[~d.formation_gap & ~d.is_current].sort_values("club_points", ascending=False)
+    gaps = d[d.formation_gap].team.tolist()
+    return {"best": ok.head(3)[["team_id", "team", "club_points"]].to_dict("records"), "worst": ok.tail(3)[["team_id", "team", "club_points"]].to_dict("records"),
+            "formation_gaps": gaps}
 
 
 def simulate(player: int, club: int) -> dict:
@@ -386,8 +481,9 @@ def departure_sentence(d: dict, mode: str, noun: str) -> dict:
         sign, out = "gain", f"would likely gain between {n1(-hi)} and {n1(-lo)} points (best guess {n1(-pts)})"
     else:
         sign, out = "unclear", f"would see a change {likely(lo, hi)} points: too close to call"
+    short = {"replacement": f"fringe {GROUP_CODE.get(noun, noun)}", "average": f"average regular {GROUP_CODE.get(noun, noun)}"}.get(mode) or o.get("named", who)
     return {"mode": mode, "scout": f"If {who} played his {m:,} minutes, {d['team']} {out}.", "sign": sign,
-            "analyst": {"points": pts, "lo90": lo, "hi90": hi, "minutes": d["minutes"], "who": who}}
+            "analyst": {"points": pts, "lo90": lo, "hi90": hi, "minutes": d["minutes"], "who": who, "who_short": short}}
 
 
 def depth_chart(player: int, season: str, team_id: int) -> dict:
@@ -438,42 +534,38 @@ def departure(player: int, season: str, team_id: int | None = None, replacement:
 
 # ---------------------------------------------------------------------------------------------- hub
 def story_cards() -> list:
+    """Hub stories (v3.1): picks from data/positions/story_picks.json, chosen by the rules in config/position_relevance.json."""
     V = v3()
     S = V.cfg["season"]
-    P = srv.store_par()
-    R = P.ratings[P.ratings.season == S]
-    T = P.par[P.par.season == S].merge(R[["player_id", "team_id", "turnovers_p90_pct", "losses_size_p90_pct", "gains_p90", "losses_p90"]],
-                                       on=["player_id", "team_id"], how="inner")
-    T["flag_pct"] = T[["turnovers_p90_pct", "losses_size_p90_pct"]].max(axis=1)
-    t = T[T.flag_pct >= V.cfg["simulator"]["risk_flag_from_pct"]].sort_values("PAR", ascending=False).iloc[0]
-    tk = "turnovers" if t.turnovers_p90_pct >= t.losses_size_p90_pct else "mistakes"
-    ratio = t.gains_p90 / -t.losses_p90
-    tw = ("gives the ball away more than" if tk == "turnovers" else "loses more value on his mistakes than")
-    cards = [{"id": "turnovers", "title": f"Is {t.player_name} worth the {tk}?", "href": f"#/player/{int(t.player_id)}?season={S}",
-              "scout": f"He {tw} {int(t.flag_pct)}% of {GROUP_PLURAL[t.group]}, but adds {n1(ratio)} of value for every 1 he loses.",
-              "analyst": {"player_id": int(t.player_id), "turnovers_p90_pct": float(t.turnovers_p90_pct), "losses_size_p90_pct": float(t.losses_size_p90_pct),
-                          "flag": tk, "flag_pct": float(t.flag_pct), "gains_p90": float(t.gains_p90), "losses_p90": float(t.losses_p90), "ratio": float(ratio),
-                          "PAR": float(t.PAR), "rule": V.cfg["stories"]["turnovers"]}}]
-    C = srv.store_par().clubs
-    best = None
-    for tid in C[C.season == S].team_id:
-        cp = club_par(int(tid), S)
-        if cp and cp["mvp_player_id"] != int(t.player_id) and cp["dependency"] is not None and (best is None or cp["dependency"] > best[1]["dependency"]):
-            best = (int(tid), cp)
-    tid, cp = best
-    team = srv.store().team_name.get(tid)
-    d = departure(cp["mvp_player_id"], S, tid)
-    cards.append({"id": "departure", "title": f"What if {cp['mvp']} left {team}?", "href": f"#/club/{tid}?season={S}",
-                  "scout": f"He carries {round(100 * cp['dependency'])}% of {team}'s squad value. " + d["sentences"][0]["scout"],
-                  "analyst": {**cp, "team_id": tid, "departure": d["vs_replacement"], "rule": V.cfg["stories"]["departure"]}})
-    D = P.diamonds["2025-26"]
-    b = D[D.diamond].sort_values("rank_overall").iloc[0]
-    rng = f", {likely(b.score_lo90, b.score_hi90)}" if pd.notna(b.score_lo90) else ""
-    cards.append({"id": "bargain", "title": "Find the next hidden gem", "href": "#/transfer",
-                  "scout": (f"{b.player_name} ({b.team}, {int(b.age)}) tops our list: forecast to be worth {n1(b.score_par38)} points a season more "
-                            f"than a fringe {GROUP_NOUN[b.group]}{rng}."),
-                  "analyst": {"player_id": int(b.player_id), "score_par38": float(b.score_par38), "score_lo90": fnum(b.score_lo90),
-                              "score_hi90": fnum(b.score_hi90), "age": int(b.age), "rule": V.cfg["stories"]["bargain"]}})
+    SP = V.stories31
+    rr, cd, tr = SP["risk_reward"], SP["club_dependency"], SP["transfer_room"]
+    cards = []
+    if rr:
+        noun = GROUP_PLURAL[rr["group"]]
+        cards.append({"id": "turnovers", "title": f"Is {rr['player_name']} worth the turnovers?", "href": f"#/player/{rr['player_id']}?season={S}",
+                      "scout": (f"His lost balls cost more than those of {int(rr['turnover_cost_p90_pct'])}% of {noun} (the danger they hand the opponent, "
+                                f"by where and how he loses the ball), but he adds more value than {int(rr['gains_p90_pct'])}% of them. Worth "
+                                f"{n1(rr['PAR'])} points to {rr['team']} over a fringe {GROUP_NOUN[rr['group']]}, {likely(rr['PAR_lo'], rr['PAR_hi'])}."),
+                      "analyst": {"player_id": rr["player_id"], "turnover_cost_p90": rr["turnover_cost_p90"], "turnover_cost_percentile": rr["turnover_cost_p90_pct"],
+                                  "value_gained_p90": rr["gains_p90"], "value_gained_percentile": rr["gains_p90_pct"], "PAR": rr["PAR"], "PAR_lo": rr["PAR_lo"],
+                                  "PAR_hi": rr["PAR_hi"], "candidates": rr["n_candidates"], "rule": rr["rule"]},
+                      "metrics": ["turnover_cost_p90", "gains_p90"], "group": rr["group"]})
+    d = departure(cd["mvp_player_id"], S, cd["team_id"])
+    cards.append({"id": "departure", "title": f"What if {cd['mvp']} left {cd['team']}?", "href": f"#/club/{cd['team_id']}?season={S}",
+                  "scout": f"He carries {round(100 * cd['dependency'])}% of {cd['team']}'s squad value, the most of any club. " + d["sentences"][0]["scout"],
+                  "analyst": {"share_of_positive_value": cd["dependency"], "mvp_points": cd["mvp_par"], "squad_positive_points": cd["par_positive_sum"],
+                              "runner_up": f"{cd['runner_up']['team']} ({round(100 * cd['runner_up']['dependency'])}%)", "rule": cd["rule"]}})
+    if tr["kind"] == "hidden_gem":
+        rng = f", {likely(tr['score_lo90'], tr['score_hi90'])}" if tr.get("score_lo90") is not None else ""
+        cards.append({"id": "bargain", "title": "Find the next hidden gem", "href": "#/transfer",
+                      "scout": (f"{tr['player_name']} ({tr['team']}, {tr['age']}) tops our list: forecast to be worth {n1(tr['score_par38'])} points a "
+                                f"season more than a fringe {GROUP_NOUN[tr['group']]}{rng}. {GEMS_NOTE}"),
+                      "analyst": {"player_id": tr["player_id"], "score_par38": tr["score_par38"], "score_lo90": tr.get("score_lo90"), "score_hi90": tr.get("score_hi90"),
+                                  "age": tr["age"], "rule": tr["rule"]}})
+    else:
+        cards.append({"id": "bargain", "title": "The best bargain", "href": "#/transfer?tab=bargains",
+                      "scout": f"{tr.get('player_name', '')} is our top bargain: value for money from the entered market value.",
+                      "analyst": {"player_id": tr.get("player_id"), "rule": tr["rule"]}})
     return cards
 
 
@@ -509,14 +601,13 @@ def hub() -> dict:
 
 
 # ---------------------------------------------------------------------------------------------- transfer room
-def risk_tag(r: dict) -> dict:
-    cut = v3().cfg["simulator"]["risk_flag_from_pct"]
-    tags = []
-    if r.get("turnovers_pct") is not None and r["turnovers_pct"] >= cut:
-        tags.append("Loses the ball often")
-    if r.get("unusualness_pct") is not None and r["unusualness_pct"] >= cut:
-        tags.append("Unusual profile")
-    return {"tags": tags or ["No big risk flag"], "flagged": bool(tags), "cut": cut}
+def risk_tag(r: dict, season: str | None = None) -> dict:
+    """Transfer Room tags from the group's USED risk metrics (v3.1), from the list's own season."""
+    V = v3()
+    cut = V.rel_cfg["apply"]["flag_from_pct"] if V.rel is not None else V.cfg["simulator"]["risk_flag_from_pct"]
+    rk = risks31(r.get("season") or season or "2025-26", r["player_id"], r["team_id"])
+    tags = list(dict.fromkeys(d["tag"] for d in rk if d["percentile"] >= cut))
+    return {"tags": tags or ["No big risk flag"], "flagged": bool(tags), "cut": cut, "metrics": [d["metric"] for d in rk if d["percentile"] >= cut]}
 
 
 def transfer_rows(tr: dict) -> list:
@@ -525,7 +616,7 @@ def transfer_rows(tr: dict) -> list:
         noun = GROUP_NOUN[r["group"]]
         rng = f", {likely(r['score_lo90'], r['score_hi90'])}" if r["score_lo90"] is not None else ""
         mk = market(r["player_id"])
-        out.append({**r, "initials": initials(r["player_name"]), "photo": photo_url(r["player_id"]), "noun": noun, "risk": risk_tag(r),
+        out.append({**r, "initials": initials(r["player_name"]), "photo": photo_url(r["player_id"]), "noun": noun, "risk": risk_tag(r, tr.get("season")),
                     "market": mk, "price_note": mk["gems_note"],
                     "no_forecast": any("no M0 forecast" in f for f in (r["reliability_flags"] or [])),
                     "scout": f"Forecast to be worth {n1(r['score_par38'])} points a season more than a fringe {noun}{rng}."})
@@ -654,6 +745,20 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
         card["summary"] = sc.iloc[0].scout
         card["summary_template"] = sc.iloc[0].template
         card["summary_analyst"] = json.loads(sc.iloc[0].analyst)
+    V = v3()
+    k31 = (season, pid, tid)
+    if V.rel is not None and k31 in V.scout31.index:                  # v3.1 summary: only the group's used metrics
+        x31 = V.scout31.loc[k31]
+        card["summary"], card["summary_template"] = x31.scout, x31.template
+        a31 = json.loads(x31.analyst)
+        card["summary_analyst"] = {"best_area": a31["s1"], "best_area_rating": a31["s1_rating"], "second_area": a31["s2"],
+                                   "second_area_rating": a31["s2_rating"], "overall": a31["ovr"], "top_risk": metric_name(a31["top_risk_flag"]) if a31["top_risk_flag"] else "none",
+                                   "top_risk_percentile": a31["top_risk_pct"], "rules": a31["rules"]}
+        card["summary_metrics"] = json.loads(x31.metrics)
+    if V.rel is not None and k31 in V.cards31.index:                   # v3.1 card attributes: the group's top 4 used strengths
+        card["blocks"] = [{"block": metric_name(a["metric"]), "rating": a["percentile"], "metric": a["metric"]}
+                          for a in json.loads(V.cards31.loc[k31].attributes) if a["percentile"] is not None]
+        card["attributes_rule"] = V.rel_cfg["apply"]["card_attributes"]
     out["card"] = card
     out["par"] = item("PAR", r.PAR, f"Worth {n1(r.PAR)} points to {r.team} over a fringe {noun} in his {int(round(r.minutes)):,} minutes, "
                                     f"{likely(r.PAR_lo, r.PAR_hi)}.",
@@ -662,8 +767,32 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
                       lo=r.PAR_lo, hi=r.PAR_hi)
     secs = out["sections"]
     # risk vs reward
-    if g != "GK" and len(rt) and pd.notna(rt.iloc[0].gains_p90):
+    if g != "GK" and len(rt) and pd.notna(rt.iloc[0].gains_p90) and rel_status(g, "gains_p90") == "used" and rel_status(g, "losses_size_p90") == "used":
         secs.append({"id": "risk_reward", "title": "Risk vs reward", "items": [risk_reward(rt.iloc[0], g)]})
+    # risks for his position (v3.1: only the group's used risk metrics); the raw turnover count is Analyst-only context
+    rk = risks31(season, pid, tid)
+    if rk:
+        cut = v3().rel_cfg["apply"]["flag_from_pct"]
+        def risk_say(d):
+            if d["percentile"] >= cut:                                  # flagged: the risk phrase
+                return f"{d['phrase'][0].upper() + d['phrase'][1:]}: higher than {int(d['percentile'])}% of {GROUP_PLURAL[g]} (flagged)."
+            return f"Higher than {int(d['percentile'])}% of {GROUP_PLURAL[g]}: not a concern (flag from {cut}%)."
+        its = [item(d["metric"], d["value"], risk_say(d), {"percentile": d["percentile"], "flag_from_percentile": cut},
+                    metric=d["metric"], percentile=d["percentile"]) for d in rk]
+        for i_ in its:
+            i_["plain_name"] = metric_name(i_["key"])
+            rr = v3().rel["groups"][g]["used"].get(i_["key"], {}).get("reliability")
+            if rr is not None:
+                i_["reliability"] = rr
+        if view == "analyst" and len(rt) and rel_status(g, "turnovers_p90") == "used" and pd.notna(rt.iloc[0].turnovers_p90):
+            ctx = item("turnovers_p90", rt.iloc[0].turnovers_p90, None, {"percentile": fnum(rt.iloc[0].turnovers_p90_pct)})
+            ctx["plain_name"], ctx["flag"] = "Turnovers per 90 (raw count, context only)", "context: depends on how much and where he has the ball"
+            its.append(ctx)
+        note = "Only the risk measures that matter for his position and pass the reliability check."
+        if any(d["metric"].startswith("turnover_cost") for d in rk):
+            note += (" Turnover cost = the danger his lost balls hand the opponent (expected non-penalty xG conceded), by where on the pitch he "
+                     "gives the ball away and how.")
+        secs.append({"id": "risks", "title": f"Risks for a {noun}", "note": note, "items": its})
     # attacks he ends (promising attacks ended)
     X = srv.store_v2x()
     if X is not None and g != "GK":
@@ -714,6 +843,22 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
                                 flag=None if k in v3().cfg["transitions"]["player_reliable"] else "unreliable (split-half r < 0.4)"))
             secs.append({"id": "transitions", "title": "After he loses the ball (Analyst only)", "note": X.tsum["off_ball_note"],
                          "turnovers": int(t0.n), "items": its})
+    # v3.1: apply the final matrix (not relevant: never shown; noisy: Analyst only, badged; used: shown)
+    alias = {"ended_p90": "promising_ended_p90", "above_p90": "promising_above_exp_p90", "npxg_per_shot": "xg_per_shot", "goals_minus_npxg": "goals_minus_xg_p90",
+             "risk_ratio": "gains_p90"}
+    for s_ in secs:
+        keep = []
+        for i in s_["items"]:
+            m = alias.get(i["key"], i["key"])
+            st = rel_status(g, m) if not m.startswith("above_") else "used"
+            if st == "not relevant":
+                continue
+            i["metric"] = m
+            if st == "noisy":
+                i["noisy"], i["scout_hidden"] = True, True
+            keep.append(i)
+        s_["items"] = keep
+    secs[:] = [s_ for s_ in secs if s_["items"]]
     if view == "scout":
         for s_ in secs:
             s_["items"] = [i for i in s_["items"] if not i["scout_hidden"]]
@@ -734,11 +879,34 @@ def player_details(pid: int, season: str | None = None, view: str = "scout") -> 
             i["note"] = v3().cfg["scout_view"]["always_shown_note"]
         return view != "scout" or not hid
 
+    # v3.1 final matrix: not relevant -> dropped; noisy -> 'more metrics' with a noisy badge (never a strength or flag); used -> unchanged
+    g = P.get("group")
+    noisy = []
+    for b in P["blocks"]:
+        kept = []
+        for i in b["items"]:
+            st = rel_status(g, i["metric"])
+            if st == "not relevant":
+                continue
+            if st == "noisy":
+                i["noisy"] = True
+                noisy.append(i)
+                continue
+            kept.append(i)
+        b["items"] = kept
+    P["shown_separately"] = [i for i in P["shown_separately"] if rel_status(g, i["metric"]) != "not relevant"]
+    more = [i for i in P["more"] if rel_status(g, i["metric"]) != "not relevant"] + noisy
+    for i in more:
+        if rel_status(g, i["metric"]) == "noisy":
+            i["noisy"] = True
+    P["more"] = more
     for b in P["blocks"]:
         b["items"] = [i for i in b["items"] if keep(i)]
+    P["blocks"] = [b for b in P["blocks"] if b["items"]]
     P["shown_separately"] = [i for i in P["shown_separately"] if keep(i)]
     P["more"] = [i for i in P["more"] if keep(i)]
     P["view"] = view
+    P["relevance_note"] = "Measures that matter for his position; 'noisy' measures are too unreliable over one season to judge him on."
     return P
 
 
@@ -760,7 +928,9 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
     mgr = [m for m in t["manager_spells"] if m["season"] == season]
     cp = club_par(team_id, season)
     pos = P.pos[(P.pos.team_id == team_id) & (P.pos.season == season)]
-    weak = pos[pos.ranked].sort_values("points_per38").head(3)
+    CV0 = V.cv.reset_index() if V.cv is not None else None                # formation gaps (amendment 2): never suggested as a need
+    gaps0 = set(CV0[(CV0.team_id == team_id) & CV0.formation_gap].group) if CV0 is not None and "formation_gap" in CV0 else set()
+    weak = pos[pos.ranked & ~pos.group.isin(gaps0)].sort_values("points_per38").head(3)
     need = weak.iloc[0].group if len(weak) else None
     style = club_style_phrase(c)
     dep = cp.get("dependency")
@@ -793,14 +963,20 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
 
     def cvv(pid):
         r = cv_row(int(pid), team_id) if in_cv else None
+        if r is not None and r.get("formation_gap"):
+            return None
         return None if r is None else {"club_points": r["club_points"], "club_points_lo90": r["club_points_lo90"], "club_points_hi90": r["club_points_hi90"],
                                        "minutes": r["minutes"], "label": r["label"]}
 
+    gap_groups = set(CV[(CV.team_id == team_id) & CV.formation_gap].group) if in_cv and "formation_gap" in CV else set()
     for w in weak.itertuples():
-        m = D[D.group == w.group].sort_values("score_par38", ascending=False).head(2)
+        if w.group in gap_groups:                                       # formation gap: not a place this club plays; no suggestions
+            continue
+        m = D[D.group == w.group].sort_values("score_par38", ascending=False)
+        m = m[[cvv(x) is not None or not in_cv for x in m.player_id]].head(2)
         best = []
         if in_cv:
-            b = CV[(CV.team_id == team_id) & (CV.group == w.group) & ~CV.is_current].sort_values("club_points", ascending=False).head(3)
+            b = CV[(CV.team_id == team_id) & (CV.group == w.group) & ~CV.is_current & ~CV.formation_gap].sort_values("club_points", ascending=False).head(3)
             names_ = V.pool.set_index("player_id")
             best = [{"player_id": int(x.player_id), "name": names_.player_name.get(x.player_id), "team": names_.team.get(x.player_id),
                      "initials": initials(names_.player_name.get(x.player_id)), "club_points": float(x.club_points), "club_points_lo90": float(x.club_points_lo90),
@@ -893,10 +1069,10 @@ def results() -> dict:
              {"href": "#/cards", "label": "Game cards: every player with a 900-minute season"},
              {"href": "#/findings", "label": "Findings and system-fit results (charts)"}, {"href": "#/teams", "label": "Teams: style over the season"},
              {"href": "#/matches", "label": "Matches: actions and possession replays"}, {"href": "#/movers", "label": "Movers: the mover test"},
-             {"href": "#/models", "label": "Models: validation and model cards"}, {"href": "#/value", "label": "Value to the club (PAR tables)"},
+             {"href": "#/models-v1", "label": "Model tests (v1): validation and model cards"}, {"href": "#/value", "label": "Value to the club (PAR tables)"},
              {"href": "#/players", "label": "Player position panels (v2 page)"}, {"href": "#/scouting", "label": "At another club (v2 page)"},
              {"href": "#/compare", "label": "Compare (v2 page)"}]
-    return {"findings": out, "pending": M["pending"], "confirmatory_scored": M["confirmatory_scored"], "links": links,
+    return {"findings": out, "pending": M["pending"], "confirmatory_scored": M["confirmatory_scored"], "links": links, "locked_href": "/report#ch-11",
             "data_limit": srv.store().meta["data_limit"], "language_version": V.lang["version"]}
 
 
@@ -970,15 +1146,9 @@ def home() -> dict:
     D = P.diamonds["2025-26"]
     dia = D[D.diamond].sort_values("rank_overall")
     d0 = dia.iloc[0]
-    # story 1: the top-PAR player's risk / reward
-    rt = P.ratings[(P.ratings.season == S) & (P.ratings.player_id == top.player_id) & (P.ratings.team_id == top.team_id)].iloc[0]
-    rr = risk_reward(rt, top.group)
-    s1 = {"id": "risk", "tab": "Risk vs reward", "title": f"{top.player_name}: worth the risk?",
-          "scout": (f"{top.player_name} was the most valuable player to his club in {S}: worth {n1(top.PAR)} points to {top.team} over a fringe "
-                    f"{GROUP_NOUN[top.group]}, {likely(top.PAR_lo, top.PAR_hi)}. {rr['word']}: he adds {n1(rr['value'])} of value for every 1 "
-                    f"his failed actions cost."),
-          "analyst": {"player_id": int(top.player_id), "PAR": float(top.PAR), "PAR_lo": float(top.PAR_lo), "PAR_hi": float(top.PAR_hi),
-                      **rr["analyst"]}, "href": f"#/player/{int(top.player_id)}?season={S}"}
+    # story 1: risk vs reward (v3.1 rule: config/position_relevance.json stories.risk_reward)
+    rrc = story_cards()[0]
+    s1 = {"id": "risk", "tab": "Risk vs reward", "title": rrc["title"], "scout": rrc["scout"], "analyst": rrc["analyst"], "href": rrc["href"]}
     # story 2: the system-fit answer, from the recorded verdicts
     mods = {m["id"]: m for m in srv.store().models_j["models"]}
     vs = [mods[k]["verdict"] for k in SYSTEM_DESIGNS]
@@ -1011,11 +1181,64 @@ def home() -> dict:
             "verdict_keys": ["SUCCESS", "FAILURE", "NOT TESTABLE", "EXPLORATORY"]}
 
 
+# ---------------------------------------------------------------------------------------------- v3.1: Model Results and About
+GROUP_ORDER = ["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"]
+
+
+def relevance_matrix() -> dict:
+    """the final 'what matters' matrix for the Model Results card: per group, used / noisy counts and the used metrics by role."""
+    V = v3()
+    if V.rel is None:
+        return {}
+    out = {"rule": V.rel["rule"], "groups": []}
+    for g in GROUP_ORDER:
+        G = V.rel["groups"][g]
+        rl = lambda d: None if d.get("reliability") is None else round(d["reliability"], 2)  # noqa: E731
+        used = [{"metric": m, "name": metric_name(m), "role": d["role"], "reliability": rl(d)} for m, d in G["used"].items()]
+        noisy = [{"metric": m, "name": metric_name(m), "role": d.get("role"), "reliability": rl(d)} for m, d in G["noisy"].items()]
+        out["groups"].append({"group": g, "used": used, "noisy": noisy, "n_used": len(used), "n_noisy": len(noisy),
+                              "n_not_relevant": len(G.get("not_relevant", {}))})
+    return out
+
+
+def model_results() -> dict:
+    p = APP / "content" / "model_results_v31.json"
+    if not p.exists():
+        return {"cards": [], "glossary": [], "missing": "python src/model_results.py"}
+    D = json.loads(p.read_text(encoding="utf-8"))
+    return {"cards": D["cards"], "glossary": D["glossary"], "matrix": relevance_matrix(), "note": D["note"], "n_numbers": len(D["provenance"])}
+
+
+def _git(*args) -> str:
+    import subprocess
+    try:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def about() -> dict:
+    """About page facts read from the data and the repository (no network)."""
+    M = pd.read_parquet(APP / "data" / "matches.parquet", columns=["season"])
+    by = M.groupby("season").size()
+    meta = json.loads((APP / "data" / "meta.json").read_text(encoding="utf-8"))
+    return {"n_matches": int(len(M)), "by_season": {k: int(v) for k, v in by.items()}, "data_limit": meta["data_limit"],
+            "data_version": meta["data_version"], "commit": _git("log", "-1", "--format=%h"), "updated": _git("log", "-1", "--format=%cs")}
+
+
 # ---------------------------------------------------------------------------------------------- routes
 def register(app, server_module):
     global srv
     srv = server_module
     js = server_module.js
+
+    @app.get("/v3/models")
+    def _models31():
+        return js(model_results())
+
+    @app.get("/v3/about")
+    def _about():
+        return js(about())
 
     @app.get("/v3/meta")
     def _meta():

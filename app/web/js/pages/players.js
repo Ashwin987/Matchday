@@ -35,7 +35,7 @@ export function metricRow(m, { showRel = true } = {}) {
     `\npercentile among ${m.peers} peers: ${m.percentile === null || m.percentile === undefined ? "–" : Math.round(m.percentile)}` +
     `\nreliability: ${m.reliability ? m.reliability.toFixed(2) : "n/a"} (${m.reliability_label})${m.flag ? `\n${m.flag}` : ""}`;
   const row = h("div", { class: "mrow", tabindex: 0, title: tipTxt, "aria-label": tipTxt.replace(/\n/g, "; ") }, [
-    h("div", { class: "mlab" }, [h("div", {}, m.label), h("div", { class: "muted small" },
+    h("div", { class: "mlab" }, [h("div", {}, [m.label, m.noisy ? h("span", { class: "badge-noisy", title: "Too unreliable over one season to judge him on" }, "noisy") : null]), h("div", { class: "muted small" },
       `${valTxt(m.value)}${m.interval90 ? `  [${sgn(m.interval90[0], 2)}, ${sgn(m.interval90[1], 2)}]` : ""} · rel. ${m.reliability ? m.reliability.toFixed(2) : "n/a"} (${m.reliability_label})` +
       (m.note ? ` · ${m.note}` : "") + (m.flag ? ` · ${m.flag}` : ""))]),
     svg]);

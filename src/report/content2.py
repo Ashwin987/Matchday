@@ -327,6 +327,8 @@ def ch7(doc, P):
     doc.p(f"A possession is promising when its maximum P(scores) reaches a threshold and it ends without a shot; the player whose failed action or "
           f"turnover ended it is credited. The rule chose the threshold with the highest reliability ([[tab:prom]]), {th('chosen', 's')}. The count per 90 "
           f"is stable, but the count above expectation is not (r {ps('reliability/above_p90/r', '.3f')}), so only the former is shown in the plain view.")
+    import content5
+    content5.relevance(doc, P)
 
 
 # ---------------------------------------------------------------------------------------------- chapter 8

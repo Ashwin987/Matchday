@@ -29,16 +29,11 @@ def J(P, rel):
 
 
 def front(doc, P, meta):
-    dv = P.v("data_version.txt", "version", "s")
-    commit = P.git("git rev-parse --short HEAD (commit the report was built from)", meta["commit"])
+    """Title page: title and author only (provenance stays internal: build script, provenance.json, provenance_full.csv and its test)."""
     doc.add(t="front", html=f"""<section class="titlepage" id="front"><h1>{meta['title']}</h1>
-<div class="meta">Technical report · {meta['author']} · {meta['affiliation']}<br>Date: {meta['date']}<br>
-Data version: {doc_inline(doc, f'{dv}')} · Repository commit: {doc_inline(doc, f'{commit}')}<br>
-Every number in this report is read programmatically from a saved output, configuration, model card or pre-registration by
-src/report/build_report.py; Appendix G lists the source file and field of each one.</div></section>""",
-            md=f"# {meta['title']}\n\n**{meta['author']}**, {meta['affiliation']}  \nDate: {meta['date']}  \nData version: {dv}  \nRepository commit: {commit}\n",
-            pdf=[meta["title"], f"{meta['author']} · {meta['affiliation']}", f"Date: {meta['date']}", f"Data version: {dv} · Repository commit: {commit}",
-                 "Every number in this report is read programmatically from a saved output, configuration, model card or pre-registration; Appendix G lists the source of each one."])
+<div class="meta">{meta['author']}</div></section>""",
+            md=f"# {meta['title']}\n\n**{meta['author']}**\n",
+            pdf=[meta["title"], meta["author"]])
 
 
 def doc_inline(doc, text):

@@ -58,10 +58,4 @@ export async function render(el) {
     grid.append(card);
   }
   el.append(grid);
-  const pend = h("section", { class: "card", style: "margin-top:18px", "aria-labelledby": "pend" }, [
-    h("div", { class: "row" }, [h("h2", { id: "pend", style: "margin:0" }, "Pending on fresh data"), badge("PENDING", h)]),
-    h("p", { class: "muted small" }, `Pre-registered tests that run once, only on matches from 2026-27 round 11 onwards. Confirmatory tests scored so far: ${F.confirmatory_scored.length ? F.confirmatory_scored.join(", ") : "none"}.`),
-    h("div", { class: "tw" }, h("table", {}, [h("thead", {}, h("tr", {}, ["Test", "Registered in", "Gate", "sha256"].map((t) => h("th", {}, t)))),
-      h("tbody", {}, F.pending.map((p) => h("tr", {}, [h("td", {}, p.test), h("td", {}, p.registered_in), h("td", { class: "small" }, p.gate), h("td", { class: "hash" }, p.hash)])))]))]);
-  el.append(pend);
 }

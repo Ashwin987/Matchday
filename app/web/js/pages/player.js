@@ -1,4 +1,5 @@
 import { get } from "../api.js";
+import * as F from "../format.js";
 import { h, legend } from "../svg.js";
 import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
@@ -42,8 +43,8 @@ async function departureTool(P) {
       if (!s) { out.replaceChildren(h("p", { class: "muted" }, "Pick a player above.")); return; }
       out.replaceChildren(h("p", { class: `callout${s.sign === "lose" ? "" : " risk"}`, style: "font-size:16px" }, s.scout),
         D.market ? h("p", { class: "tiny muted" }, D.market.status === "entered" ? D.market.scout : "Price not entered.") : "",
-        analyst() ? numList({ points: s.analyst.points, lo90: s.analyst.lo90, hi90: s.analyst.hi90, minutes: s.analyst.minutes, k_note: D.k_note }) : "",
-        mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value/90 shrunk toward the group mean, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${t.value_p90_shrunk.toFixed(3)}`).join(" > ")) : "");
+        analyst() && s.analyst.points !== undefined ? h("p", { class: "small" }, [`Points: ${F.interval(s.analyst.points, s.analyst.lo90, s.analyst.hi90)} · Minutes: ${F.minutes(s.analyst.minutes)} · Replacement: ${s.analyst.who_short}`, F.infoTip(D.k_note)]) : "",
+        mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value per 90 pulled toward the group average, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${F.num(t.value_p90_shrunk, 3)}`).join(" > ")) : "");
     } catch (e) { out.replaceChildren(h("p", { class: "err" }, e.message)); }
   };
   const pickWrap = h("div", { hidden: true, style: "max-width:420px" }, combobox({ label: "Replacement player", items: others, placeholder: "Type a player",
@@ -91,6 +92,7 @@ async function details(el, P) {
   const blocks = { ...D, blocks: D.blocks.map((b) => ({ ...b, items: b.items.map(relab) })), shown_separately: D.shown_separately.map(relab) };
   el.append(h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, `${D.compared_with} panel · ${D.season}`),
     h("p", { class: "small muted" }, A ? `${D.peers} peers (900+ minutes) · positions v2.1 templates · ${D.models_note}` : `Percentile among ${D.peers} regulars of his position (higher bar = more). Measures that repeat poorly are hidden in Scout view.`),
+    D.relevance_note ? h("p", { class: "small" }, D.relevance_note) : null,
     legend([["var(--good)", "higher is good"], ["var(--bad)", "higher is a risk"], ["var(--neutral)", "neutral"]].concat(A ? [["var(--faint)", "◆ reliability (x 100)"]] : [])),
     blocksView(blocks),
     h("details", { class: "drawer" }, [h("summary", {}, `More measures (${D.more.length})`), h("div", { class: "blocks" }, D.more.map((m) => metricRow(relab(m), { showRel: A })))])]));

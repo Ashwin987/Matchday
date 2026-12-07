@@ -200,13 +200,14 @@ def test_simulator_job_and_risk_beats(v3):
                 assert b["analyst"]["relation"] == rel
                 assert {"ahead": "take over", "behind": "see less of the ball", "share": "share the ball"}[rel] in b["scout"]
             n += 1
-        r = v3.risk_beat(pid)
-        if card is not None and card.get("risk_flags_top3"):
-            k = card["risk_flags_top3"][0]
-            rr = next(x for x in card["risk"] if x["metric"] == k)
+        r = v3.risk_beat(pid)                                        # v3.1: only the group's USED risk metrics (what matters for each position)
+        tid = int(V.pool[V.pool.player_id == pid].iloc[0].team_id)
+        rk = v3.risks31("2025-26", pid, tid)
+        if rk:
+            rr = rk[0]
             assert f"above {int(rr['percentile'])}%" in r["scout"]
-            assert r["scout"].startswith("Watch out:") == (rr["percentile"] >= CFG["simulator"]["risk_flag_from_pct"])
-            assert V.lang["scout_risk_phrases"].get(k, rr["label"]) in r["scout"]
+            assert r["scout"].startswith("Watch out:") == (rr["percentile"] >= V.rel_cfg["apply"]["flag_from_pct"])
+            assert set(r["metrics"]) <= set(V.rel["groups"][V.pool[V.pool.player_id == pid].iloc[0].group]["used"])
     assert n > 5000
 
 
@@ -215,17 +216,18 @@ def test_story_cards_follow_rules(client, v3):
     H = client.get("/v3/hub").json()
     st = {s["id"]: s for s in H["stories"]}
     P = pd.read_parquet(APP / "data" / "par_v2" / "par_v2.parquet")
-    R = pd.read_parquet(APP / "data" / "par" / "ratings.parquet")
-    T = P[P.season == "2025-26"].merge(R[R.season == "2025-26"][["player_id", "team_id", "turnovers_p90_pct", "losses_size_p90_pct"]], on=["player_id", "team_id"])
-    t = T[T[["turnovers_p90_pct", "losses_size_p90_pct"]].max(axis=1) >= 85].sort_values("PAR", ascending=False).iloc[0]
+    # v3.1: the risk-vs-reward story follows config/position_relevance.json (turnover cost, not the raw count; never CB or GK)
+    SP = json.loads((APP / "data" / "positions_v31" / "story_picks.json").read_text(encoding="utf-8"))["risk_reward"]
     a = st["turnovers"]["analyst"]
-    assert a["player_id"] == t.player_id and t.player_name in st["turnovers"]["title"]
-    assert f"{int(a['flag_pct'])}%" in st["turnovers"]["scout"] and f"adds {n1(a['ratio'])} of value" in st["turnovers"]["scout"]
+    assert a["player_id"] == SP["player_id"] and SP["player_name"] in st["turnovers"]["title"] and SP["group"] not in ("CB", "GK")
+    assert f"{int(a['turnover_cost_percentile'])}%" in st["turnovers"]["scout"] and f"{int(a['value_gained_percentile'])}%" in st["turnovers"]["scout"]
     d = st["departure"]["analyst"]
     deps = {int(tid): v3.club_par(int(tid), "2025-26") for tid in P[P.season == "2025-26"].team_id.unique()}
-    best = max((x for x in deps.items() if x[1]["mvp_player_id"] != a["player_id"]), key=lambda x: x[1]["dependency"])
-    assert d["team_id"] == best[0] and f"{round(100 * d['dependency'])}%" in st["departure"]["scout"]
-    assert f"between {n1(d['departure']['lo90'])} and {n1(d['departure']['hi90'])} points" in st["departure"]["scout"]
+    best = max(deps.items(), key=lambda x: x[1]["dependency"])        # v3.1 rule: the highest top-player share of positive PAR
+    assert f"#/club/{best[0]}?" in st["departure"]["href"] and f"{round(100 * d['share_of_positive_value'])}%" in st["departure"]["scout"]
+    assert abs(d["share_of_positive_value"] - best[1]["dependency"]) < 1e-9
+    dep = v3.departure(best[1]["mvp_player_id"], "2025-26", best[0])
+    assert dep["sentences"][0]["scout"] in st["departure"]["scout"]
     D = pd.read_parquet(APP / "data" / "par_v2" / "diamonds_2025_26_v2.parquet")
     top = D[D.diamond].sort_values("rank_overall").iloc[0]
     assert st["bargain"]["analyst"]["player_id"] == top.player_id and n1(top.score_par38) in st["bargain"]["scout"]
@@ -300,9 +302,13 @@ def test_player_overview_sentences(client, v3):
         c = X["card"]
         if c.get("ovr") is not None:
             assert f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}." == c["ovr_scout"]
-        if c.get("summary"):                                       # the existing v2 summary check, now on every card the app shows
-            import par_v2
-            assert par_v2.check_summary_v2({"template": c["summary_template"], "scout": c["summary"], "analyst": c["summary_analyst"]})
+        if c.get("summary"):                                       # v3.1: the position-relevance summary (only the group's used metrics)
+            S31 = pd.read_parquet(APP / "data" / "positions_v31" / "scout_summaries_v31.parquet")
+            k = S31[(S31.season == X["season"]) & (S31.player_id == X["player_id"]) & (S31.team_id == X["team_id"])]
+            if len(k):
+                a31 = json.loads(k.iloc[0].analyst)
+                assert c["summary"] == k.iloc[0].scout and c["summary_template"] == k.iloc[0].template
+                assert ("Watch:" in c["summary"]) == (a31["risk_clause"] is not None)
 
 
 @built
@@ -340,13 +346,14 @@ def test_club_sentences(client, v3):
 
 @built
 def test_transfer_room_banner_and_tags(client):
+    import v3 as v3m
     T = client.get("/v3/transfer").json()
     a = T["banner_analyst"]
     assert a["difference"] > 0 and a["ci95"][0] <= 0
     assert T["banner"] == "Early sign: our 2024-25 list did better than other players, but not by enough to prove it." and T["banner_verdict_plain"] == "Early sign"
     for r in T["rows"]:
-        flagged = (r["turnovers_pct"] or 0) >= 85 or (r["unusualness_pct"] or 0) >= 85
-        assert r["risk"]["flagged"] == flagged
+        rk = v3m.risks31(T["season"], r["player_id"], r["team_id"])     # v3.1: tags from the group's USED risk metrics only
+        assert r["risk"]["flagged"] == any(d["percentile"] >= r["risk"]["cut"] for d in rk)
         assert r["no_forecast"] == any("no M0 forecast" in f for f in r["reliability_flags"])
         assert f"worth {n1(r['score_par38'])} points" in r["scout"]
     assert any(r["no_forecast"] for r in T["rows"]) or True

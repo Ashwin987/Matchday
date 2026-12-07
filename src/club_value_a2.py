@@ -27,7 +27,7 @@ OUT = cv.OUT / "amendment2"
 APP_OUT = cv.APP_OUT / "amendment2"
 A2 = ROOT / "config" / "club_value_amendment2.json"
 FULL = 900.0
-GAP_TEXT = "{club} don't currently play with a {noun}; he'd need a new role. We only model his usual position."
+GAP_TEXT = "{club} don't currently play with {article} {noun}; he'd need a new role. We only model his usual position."
 NOUN = {"GK": "goalkeeper", "CB": "centre-back", "FB": "full-back", "DM/CM": "central midfielder", "AM": "attacking midfielder", "W": "winger",
         "ST": "striker"}
 
@@ -156,7 +156,7 @@ class Context2(cv.Context):
                     "rank": int(cv.rank_of(h["v"], sq.v.to_numpy())[0]), "outranks": int((sq.v < h["v"]).sum()), "upgrade_goals": 0.0,
                     "available_minutes": slots * 38 * self.L, "model_share": None, "from_above_minutes": 0.0}
         if len(sq) == 0 or slots <= 0:
-            return {**base, "formation_gap": True, "label": "formation gap", "gap_text": GAP_TEXT.format(club=team, noun=NOUN[g]),
+            return {**base, "formation_gap": True, "label": "formation gap", "gap_text": GAP_TEXT.format(club=team, article="an" if NOUN[g][0] in "aeiou" else "a", noun=NOUN[g]),
                     "club_points": None, "club_points_lo90": None, "club_points_hi90": None, "minutes": None, "minutes_lo90": None, "minutes_hi90": None,
                     "takes": [], "depth": [], "n_group": 0, "rank": None, "outranks": 0, "upgrade_goals": None, "available_minutes": 0.0,
                     "model_share": None, "from_above_minutes": None}

@@ -167,4 +167,4 @@ def appendices(doc, P, meta):
             "**Verdicts**: SUCCESS, FAILURE, NOT TESTABLE (registered tests); EXPLORATORY (not registered); DESCRIPTIVE (no test)."])
     # F
     doc.ch("Tools and assistance", "app-f", appendix=True)
-    doc.p("[Describe the tools and assistance used, including AI coding assistants, as required by your institution]")
+    doc.p("[Describe the tools and assistance used, including AI coding assistants]")

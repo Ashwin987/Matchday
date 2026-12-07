@@ -9,14 +9,17 @@ const PAGES = {
   // v1 / v2 pages (unchanged)
   findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), players: () => import("./pages/players.js"),
   scouting: () => import("./pages/scouting.js"), compare: () => import("./pages/compare.js"), matches: () => import("./pages/matches.js"),
-  movers: () => import("./pages/movers.js"), models: () => import("./pages/models.js"), value: () => import("./pages/value.js"),
+  movers: () => import("./pages/movers.js"), "models-v1": () => import("./pages/models.js"), value: () => import("./pages/value.js"),
+  models: () => import("./pages/model_results.js"), about: () => import("./pages/about.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
 };
 const TITLES = { home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", cards: "Game cards", transfer: "Transfer Room", results: "Results", findings: "Findings",
-  teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", models: "Models",
+  teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", "models-v1": "Model tests (v1)",
+  models: "Model results", about: "About",
   value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
 const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", cards: "players", teams: "results",
-  transfer: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", models: "results", value: "results" };
+  transfer: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", "models-v1": "results", value: "results",
+  models: "models", about: "about" };
 
 // ---------------------------------------------------------------------------------------------- view switch
 const sw = document.querySelectorAll(".viewswitch button");
@@ -57,11 +60,20 @@ gi.addEventListener("keydown", (e) => {
 gl.addEventListener("click", () => { gi.value = ""; setTimeout(gClose, 0); });
 gi.addEventListener("blur", () => setTimeout(gClose, 200));
 
+// ---------------------------------------------------------------------------------------------- menu (collapsed at narrow widths)
+const mb = document.getElementById("menu-btn"), mn = document.getElementById("modes-nav");
+if (mb && mn) {
+  mb.addEventListener("click", () => { const o = !mn.classList.contains("open"); mn.classList.toggle("open", o); mb.setAttribute("aria-expanded", String(o)); });
+  mn.addEventListener("click", (e) => { if (e.target.closest("a")) { mn.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); } });
+  mn.addEventListener("keydown", (e) => { if (e.key === "Escape") { mn.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); mb.focus(); } });
+}
+
 // ---------------------------------------------------------------------------------------------- router
 let stop = null;
 async function route(keepScroll = false) {
   // no hash route: "/" is the homepage, "/hub" the Hub; hash routes (#/player/...) work on either path
-  const fallback = location.pathname.replace(/\/+$/, "") === "/hub" ? "#/hub" : "#/home";
+  const PATHS = { "/hub": "#/hub", "/models": "#/models", "/about": "#/about" };
+  const fallback = PATHS[location.pathname.replace(/\/+$/, "")] || "#/home";
   const [path, query = ""] = (location.hash && location.hash !== "#" ? location.hash : fallback).split("?");
   const [, page = "home", ...rest] = path.split("/");
   const name = PAGES[page] ? page : "home";

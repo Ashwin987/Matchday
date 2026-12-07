@@ -437,9 +437,9 @@ math{font-size:19px}.mx{overflow-x:auto;min-width:0;padding:2px 0}
 """
 
 JS = r"""
-(function(){var r=document.documentElement;try{var t=localStorage.getItem('report.theme');if(t)r.dataset.theme=t;}catch(e){}
+(function(){var r=document.documentElement;r.dataset.theme='paper';try{var t=sessionStorage.getItem('report.theme');if(t)r.dataset.theme=t;}catch(e){}
 var b=document.getElementById('theme');if(b){b.textContent=r.dataset.theme==='dark'?'Paper theme':'Dark theme';
-b.addEventListener('click',function(){var d=r.dataset.theme==='dark'?'paper':'dark';r.dataset.theme=d;b.textContent=d==='dark'?'Paper theme':'Dark theme';try{localStorage.setItem('report.theme',d);}catch(e){}});}
+b.addEventListener('click',function(){var d=r.dataset.theme==='dark'?'paper':'dark';r.dataset.theme=d;b.textContent=d==='dark'?'Paper theme':'Dark theme';try{sessionStorage.setItem('report.theme',d);}catch(e){}});}
 var p=document.getElementById('print');if(p)p.addEventListener('click',function(){window.print();});})();
 """
 
@@ -496,7 +496,7 @@ def render_html(doc, meta, pdf_name=None):
     return f"""<!doctype html>
 <html lang="en" data-theme="paper">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(meta['title'])} · Technical report</title><link rel="icon" href="data:,"><style>{CSS}</style></head>
+<title>{html.escape(meta['title'])}</title><link rel="icon" href="data:,"><style>{CSS}</style></head>
 <body>
 <div class="bar" role="toolbar" aria-label="Report tools"><span class="t">{html.escape(meta['title'])}</span>
 <span><a class="b" href="/">Matchday</a> {pdf_btn} <button type="button" id="print">Download / print PDF</button> <button type="button" id="theme" aria-label="Switch theme">Dark theme</button></span></div>

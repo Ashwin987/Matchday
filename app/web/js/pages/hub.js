@@ -1,9 +1,10 @@
 import { get } from "../api.js";
 import { h } from "../svg.js";
+import * as F from "../format.js";
 import { analyst, chip, combobox, kitStyle, meta, num, numList, photoSlot, sectionTitle, verdictChip, n1, n3, sg, fold } from "../ui.js";
 
 // HUB: transfer simulator, story cards, "most valuable to their club", Transfer Room and Clubs strips, RESULTS teaser.
-const SKIP = ["thresholds", "note", "takes", "depth_chart", "labels", "rule", "formula", "cv", "mover_check", "why_same_everywhere"];
+const SKIP = ["thresholds", "note", "takes", "depth_chart", "labels", "rule", "formula", "cv", "mover_check", "why_same_everywhere", "version", "slotted_as"];
 function beatCard(b, i) {
   const A = analyst();
   const a = b.analyst || {};
@@ -13,6 +14,7 @@ function beatCard(b, i) {
   else if (b.id === "minutes" && b.label) big = h("div", { class: "big", "aria-hidden": "true" }, [h("span", { class: "gold" }, b.label.charAt(0).toUpperCase() + b.label.slice(1)),
     a.minutes != null ? unit(` ${Math.round(a.minutes / 10) * 10} min`) : null]);
   else if (b.id === "adds" && a.club_points != null) big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.club_points, 1, "+"), unit(" pts / season")]);
+  if (b.formation_gap) big = h("div", { class: "big", "aria-hidden": "true" }, h("span", { class: "gold" }, "Formation gap"));
   const flagged = b.id === "risk" && a.flagged;
   return h("article", { class: `beat${flagged ? " flagged" : ""}`, "aria-labelledby": `beat-${b.id}` }, [
     h("span", { class: "n", "aria-hidden": "true" }, String(i + 1)), h("h3", { id: `beat-${b.id}` }, b.title), big,
@@ -22,8 +24,9 @@ function beatCard(b, i) {
     b.id === "adds" && b.verdict ? h("div", { class: "row", style: "gap:6px" }, [verdictChip(b.verdict, b.verdict_plain), h("span", { class: "tiny muted" }, A ? b.label : "not yet checked against real results")]) : null,
     A && b.id === "minutes" && a.slotted_as ? h("p", { class: "small" }, h("strong", {}, `Slotted as: ${a.slotted_as}`)) : null,
     A && Object.keys(a).length ? numList(Object.fromEntries(Object.entries(a).filter(([k]) => !SKIP.includes(k)))) : null,
-    A && a.takes && a.takes.length ? h("p", { class: "tiny muted" }, "Takes minutes from: " + a.takes.map((t) => `${t.name} ${Math.round(t.minutes)} min (value/90 ${t.value_p90.toFixed(3)})`).join("; ")) : null,
-    A && a.depth_chart ? h("p", { class: "tiny muted" }, "Depth chart (value/90, expected minutes): " + (a.depth_chart.length ? a.depth_chart.map((t) => `${t.name} ${t.value_p90.toFixed(3)} / ${Math.round(t.minutes)}`).join("; ") : "nobody in this group")) : null,
+    A && a.version ? h("p", { class: "small" }, h("span", { class: "tag" }, a.version)) : null,
+    A && a.takes && a.takes.length ? h("p", { class: "tiny muted" }, "Takes minutes from: " + a.takes.map((t) => `${t.name} ${F.minutes(t.minutes)} min (value per 90 ${F.num(t.value_p90, 3)}${t.ranked_above ? ", rotation: ranked above him" : ""})`).join("; ")) : null,
+    A && a.depth_chart ? h("p", { class: "tiny muted" }, "Depth chart (value per 90, expected minutes): " + (a.depth_chart.length ? a.depth_chart.map((t) => `${t.name} ${F.num(t.value_p90, 3)} / ${F.minutes(t.minutes)}`).join("; ") : "nobody in this group")) : null,
     A && a.cv ? h("p", { class: "tiny muted" }, a.cv) : null, A && a.mover_check ? h("p", { class: "tiny muted" }, a.mover_check) : null,
     A && a.formula ? h("p", { class: "tiny muted" }, a.formula) : null,
     A && a.note ? h("p", { class: "tiny muted" }, a.note) : null]);

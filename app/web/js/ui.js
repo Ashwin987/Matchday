@@ -1,6 +1,7 @@
 // App v3 "Matchday" shared components: view state, PhotoSlot, club chips/bands, count-up, verdict chips, metric lines, tabs, combobox.
 import { get } from "./api.js";
 import { h } from "./svg.js";
+import { kvList } from "./format.js";
 
 // ---------------------------------------------------------------------------------------------- view (Scout / Analyst)
 let VIEW = "scout";
@@ -84,22 +85,19 @@ export function verdictChip(verdict, word) {
 export function metricLine(it) {
   const tech = [];
   if (it.value !== null && it.value !== undefined) tech.push(`${it.technical_name}: ${n3(it.value)}`);
-  if (it.lo !== null && it.lo !== undefined) tech.push(`90% [${n3(it.lo)}, ${n3(it.hi)}]`);
+  if (it.lo !== null && it.lo !== undefined) tech.push(`90% interval ${n3(it.lo)}–${n3(it.hi)}`);
   if (it.reliability !== null && it.reliability !== undefined) tech.push(`reliability ${n2(it.reliability)}${it.reliability < 0.4 ? " (below 0.4: hidden in Scout view)" : ""}`);
   else if (it.reliability_label) tech.push(`reliability: ${it.reliability_label}`);
   if (it.flag) tech.push(it.flag);
   const extra = analyst() && it.analyst && Object.keys(it.analyst).length
     ? h("details", { class: "tiny muted" }, [h("summary", {}, "inputs"), numList(it.analyst)]) : null;
   return h("div", { class: "metric" }, [
-    h("div", { class: "say" }, analyst() ? [h("strong", {}, it.plain_name), it.scout ? ` — ${it.scout}` : ""] : [h("strong", {}, `${it.plain_name}: `), it.scout]),
+    h("div", { class: "say" }, analyst() ? [h("strong", {}, it.plain_name), it.noisy ? h("span", { class: "badge-noisy" }, "noisy") : "", it.scout ? ` — ${it.scout}` : ""] : [h("strong", {}, `${it.plain_name}: `), it.scout]),
     h("div", { class: "mean" }, it.meaning),
     analyst() ? h("div", { class: "tech" }, tech.join(" · ")) : null, extra]);
 }
-export function numList(o) {
-  const fmtv = (v) => (typeof v === "number" ? (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(3) : v.toPrecision(4))
-    : Array.isArray(v) ? `[${v.map(fmtv).join(", ")}]` : v && typeof v === "object" ? JSON.stringify(v) : String(v));
-  return h("dl", { class: "nums" }, Object.entries(o).filter(([, v]) => v !== null && v !== undefined).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, fmtv(v))]));
-}
+// readable key/value list: delegated to the single formatter (format.js); raw field names are never rendered
+export function numList(o) { return kvList(o); }
 
 // ---------------------------------------------------------------------------------------------- tabs (arrow keys, Home/End)
 export function tabs(items, active, onPick, label = "Sections") {

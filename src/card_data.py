@@ -56,6 +56,28 @@ def eligible() -> pd.DataFrame:
     return u.groupby("player_id").tail(1).sort_values(["team", "player_name"]).reset_index(drop=True)
 
 
+@lru_cache(maxsize=1)
+def v31_tables():
+    """app/data/positions_v31 (src/position_relevance.py export) or None."""
+    d = APP / "data" / "positions_v31"
+    if not (d / "card_attributes_v31.parquet").exists():
+        return None
+    key = ["season", "player_id", "team_id"]
+    CA = pd.read_parquet(d / "card_attributes_v31.parquet").set_index(key).sort_index()
+    SS = pd.read_parquet(d / "scout_summaries_v31.parquet").set_index(key).sort_index()
+    lang = {m["key"]: m.get("plain_name") for m in json.loads((APP / "content" / "plain_language_v3.json").read_text(encoding="utf-8"))["metrics"]}
+    cat = json.loads((ROOT / "data" / "positions_v2_1" / "catalogue.json").read_text(encoding="utf-8"))["metrics"]
+    new = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]["new_metrics"]
+
+    def names(m):
+        if lang.get(m):
+            return lang[m]
+        if m in new:
+            return new[m]["label"].replace(" per 90", "")
+        return cat[m]["label"].replace(" per 90", "") if m in cat else m
+    return CA, SS, names
+
+
 def market_entry(pid: int, market_file: Path | None = None):
     f = market_file or APP / "data" / "market" / "bargains.json"
     if not f.exists():
@@ -75,6 +97,15 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
     s = S[(S.season == k[0]) & (S.player_id == k[1]) & (S.team_id == k[2])]
     age = A[(A.player_id == int(pid))].sort_values("season").age
     blocks = [{"block": c.split("::", 1)[1], "rating": float(v)} for c, v in r.items() if c.startswith("block::") and pd.notna(v)]
+    v31 = v31_tables()
+    summary = s.iloc[0].scout if len(s) else None
+    if v31 is not None:                                              # app v3.1: the group's top 4 used strengths + the v3.1 summary
+        CA, SS, names = v31
+        if k in CA.index:
+            blocks = [{"block": names(a["metric"]), "rating": float(a["percentile"]), "metric": a["metric"]}
+                      for a in json.loads(CA.loc[k].attributes) if a["percentile"] is not None]
+        if k in SS.index:
+            summary = SS.loc[k].scout
     ph = photo_file(pid, img_root)
     mk = market_entry(pid, market_file)
     col = clubs.get(int(u.team_id), {"primary": "#4C8DFF", "secondary": "#F2F5FA"})
@@ -82,7 +113,7 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
             "team_id": int(u.team_id), "group": u.group, "noun": GROUP_NOUN[u.group], "minutes": float(u.minutes),
             "age": int(age.iloc[-1]) if len(age) else None, "colours": {"primary": col["primary"], "secondary": col["secondary"]},
             "ovr": float(r.ovr), "ovr_lo90": float(r.ovr_lo90), "ovr_hi90": float(r.ovr_hi90), "blocks": blocks,
-            "summary": s.iloc[0].scout if len(s) else None,
+            "summary": summary,
             "photo": f"/web/img/players/{ph.name}" if ph else None, "photo_file": str(ph) if ph else None,
             "market": None if mk is None else {"market_value_gbp": mk["market_value_gbp"], "value_source": mk["value_source"], "value_date": mk["value_date"]},
             "footer": FOOTER}

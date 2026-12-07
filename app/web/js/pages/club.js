@@ -1,4 +1,5 @@
 import { get } from "../api.js";
+import * as F from "../format.js";
 import { h, s, figure, bars, intervals } from "../svg.js";
 import { analyst, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, sg, verdictChip, view } from "../ui.js";
 
@@ -33,7 +34,7 @@ async function ifLeft(C) {
     const D = await get(`/v3/departure?player=${m.mvp_player_id}&season=${encodeURIComponent(C.season)}&team_id=${C.team_id}`);
     box.append(h("p", { class: "small muted" }, `He carries ${Math.round(100 * m.dependency)}% of the squad's positive value.`),
       ...D.sentences.map((x) => h("p", { class: "callout", style: "margin:8px 0" }, x.scout)),
-      analyst() ? numList({ vs_replacement: [D.vs_replacement.points, D.vs_replacement.lo90, D.vs_replacement.hi90], vs_average: [D.vs_average.points, D.vs_average.lo90, D.vs_average.hi90], minutes: D.minutes, dependency: m.dependency, k_note: D.k_note }) : "",
+      analyst() ? h("p", { class: "small" }, [`Versus replacement: ${F.interval(D.vs_replacement.points, D.vs_replacement.lo90, D.vs_replacement.hi90)} points · Versus average: ${F.interval(D.vs_average.points, D.vs_average.lo90, D.vs_average.hi90)} points · Minutes: ${F.minutes(D.minutes)} · Share of the squad's positive value: ${F.pct(100 * m.dependency)}`, F.infoTip(D.k_note)]) : "",
       h("p", { class: "small" }, h("a", { href: `#/player/${m.mvp_player_id}?season=${C.season}` }, `Try other replacements on ${m.mvp}'s page →`)));
   } catch (e) { box.append(h("p", { class: "err" }, e.message)); }
   return box;

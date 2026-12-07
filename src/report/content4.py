@@ -113,11 +113,13 @@ def club_value(doc, P):
               "Zero at the current club, or where he would outrank nobody in his group.", ["Club"] + [n for _, n in PLAYERS], rows)
     doc.fig("threeplayers", "reports/visuals/club_value/three_players_club_value.png",
             "Club value of three players at each 2026-27 club with 90% intervals. Data: club-value v1 (amendment 1), M0 forecasts, positions v2 squads.")
+    import content5
+    content5.amendment2(doc, P)
     doc.sub("Limitations", "cv-limits")
     doc.ul(["Injuries and availability enter only through the prior minutes share.", "Managers' choices are not modelled; the depth chart is a ranking by forecast value.",
-            "Formation and position changes are not modelled: every player is slotted into his primary group, and a club that has not used a group this season offers no minutes in it.",
+            "Formation and position changes are not modelled: every player is slotted into his primary group; a club with no player in a group (a formation gap) is not valued for it.",
             "Incumbents' values are fixed point estimates; the 2026-27 squads cover the first ten rounds only.",
-            "The minutes rule did worse than 'same share as before' for past movers ([[sec:cv-mover]]), and club value has not been checked against points."])
+            "The registered rule did worse than 'same share as before' for past movers ([[sec:cv-mover]]); post-hoc amendment 2 was designed on the same movers ([[sec:cv-a2]]), and club value has not been checked against points."])
     market(doc, P)
 
 

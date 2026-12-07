@@ -14,11 +14,9 @@ export async function render(el) {
       f.why ? h("div", { class: "small muted", style: "margin-top:3px" }, ["Why it matters: ", f.why]) : null])]),
     h("div", { class: "small", style: "padding-left:4px" }, [h("div", { class: "kicker" }, "Analyst details"), h("p", {}, f.analyst),
       h("p", { class: "tiny muted" }, `Source: ${f.source}`),
-      f.registration ? h("p", { class: "hash" }, `${f.registration.label}${f.registration.model ? ` · ${f.registration.model}` : ""}: ${f.registration.hash}`) : null,
+      f.registration && f.registration.hash ? h("p", { class: "hash" }, `${f.registration.label || "Registration"}${f.registration.model ? ` · ${f.registration.model}` : ""}: ${f.registration.hash}`) : null,
       f.correction ? h("p", { class: "note" }, `Corrected in v3: ${f.correction}`) : null])]))));
-  el.append(sectionTitle("Pre-registered", "Waiting on fresh data"),
-    h("p", { class: "small muted" }, `Tests that run once, only on matches from 2026-27 round 11 onwards. Confirmatory tests scored so far: ${R.confirmatory_scored.length ? R.confirmatory_scored.join(", ") : "none"}.`),
-    h("ul", { class: "findings" }, R.pending.map((p) => h("li", {}, [verdictChip("PENDING", "Waiting"), h("div", {}, [h("strong", {}, p.test),
-      h("div", { class: "small muted" }, `Runs when: ${p.gate}`), A ? h("div", { class: "hash" }, `${p.registered_in}: ${p.hash}`) : null])]))));
+  el.append(h("p", { class: "note", id: "locked" }, ["Some tests are locked and waiting for new matches. Details are in the ",
+    h("a", { href: R.locked_href }, "Technical Report"), "."]));
   el.append(sectionTitle("For analysts", "Detailed pages"), h("ul", { class: "list" }, R.links.map((l) => h("li", {}, h("a", { href: l.href }, [h("span", {}, l.label), h("span", { class: "muted" }, "→")])))));
 }

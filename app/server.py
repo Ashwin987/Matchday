@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -614,7 +614,9 @@ def movers():
 
 
 @app.get("/models")
-def models():
+def models(request: Request):
+    if "application/json" not in request.headers.get("accept", "") and "text/html" in request.headers.get("accept", ""):
+        return FileResponse(WEB / "index.html")                  # v3.1: the Model Results page; the JSON API stays for Accept: application/json
     S = store()
     return js({**S.models_j, "data_version": S.meta["data_version"], "data_limit": S.meta["data_limit"],
                "inputs_sha256": S.meta["inputs_sha256"]})
@@ -839,6 +841,11 @@ def index():
 @app.get("/hub")
 def hub_page():
     return FileResponse(WEB / "index.html")                      # the Hub (Matchday app) at /hub
+
+
+@app.get("/about")
+def about_page():
+    return FileResponse(WEB / "index.html")                      # v3.1: About page
 
 
 REPORT_DIR = APP.parent / "reports" / "technical_report"
