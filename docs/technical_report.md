@@ -3,7 +3,7 @@
 **[AUTHOR NAME]**, [AFFILIATION]  
 Date: 2026-12-06  
 Data version: pl-2024-27-v1  
-Repository commit: dec1ca3
+Repository commit: 3998e6e
 
 
 # Abstract
@@ -877,6 +877,23 @@ Table 25 and Figure 25 show the club value of Bruno Fernandes, Declan Rice and A
 - The minutes rule did worse than 'same share as before' for past movers (Section 9.7.4), and club value has not been checked against points.
 
 
+### 9.7.7 Market data: values, contracts and wages
+
+Hidden gems are chosen on performance only. Prices, contracts and wages are entered by hand into a template of 291 players (Table 26); nothing is downloaded. The template lists every hidden-gem-eligible player of 2025-26, the leading players by PAR v2 and the top two of every position group at every club. A checker (src/market_check.py) validates a filled copy without changing it: identifiers, positive numbers, currencies, valid dates, no value date in the future, contract expiry after the value date, and a source for every value. The bargain rules (ee4ef613df97…) were committed before any market data existed. Value for money is forecast PAR per 38 matches per £10m of market value (at a given club, club value per £10m). Players in the top quarter for value for money and valued at no more than £40m are Bargains. Players in the bottom quarter, or valued above £80m, are Premium. Players with a forecast at or below zero are 'not recommended on performance'. Contracts with at most 18 months left are flagged as expiring. Wages are shown as an annual estimate and never enter the score. Euro values are converted at a fixed rate the user sets with its date; scoring refuses to run until it is set. The list is DESCRIPTIVE.
+
+
+**Table 26.** Market-value template: players per priority (one: hidden-gem-eligible in 2025-26; two: leading players by PAR v2 not already listed; three: the current top two per position group at every club, not already listed).
+
+| Priority | Players |
+|---|---|
+| 1 | 61 |
+| 2 | 43 |
+| 3 | 187 |
+| All | 291 |
+
+Limitations and terms of use. Market values are estimates published by third parties at a date; they lag transfers and differ between sources, and wages are rarely public, so they are labelled estimates. Values are entered manually, each one shown with its source and date and quoted individually with credit; the table is not republished in bulk. Until values are entered the app shows 'price not entered'.
+
+
 # 10 Discussion
 
 
@@ -902,10 +919,10 @@ The data concern identifiable professional players' public on-field actions. Res
 
 # 11 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 26).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 27).
 
 
-**Table 26.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 27.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -947,7 +964,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 27.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 28.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -963,13 +980,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 27 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 28 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 28.** Repository commit log, oldest first (hash, date, subject).
+**Table 29.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -1028,14 +1045,16 @@ Table 27 lists the registrations. System-fit amendments 2 and 3 are separate com
 | b3435b6 | 2026-12-06 | Homepage + technical report |
 | d791910 | 2026-12-06 | Club value rules (config/club_value.json), written before any computation |
 | dec1ca3 | 2026-12-06 | Club value amendment 1 (written after the registered run was seen) |
+| 34a8999 | 2026-12-06 | Club-specific transfer value |
+| 3998e6e | 2026-12-06 | Bargains rules (config/bargains.json), written before any market data |
 
-Table 28 is generated from the repository at build time.
+Table 29 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 29.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 30.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -1051,7 +1070,7 @@ Table 28 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 30.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 31.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -1075,7 +1094,7 @@ Table 28 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 31.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 32.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -1097,13 +1116,13 @@ Table 28 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 29, Table 30 and Table 31 give the full versions of results summarised in the chapters.
+Table 30, Table 31 and Table 32 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 32.** Software environment at build time (read from the running interpreter).
+**Table 33.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -1122,7 +1141,7 @@ Table 29, Table 30 and Table 31 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 32 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 33 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -1152,12 +1171,12 @@ Table 32 lists the environment. Every output is rebuilt by the stage commands do
 Every number in this report, with its identifier (the dotted underline in the HTML version shows the same source on hover), the text as printed, the source file and the field read. Kinds: read (a field of a saved file), regex (a number extracted from a text field), agg (an aggregate over a saved table's rows), derived (a stated expression of read numbers), sha (a file hash), git (repository or environment metadata). tests/test_report.py re-reads every entry and checks that it matches.
 
 
-**Table 33.** Provenance of every number (generated by the build script).
+**Table 34.** Provenance of every number (generated by the build script).
 
 | Id | Value | Kind | Source | Field |
 |---|---|---|---|---|
 | N1 | pl-2024-27-v1 | read | data_version.txt | version |
-| N2 | dec1ca3 | git | git | git rev-parse --short HEAD (commit the report was built from) |
+| N2 | 3998e6e | git | git | git rev-parse --short HEAD (commit the report was built from) |
 | N3 | 860 | read | data_version.txt | matches_passing_total |
 | N4 | 1,311,615 | read | data_version.txt | total_events |
 | N5 | 0.0615 | read | app/data/results.json | movers/results/primary/rmse/M0 (kept) |
@@ -2460,513 +2479,527 @@ Every number in this report, with its identifier (the dotted underline in the HT
 | N1302 | 4.8 | read | data/club_value/club_value.parquet | club_points@player_id=430774&team_id=30 |
 | N1303 | 2.4 | read | data/club_value/club_value.parquet | club_points_lo90@player_id=430774&team_id=30 |
 | N1304 | 7.4 | read | data/club_value/club_value.parquet | club_points_hi90@player_id=430774&team_id=30 |
-| N1305 | 52 | read | app/data/results.json | movers/results/primary/n |
-| N1306 | v3 confirmatory H-A (profile follows the new system) | read | app/data/models.json | pending/0/test |
-| N1307 | v3 registration | read | app/data/models.json | pending/0/registered_in |
-| N1308 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/0/gate |
-| N1309 | 7f066c47f8b2 | read | app/data/models.json | pending/0/hash |
-| N1310 | v3 confirmatory H-B (mismatch costs value) | read | app/data/models.json | pending/1/test |
-| N1311 | v3 registration | read | app/data/models.json | pending/1/registered_in |
-| N1312 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/1/gate |
-| N1313 | 7f066c47f8b2 | read | app/data/models.json | pending/1/hash |
-| N1314 | H-D competition for the ball (displacement slope > 0) | read | app/data/models.json | pending/2/test |
-| N1315 | v3 amendment 2 | read | app/data/models.json | pending/2/registered_in |
-| N1316 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/2/gate |
-| N1317 | 4bb1a837a4f0 | read | app/data/models.json | pending/2/hash |
-| N1318 | H-E age (age slope < 0) | read | app/data/models.json | pending/3/test |
-| N1319 | v3 amendment 2 | read | app/data/models.json | pending/3/registered_in |
-| N1320 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/3/gate |
-| N1321 | 4bb1a837a4f0 | read | app/data/models.json | pending/3/hash |
-| N1322 | H-A2 new-team blend beats league-template blend | read | app/data/models.json | pending/4/test |
-| N1323 | v3 amendment 3 | read | app/data/models.json | pending/4/registered_in |
-| N1324 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/4/gate |
-| N1325 | d3a86d84af95 | read | app/data/models.json | pending/4/hash |
-| N1326 | H-B2 relative-mismatch slope < 0 (with unusualness) | read | app/data/models.json | pending/5/test |
-| N1327 | v3 amendment 3 | read | app/data/models.json | pending/5/registered_in |
-| N1328 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/5/gate |
-| N1329 | d3a86d84af95 | read | app/data/models.json | pending/5/hash |
-| N1330 | H-C unusualness slope < 0 | read | app/data/models.json | pending/6/test |
-| N1331 | v3 amendment 3 | read | app/data/models.json | pending/6/registered_in |
-| N1332 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/6/gate |
-| N1333 | d3a86d84af95 | read | app/data/models.json | pending/6/hash |
-| N1334 | xPass v2 challenger vs v1 | read | app/data/models.json | pending/7/test |
-| N1335 | config/xpass_v2_preregistration.json | read | app/data/models.json | pending/7/registered_in |
-| N1336 | 2026-27 round 11 onwards, >= 100 new matches | read | app/data/models.json | pending/7/gate |
-| N1337 | ee9d2cdcf36c | read | app/data/models.json | pending/7/hash |
-| N1338 | xG D-Platt vs A | read | app/data/models.json | pending/8/test |
-| N1339 | config/xg_preregistration.json | read | app/data/models.json | pending/8/registered_in |
-| N1340 | run once, when at least 50 such matches are saved; never before, never again | read | app/data/models.json | pending/8/gate |
-| N1341 | 0113957acb33 | read | app/data/models.json | pending/8/hash |
-| N1342 | run once, when at least 50 such matches are saved; never before, never again | read | app/data/models.json | pending/8/gate |
-| N1343 | 0113957acb33 | sha | config/xg_preregistration.json | sha256(file) |
-| N1344 | 31cd6b4 | git | git | first commit of config/xg_preregistration.json |
-| N1345 | 2026-11-17 | git | git | date of first commit of config/xg_preregistration.json |
-| N1346 | 2026-27 round 11 onwards, >= 100 new matches | read | app/data/models.json | pending/7/gate |
-| N1347 | ee9d2cdcf36c | sha | config/xpass_v2_preregistration.json | sha256(file) |
-| N1348 | 5d73b0f | git | git | first commit of config/xpass_v2_preregistration.json |
-| N1349 | 2026-11-20 | git | git | date of first commit of config/xpass_v2_preregistration.json |
-| N1350 | FAILURE | read | app/data/models.json | models/5/verdict |
-| N1351 | 4eaf7d2a6b85 | sha | config/system_fit_preregistration.json | sha256(file) |
-| N1352 | b0b1bc5 | git | git | first commit of config/system_fit_preregistration.json |
-| N1353 | 2026-11-24 | git | git | date of first commit of config/system_fit_preregistration.json |
-| N1354 | NOT TESTABLE | read | app/data/models.json | models/7/verdict |
-| N1355 | c3511b0b4723 | sha | config/system_fit_v2_preregistration.json | sha256(file) |
-| N1356 | 1c6e2b9 | git | git | first commit of config/system_fit_v2_preregistration.json |
-| N1357 | 2026-11-29 | git | git | date of first commit of config/system_fit_v2_preregistration.json |
-| N1358 | SUCCESS | read | app/data/models.json | models/9/verdict |
-| N1359 | bbe8be7b52b1 | sha | config/system_fit_v3_preregistration.json | sha256(file) |
-| N1360 | 8b7ea79 | git | git | first commit of config/system_fit_v3_preregistration.json |
-| N1361 | 2026-11-30 | git | git | date of first commit of config/system_fit_v3_preregistration.json |
-| N1362 | False | read | data/positions/cv_results.json | results/PSxG/kept |
-| N1363 | 7c6a413a1242 | sha | config/position_models_preregistration.json | sha256(file) |
-| N1364 | e487390 | git | git | first commit of config/position_models_preregistration.json |
-| N1365 | 2026-11-30 | git | git | date of first commit of config/position_models_preregistration.json |
-| N1366 | CV-validated, test pending | read | data/positions_v2/cv_results.json | results/PSxG_v2/status |
-| N1367 | e4451bb58e61 | sha | config/position_models_v2_preregistration.json | sha256(file) |
-| N1368 | fc1d687 | git | git | first commit of config/position_models_v2_preregistration.json |
-| N1369 | 2026-11-30 | git | git | date of first commit of config/position_models_v2_preregistration.json |
-| N1370 | development out-of-fold; 2026-27 r1-10 predicted by the rule's choice fitted … | read | data/turnover_danger/cv_decision.json | note |
-| N1371 | 31d858496710 | sha | config/turnover_danger.json | sha256(file) |
-| N1372 | b368e96 | git | git | first commit of config/turnover_danger.json |
-| N1373 | 2026-12-02 | git | git | date of first commit of config/turnover_danger.json |
-| N1374 | c5d4d64dfbef | sha | config/par_diamonds.json | sha256(file) |
-| N1375 | 92a2abc | git | git | first commit of config/par_diamonds.json |
-| N1376 | 2026-12-02 | git | git | date of first commit of config/par_diamonds.json |
-| N1377 | 5f9b4cfb22c3 | sha | config/par_diamonds_amendment1.json | sha256(file) |
-| N1378 | 5914c7a | git | git | first commit of config/par_diamonds_amendment1.json |
-| N1379 | 2026-12-02 | git | git | date of first commit of config/par_diamonds_amendment1.json |
-| N1380 | c22c44ba04b6 | sha | config/par_v2_transitions.json | sha256(file) |
-| N1381 | bccfc47 | git | git | first commit of config/par_v2_transitions.json |
-| N1382 | 2026-12-03 | git | git | date of first commit of config/par_v2_transitions.json |
-| N1383 | d1e4240 | git | git | commit 0 |
-| N1384 | 2026-11-15 | git | git | date of commit 0 |
-| N1385 | Freeze data pl-2024-27-v1: 860 verified matches, QA clean | git | git | subject of commit 0 |
-| N1386 | 19dee6b | git | git | commit 1 |
-| N1387 | 2026-11-15 | git | git | date of commit 1 |
-| N1388 | Player tables for pl-2024-27-v1 | git | git | subject of commit 1 |
-| N1389 | 7dd7a50 | git | git | commit 2 |
-| N1390 | 2026-11-16 | git | git | date of commit 2 |
-| N1391 | xG model v1 on pl-2024-27-v1 | git | git | subject of commit 2 |
-| N1392 | 453983f | git | git | commit 3 |
-| N1393 | 2026-11-16 | git | git | date of commit 3 |
-| N1394 | xG v1.1: per-fold selection, big-chance and context variants | git | git | subject of commit 3 |
-| N1395 | 21426df | git | git | commit 4 |
-| N1396 | 2026-11-16 | git | git | date of commit 4 |
-| N1397 | xG v1.2: free-kick fix, model comparison on development data | git | git | subject of commit 4 |
-| N1398 | 31cd6b4 | git | git | commit 5 |
-| N1399 | 2026-11-17 | git | git | date of commit 5 |
-| N1400 | xG: v1.2-A current, test pre-registered | git | git | subject of commit 5 |
-| N1401 | 3f4fe60 | git | git | commit 6 |
-| N1402 | 2026-11-17 | git | git | date of commit 6 |
-| N1403 | Visuals toolkit, data and xG visuals | git | git | subject of commit 6 |
-| N1404 | db1d47f | git | git | commit 7 |
-| N1405 | 2026-11-17 | git | git | date of commit 7 |
-| N1406 | xPass v1 on pl-2024-27-v1 (no team context) | git | git | subject of commit 7 |
-| N1407 | bda300e | git | git | commit 8 |
-| N1408 | 2026-11-18 | git | git | date of commit 8 |
-| N1409 | xPass v1: test metrics recomputed once from frozen models after crash | git | git | subject of commit 8 |
-| N1410 | cb308c2 | git | git | commit 9 |
-| N1411 | 2026-11-18 | git | git | date of commit 9 |
-| N1412 | Team context layer v1 | git | git | subject of commit 9 |
-| N1413 | fea9669 | git | git | commit 10 |
-| N1414 | 2026-11-18 | git | git | date of commit 10 |
-| N1415 | Managers, phases v1.1, block and line measures | git | git | subject of commit 10 |
-| N1416 | 4b14093 | git | git | commit 11 |
-| N1417 | 2026-11-18 | git | git | date of commit 11 |
-| N1418 | Managers fixed, phases v1.2, offside measures revised | git | git | subject of commit 11 |
-| N1419 | 6f449c3 | git | git | commit 12 |
-| N1420 | 2026-11-18 | git | git | date of commit 12 |
-| N1421 | Phases v1.3 | git | git | subject of commit 12 |
-| N1422 | cca45c3 | git | git | commit 13 |
-| N1423 | 2026-11-18 | git | git | date of commit 13 |
-| N1424 | Phases v1.4 | git | git | subject of commit 13 |
-| N1425 | a3e17ca | git | git | commit 14 |
-| N1426 | 2026-11-18 | git | git | date of commit 14 |
-| N1427 | Phases v1.5 | git | git | subject of commit 14 |
-| N1428 | aa64203 | git | git | commit 15 |
-| N1429 | 2026-11-18 | git | git | date of commit 15 |
-| N1430 | Style axes, archetypes and dynamic ratings v1 | git | git | subject of commit 15 |
-| N1431 | 5d73b0f | git | git | commit 16 |
-| N1432 | 2026-11-20 | git | git | date of commit 16 |
-| N1433 | xPass v2 with team context | git | git | subject of commit 16 |
-| N1434 | fd90013 | git | git | commit 17 |
-| N1435 | 2026-11-20 | git | git | date of commit 17 |
-| N1436 | xPass: pre-registration amended, line endings fixed, leftovers removed | git | git | subject of commit 17 |
-| N1437 | e851ba4 | git | git | commit 18 |
-| N1438 | 2026-11-20 | git | git | date of commit 18 |
-| N1439 | xPass: noise limits at test-set size | git | git | subject of commit 18 |
-| N1440 | cb20521 | git | git | commit 19 |
-| N1441 | 2026-11-20 | git | git | date of commit 19 |
-| N1442 | Possession value v1 | git | git | subject of commit 19 |
-| N1443 | 6dc9e8b | git | git | commit 20 |
-| N1444 | 2026-11-24 | git | git | date of commit 20 |
-| N1445 | Roles v1 | git | git | subject of commit 20 |
-| N1446 | 3dc091d | git | git | commit 21 |
-| N1447 | 2026-11-24 | git | git | date of commit 21 |
-| N1448 | Possession value v1.1: xG shots, restart baseline | git | git | subject of commit 21 |
-| N1449 | b0b1bc5 | git | git | commit 22 |
-| N1450 | 2026-11-24 | git | git | date of commit 22 |
-| N1451 | System-fit pre-registration | git | git | subject of commit 22 |
-| N1452 | b89a2fc | git | git | commit 23 |
-| N1453 | 2026-11-29 | git | git | date of commit 23 |
-| N1454 | System-fit pre-registration amendment 1: screened features | git | git | subject of commit 23 |
-| N1455 | 5f4638b | git | git | commit 24 |
-| N1456 | 2026-11-29 | git | git | date of commit 24 |
-| N1457 | System fit v1 | git | git | subject of commit 24 |
-| N1458 | 4b4ee64 | git | git | commit 25 |
-| N1459 | 2026-11-29 | git | git | date of commit 25 |
-| N1460 | Mover test (pre-registered) | git | git | subject of commit 25 |
-| N1461 | 1c6e2b9 | git | git | commit 26 |
-| N1462 | 2026-11-29 | git | git | date of commit 26 |
-| N1463 | System-fit v2 pre-registration | git | git | subject of commit 26 |
-| N1464 | 8996797 | git | git | commit 27 |
-| N1465 | 2026-11-29 | git | git | date of commit 27 |
-| N1466 | System fit v2 (IV + manager changes) | git | git | subject of commit 27 |
-| N1467 | 8b7ea79 | git | git | commit 28 |
-| N1468 | 2026-11-30 | git | git | date of commit 28 |
-| N1469 | System-fit v3 pre-registration | git | git | subject of commit 28 |
-| N1470 | e1f6200 | git | git | commit 29 |
-| N1471 | 2026-11-30 | git | git | date of commit 29 |
-| N1472 | System fit v3 (profile + mismatch) | git | git | subject of commit 29 |
-| N1473 | 9027c8f | git | git | commit 30 |
-| N1474 | 2026-11-30 | git | git | date of commit 30 |
-| N1475 | System fit v3 robustness (exploratory) | git | git | subject of commit 30 |
-| N1476 | 3abe3ca | git | git | commit 31 |
-| N1477 | 2026-11-30 | git | git | date of commit 31 |
-| N1478 | System-fit v3 confirmatory amendment 2 | git | git | subject of commit 31 |
-| N1479 | dfb1454 | git | git | commit 32 |
-| N1480 | 2026-11-30 | git | git | date of commit 32 |
-| N1481 | Scouting cards (descriptive) | git | git | subject of commit 32 |
-| N1482 | 8b8bbb9 | git | git | commit 33 |
-| N1483 | 2026-11-30 | git | git | date of commit 33 |
-| N1484 | System-fit v3 confirmatory amendment 3 | git | git | subject of commit 33 |
-| N1485 | b860cce | git | git | commit 34 |
-| N1486 | 2026-11-30 | git | git | date of commit 34 |
-| N1487 | App v1 | git | git | subject of commit 34 |
-| N1488 | e487390 | git | git | commit 35 |
-| N1489 | 2026-11-30 | git | git | date of commit 35 |
-| N1490 | Position models pre-registration (xDuel, PSxG) | git | git | subject of commit 35 |
-| N1491 | ab05cd2 | git | git | commit 36 |
-| N1492 | 2026-11-30 | git | git | date of commit 36 |
-| N1493 | Position metrics + xDuel and PSxG models | git | git | subject of commit 36 |
-| N1494 | fc1d687 | git | git | commit 37 |
-| N1495 | 2026-11-30 | git | git | date of commit 37 |
-| N1496 | Position models v2 pre-registration (calibrated xDuel and PSxG) | git | git | subject of commit 37 |
-| N1497 | c900882 | git | git | commit 38 |
-| N1498 | 2026-11-30 | git | git | date of commit 38 |
-| N1499 | Positions v2: groups, quotas, calibrated duel and PSxG models (test pending) | git | git | subject of commit 38 |
-| N1500 | 9bcc9ba | git | git | commit 39 |
-| N1501 | 2026-12-01 | git | git | date of commit 39 |
-| N1502 | App v2: position pages, fixes, highlights | git | git | subject of commit 39 |
-| N1503 | 7a7f3c8 | git | git | commit 40 |
-| N1504 | 2026-12-01 | git | git | date of commit 40 |
-| N1505 | PV v1.2: penalty baseline + sensitivity checks | git | git | subject of commit 40 |
-| N1506 | a545755 | git | git | commit 41 |
-| N1507 | 2026-12-01 | git | git | date of commit 41 |
-| N1508 | Fix player page syntax error; test that front-end JS parses | git | git | subject of commit 41 |
-| N1509 | b368e96 | git | git | commit 42 |
-| N1510 | 2026-12-02 | git | git | date of commit 42 |
-| N1511 | Turnover danger pre-registration (written before any model was fitted) | git | git | subject of commit 42 |
-| N1512 | 729ffab | git | git | commit 43 |
-| N1513 | 2026-12-02 | git | git | date of commit 43 |
-| N1514 | Turnover danger (actual vs expected) | git | git | subject of commit 43 |
-| N1515 | 92a2abc | git | git | commit 44 |
-| N1516 | 2026-12-02 | git | git | date of commit 44 |
-| N1517 | PAR + diamonds settings | git | git | subject of commit 44 |
-| N1518 | 5914c7a | git | git | commit 45 |
-| N1519 | 2026-12-02 | git | git | date of commit 45 |
-| N1520 | PAR + diamonds amendment 1: k with an intercept | git | git | subject of commit 45 |
-| N1521 | b6058db | git | git | commit 46 |
-| N1522 | 2026-12-03 | git | git | date of commit 46 |
-| N1523 | PAR, diamonds, club data, plain language | git | git | subject of commit 46 |
-| N1524 | bccfc47 | git | git | commit 47 |
-| N1525 | 2026-12-03 | git | git | date of commit 47 |
-| N1526 | PAR v2 + transitions settings | git | git | subject of commit 47 |
-| N1527 | aaf9b58 | git | git | commit 48 |
-| N1528 | 2026-12-04 | git | git | date of commit 48 |
-| N1529 | PAR v2 fixes, npxG on card, transitions, promising attacks ended | git | git | subject of commit 48 |
-| N1530 | bf8f61a | git | git | commit 49 |
-| N1531 | 2026-12-04 | git | git | date of commit 49 |
-| N1532 | App v3: Matchday front end | git | git | subject of commit 49 |
-| N1533 | 3884bb9 | git | git | commit 50 |
-| N1534 | 2026-12-06 | git | git | date of commit 50 |
-| N1535 | Checkpoint: homepage at /, Hub at /hub (WIP) | git | git | subject of commit 50 |
-| N1536 | ca04471 | git | git | commit 51 |
-| N1537 | 2026-12-06 | git | git | date of commit 51 |
-| N1538 | Checkpoint: technical report builder (WIP) | git | git | subject of commit 51 |
-| N1539 | b3435b6 | git | git | commit 52 |
-| N1540 | 2026-12-06 | git | git | date of commit 52 |
-| N1541 | Homepage + technical report | git | git | subject of commit 52 |
-| N1542 | d791910 | git | git | commit 53 |
-| N1543 | 2026-12-06 | git | git | date of commit 53 |
-| N1544 | Club value rules (config/club_value.json), written before any computation | git | git | subject of commit 53 |
-| N1545 | dec1ca3 | git | git | commit 54 |
-| N1546 | 2026-12-06 | git | git | date of commit 54 |
-| N1547 | Club value amendment 1 (written after the registered run was seen) | git | git | subject of commit 54 |
-| N1548 | 0.0-0.1 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/index |
-| N1549 | 13,356 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/n |
-| N1550 | 0.048 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/observed |
-| N1551 | 0.050 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/predicted |
-| N1552 | 0.1-0.2 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/index |
-| N1553 | 3,550 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/n |
-| N1554 | 0.144 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/observed |
-| N1555 | 0.140 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/predicted |
-| N1556 | 0.2-0.3 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/index |
-| N1557 | 1,168 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/n |
-| N1558 | 0.273 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/observed |
-| N1559 | 0.244 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/predicted |
-| N1560 | 0.3-0.4 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/index |
-| N1561 | 538 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/n |
-| N1562 | 0.336 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/observed |
-| N1563 | 0.345 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/predicted |
-| N1564 | 0.4-0.5 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/index |
-| N1565 | 268 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/n |
-| N1566 | 0.388 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/observed |
-| N1567 | 0.445 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/predicted |
-| N1568 | 0.5-0.6 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/index |
-| N1569 | 133 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/n |
-| N1570 | 0.519 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/observed |
-| N1571 | 0.546 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/predicted |
-| N1572 | 0.6-0.7 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/index |
-| N1573 | 78 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/n |
-| N1574 | 0.590 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/observed |
-| N1575 | 0.649 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/predicted |
-| N1576 | 0.7-0.8 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/index |
-| N1577 | 47 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/n |
-| N1578 | 0.617 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/observed |
-| N1579 | 0.750 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/predicted |
-| N1580 | 0.8-0.9 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/index |
-| N1581 | 27 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/n |
-| N1582 | 0.852 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/observed |
-| N1583 | 0.860 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/predicted |
-| N1584 | 0.9-1.0 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/index |
-| N1585 | 13 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/n |
-| N1586 | 0.923 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/observed |
-| N1587 | 0.929 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/predicted |
-| N1588 | axis1 | read | app/data/results.json | style/test_rmse/0/metric |
-| N1589 | 0.721 | read | app/data/results.json | style/test_rmse/0/filter |
-| N1590 | 0.847 | read | app/data/results.json | style/test_rmse/0/no_opponent |
-| N1591 | 0.813 | read | app/data/results.json | style/test_rmse/0/no_game_state |
-| N1592 | 0.990 | read | app/data/results.json | style/test_rmse/0/season_mean |
-| N1593 | 0.939 | read | app/data/results.json | style/test_rmse/0/last5_mean |
-| N1594 | 1.068 | read | app/data/results.json | style/test_rmse/0/league_mean |
-| N1595 | axis2 | read | app/data/results.json | style/test_rmse/1/metric |
-| N1596 | 0.767 | read | app/data/results.json | style/test_rmse/1/filter |
-| N1597 | 0.792 | read | app/data/results.json | style/test_rmse/1/no_opponent |
-| N1598 | 0.787 | read | app/data/results.json | style/test_rmse/1/no_game_state |
-| N1599 | 0.958 | read | app/data/results.json | style/test_rmse/1/season_mean |
-| N1600 | 0.894 | read | app/data/results.json | style/test_rmse/1/last5_mean |
-| N1601 | 0.899 | read | app/data/results.json | style/test_rmse/1/league_mean |
-| N1602 | axis3 | read | app/data/results.json | style/test_rmse/2/metric |
-| N1603 | 0.847 | read | app/data/results.json | style/test_rmse/2/filter |
-| N1604 | 0.900 | read | app/data/results.json | style/test_rmse/2/no_opponent |
-| N1605 | 0.858 | read | app/data/results.json | style/test_rmse/2/no_game_state |
-| N1606 | 1.004 | read | app/data/results.json | style/test_rmse/2/season_mean |
-| N1607 | 1.015 | read | app/data/results.json | style/test_rmse/2/last5_mean |
-| N1608 | 0.931 | read | app/data/results.json | style/test_rmse/2/league_mean |
-| N1609 | axis4 | read | app/data/results.json | style/test_rmse/3/metric |
-| N1610 | 0.863 | read | app/data/results.json | style/test_rmse/3/filter |
-| N1611 | 0.877 | read | app/data/results.json | style/test_rmse/3/no_opponent |
-| N1612 | 0.853 | read | app/data/results.json | style/test_rmse/3/no_game_state |
-| N1613 | 0.969 | read | app/data/results.json | style/test_rmse/3/season_mean |
-| N1614 | 0.969 | read | app/data/results.json | style/test_rmse/3/last5_mean |
-| N1615 | 0.865 | read | app/data/results.json | style/test_rmse/3/league_mean |
-| N1616 | axis5 | read | app/data/results.json | style/test_rmse/4/metric |
-| N1617 | 0.906 | read | app/data/results.json | style/test_rmse/4/filter |
-| N1618 | 0.912 | read | app/data/results.json | style/test_rmse/4/no_opponent |
-| N1619 | 0.908 | read | app/data/results.json | style/test_rmse/4/no_game_state |
-| N1620 | 0.994 | read | app/data/results.json | style/test_rmse/4/season_mean |
-| N1621 | 0.987 | read | app/data/results.json | style/test_rmse/4/last5_mean |
-| N1622 | 0.943 | read | app/data/results.json | style/test_rmse/4/league_mean |
-| N1623 | block_height_mix_m | read | app/data/results.json | style/test_rmse/5/metric |
-| N1624 | 3.550 | read | app/data/results.json | style/test_rmse/5/filter |
-| N1625 | 3.799 | read | app/data/results.json | style/test_rmse/5/no_opponent |
-| N1626 | 3.770 | read | app/data/results.json | style/test_rmse/5/no_game_state |
-| N1627 | 4.787 | read | app/data/results.json | style/test_rmse/5/season_mean |
-| N1628 | 4.475 | read | app/data/results.json | style/test_rmse/5/last5_mean |
-| N1629 | 4.437 | read | app/data/results.json | style/test_rmse/5/league_mean |
-| N1630 | crosses_per_entry | read | app/data/results.json | style/test_rmse/6/metric |
-| N1631 | 0.148 | read | app/data/results.json | style/test_rmse/6/filter |
-| N1632 | 0.149 | read | app/data/results.json | style/test_rmse/6/no_opponent |
-| N1633 | 0.159 | read | app/data/results.json | style/test_rmse/6/no_game_state |
-| N1634 | 0.166 | read | app/data/results.json | style/test_rmse/6/season_mean |
-| N1635 | 0.163 | read | app/data/results.json | style/test_rmse/6/last5_mean |
-| N1636 | 0.165 | read | app/data/results.json | style/test_rmse/6/league_mean |
-| N1637 | directness | read | app/data/results.json | style/test_rmse/7/metric |
-| N1638 | 0.054 | read | app/data/results.json | style/test_rmse/7/filter |
-| N1639 | 0.055 | read | app/data/results.json | style/test_rmse/7/no_opponent |
-| N1640 | 0.055 | read | app/data/results.json | style/test_rmse/7/no_game_state |
-| N1641 | 0.060 | read | app/data/results.json | style/test_rmse/7/season_mean |
-| N1642 | 0.059 | read | app/data/results.json | style/test_rmse/7/last5_mean |
-| N1643 | 0.061 | read | app/data/results.json | style/test_rmse/7/league_mean |
-| N1644 | field_tilt | read | app/data/results.json | style/test_rmse/8/metric |
-| N1645 | 0.088 | read | app/data/results.json | style/test_rmse/8/filter |
-| N1646 | 0.088 | read | app/data/results.json | style/test_rmse/8/no_opponent |
-| N1647 | 0.126 | read | app/data/results.json | style/test_rmse/8/no_game_state |
-| N1648 | 0.157 | read | app/data/results.json | style/test_rmse/8/season_mean |
-| N1649 | 0.151 | read | app/data/results.json | style/test_rmse/8/last5_mean |
-| N1650 | 0.164 | read | app/data/results.json | style/test_rmse/8/league_mean |
-| N1651 | log_ppda | read | app/data/results.json | style/test_rmse/9/metric |
-| N1652 | 0.295 | read | app/data/results.json | style/test_rmse/9/filter |
-| N1653 | 0.315 | read | app/data/results.json | style/test_rmse/9/no_opponent |
-| N1654 | 0.321 | read | app/data/results.json | style/test_rmse/9/no_game_state |
-| N1655 | 0.383 | read | app/data/results.json | style/test_rmse/9/season_mean |
-| N1656 | 0.352 | read | app/data/results.json | style/test_rmse/9/last5_mean |
-| N1657 | 0.372 | read | app/data/results.json | style/test_rmse/9/league_mean |
-| N1658 | long_ball_share | read | app/data/results.json | style/test_rmse/10/metric |
-| N1659 | 0.040 | read | app/data/results.json | style/test_rmse/10/filter |
-| N1660 | 0.048 | read | app/data/results.json | style/test_rmse/10/no_opponent |
-| N1661 | 0.047 | read | app/data/results.json | style/test_rmse/10/no_game_state |
-| N1662 | 0.055 | read | app/data/results.json | style/test_rmse/10/season_mean |
-| N1663 | 0.054 | read | app/data/results.json | style/test_rmse/10/last5_mean |
-| N1664 | 0.066 | read | app/data/results.json | style/test_rmse/10/league_mean |
-| N1665 | offside_trap_usage | read | app/data/results.json | style/test_rmse/11/metric |
-| N1666 | 0.626 | read | app/data/results.json | style/test_rmse/11/filter |
-| N1667 | 0.628 | read | app/data/results.json | style/test_rmse/11/no_opponent |
-| N1668 | 0.634 | read | app/data/results.json | style/test_rmse/11/no_game_state |
-| N1669 | 0.717 | read | app/data/results.json | style/test_rmse/11/season_mean |
-| N1670 | 0.676 | read | app/data/results.json | style/test_rmse/11/last5_mean |
-| N1671 | 0.677 | read | app/data/results.json | style/test_rmse/11/league_mean |
-| N1672 | passes_per_possession | read | app/data/results.json | style/test_rmse/12/metric |
-| N1673 | 0.756 | read | app/data/results.json | style/test_rmse/12/filter |
-| N1674 | 0.876 | read | app/data/results.json | style/test_rmse/12/no_opponent |
-| N1675 | 0.853 | read | app/data/results.json | style/test_rmse/12/no_game_state |
-| N1676 | 1.020 | read | app/data/results.json | style/test_rmse/12/season_mean |
-| N1677 | 0.959 | read | app/data/results.json | style/test_rmse/12/last5_mean |
-| N1678 | 1.124 | read | app/data/results.json | style/test_rmse/12/league_mean |
-| N1679 | possession_share | read | app/data/results.json | style/test_rmse/13/metric |
-| N1680 | 0.069 | read | app/data/results.json | style/test_rmse/13/filter |
-| N1681 | 0.069 | read | app/data/results.json | style/test_rmse/13/no_opponent |
-| N1682 | 0.095 | read | app/data/results.json | style/test_rmse/13/no_game_state |
-| N1683 | 0.127 | read | app/data/results.json | style/test_rmse/13/season_mean |
-| N1684 | 0.119 | read | app/data/results.json | style/test_rmse/13/last5_mean |
-| N1685 | 0.130 | read | app/data/results.json | style/test_rmse/13/league_mean |
-| N1686 | press_height_m | read | app/data/results.json | style/test_rmse/14/metric |
-| N1687 | 4.950 | read | app/data/results.json | style/test_rmse/14/filter |
-| N1688 | 5.089 | read | app/data/results.json | style/test_rmse/14/no_opponent |
-| N1689 | 5.229 | read | app/data/results.json | style/test_rmse/14/no_game_state |
-| N1690 | 5.956 | read | app/data/results.json | style/test_rmse/14/season_mean |
-| N1691 | 5.739 | read | app/data/results.json | style/test_rmse/14/last5_mean |
-| N1692 | 5.774 | read | app/data/results.json | style/test_rmse/14/league_mean |
-| N1693 | progression_speed_ms | read | app/data/results.json | style/test_rmse/15/metric |
-| N1694 | 0.318 | read | app/data/results.json | style/test_rmse/15/filter |
-| N1695 | 0.334 | read | app/data/results.json | style/test_rmse/15/no_opponent |
-| N1696 | 0.337 | read | app/data/results.json | style/test_rmse/15/no_game_state |
-| N1697 | 0.367 | read | app/data/results.json | style/test_rmse/15/season_mean |
-| N1698 | 0.358 | read | app/data/results.json | style/test_rmse/15/last5_mean |
-| N1699 | 0.394 | read | app/data/results.json | style/test_rmse/15/league_mean |
-| N1700 | recv_mean_x_m | read | app/data/results.json | style/test_rmse/16/metric |
-| N1701 | 3.593 | read | app/data/results.json | style/test_rmse/16/filter |
-| N1702 | 4.088 | read | app/data/results.json | style/test_rmse/16/no_opponent |
-| N1703 | 3.908 | read | app/data/results.json | style/test_rmse/16/no_game_state |
-| N1704 | 4.755 | read | app/data/results.json | style/test_rmse/16/season_mean |
-| N1705 | 4.683 | read | app/data/results.json | style/test_rmse/16/last5_mean |
-| N1706 | 4.539 | read | app/data/results.json | style/test_rmse/16/league_mean |
-| N1707 | recv_share_behind_block | read | app/data/results.json | style/test_rmse/17/metric |
-| N1708 | 0.044 | read | app/data/results.json | style/test_rmse/17/filter |
-| N1709 | 0.047 | read | app/data/results.json | style/test_rmse/17/no_opponent |
-| N1710 | 0.044 | read | app/data/results.json | style/test_rmse/17/no_game_state |
-| N1711 | 0.053 | read | app/data/results.json | style/test_rmse/17/season_mean |
-| N1712 | 0.051 | read | app/data/results.json | style/test_rmse/17/last5_mean |
-| N1713 | 0.050 | read | app/data/results.json | style/test_rmse/17/league_mean |
-| N1714 | 30 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/n |
-| N1715 | 0.0581 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
-| N1716 | 0.0743 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/B1 |
-| N1717 | 0.0782 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/B2 |
-| N1718 | 0.0665 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/B3 |
-| N1719 | 22 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/n |
-| N1720 | 0.0720 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
-| N1721 | 0.0750 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/B1 |
-| N1722 | 0.1004 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/B2 |
-| N1723 | 0.0923 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/B3 |
-| N1724 | 52 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/n |
-| N1725 | 0.0402 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/M0 (kept) |
-| N1726 | 0.0481 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/B1 |
-| N1727 | 0.0437 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/B2 |
-| N1728 | 0.0416 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/B3 |
-| N1729 | 30 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/n |
-| N1730 | 0.0387 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
-| N1731 | 0.0488 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/B1 |
-| N1732 | 0.0405 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/B2 |
-| N1733 | 0.0336 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/B3 |
-| N1734 | 22 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/n |
-| N1735 | 0.0450 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
-| N1736 | 0.0455 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/B1 |
-| N1737 | 0.0534 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/B2 |
-| N1738 | 0.0496 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/B3 |
-| N1739 | 52 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/n |
-| N1740 | 0.0303 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/M0 (kept) |
-| N1741 | 0.0308 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/B1 |
-| N1742 | 0.0424 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/B2 |
-| N1743 | 0.0289 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/B3 |
-| N1744 | 30 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/n |
-| N1745 | 0.0293 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
-| N1746 | 0.0303 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/B1 |
-| N1747 | 0.0394 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/B2 |
-| N1748 | 0.0258 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/B3 |
-| N1749 | 22 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/n |
-| N1750 | 0.0336 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
-| N1751 | 0.0325 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/B1 |
-| N1752 | 0.0515 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/B2 |
-| N1753 | 0.0439 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/B3 |
-| N1754 | 52 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/n |
-| N1755 | 2.9174 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/M0 (kept) |
-| N1756 | 3.1744 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/B1 |
-| N1757 | 3.2702 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/B2 |
-| N1758 | 3.0812 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/B3 |
-| N1759 | 30 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/n |
-| N1760 | 3.0792 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/M0 (kept) |
-| N1761 | 3.3005 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/B1 |
-| N1762 | 3.3156 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/B2 |
-| N1763 | 3.4496 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/B3 |
-| N1764 | 22 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/n |
-| N1765 | 2.2620 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/M0 (kept) |
-| N1766 | 2.6872 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/B1 |
-| N1767 | 3.1063 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/B2 |
-| N1768 | 2.3079 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/B3 |
-| N1769 | 52 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/n |
-| N1770 | 0.0876 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/M0 (kept) |
-| N1771 | 0.0966 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/B1 |
-| N1772 | 0.1130 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/B2 |
-| N1773 | 0.0892 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/B3 |
-| N1774 | 30 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/n |
-| N1775 | 0.0960 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
-| N1776 | 0.1054 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/B1 |
-| N1777 | 0.1191 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/B2 |
-| N1778 | 0.0987 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/B3 |
-| N1779 | 22 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/n |
-| N1780 | 0.0479 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
-| N1781 | 0.0555 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/B1 |
-| N1782 | 0.0885 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/B2 |
-| N1783 | 0.0558 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/B3 |
-| N1784 | 52 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/n |
-| N1785 | 1.3228 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/M0 (kept) |
-| N1786 | 1.4410 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/B1 |
-| N1787 | 1.8583 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/B2 |
-| N1788 | 1.3456 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/B3 |
-| N1789 | 30 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/n |
-| N1790 | 1.2034 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
-| N1791 | 1.3557 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/B1 |
-| N1792 | 1.8839 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/B2 |
-| N1793 | 1.4621 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/B3 |
-| N1794 | 22 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/n |
-| N1795 | 1.6747 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
-| N1796 | 1.7061 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/B1 |
-| N1797 | 1.7659 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/B2 |
-| N1798 | 1.9523 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/B3 |
-| N1799 | 3.12.3 | git | git | python version (platform.python_version) |
-| N1800 | 2.3.3 | git | git | version of pandas (importlib.metadata) |
-| N1801 | 1.26.4 | git | git | version of numpy (importlib.metadata) |
-| N1802 | 1.9.0 | git | git | version of scikit-learn (importlib.metadata) |
-| N1803 | 0.14.2 | git | git | version of statsmodels (importlib.metadata) |
-| N1804 | 1.17.1 | git | git | version of scipy (importlib.metadata) |
-| N1805 | 22.0.0 | git | git | version of pyarrow (importlib.metadata) |
-| N1806 | 0.115.14 | git | git | version of fastapi (importlib.metadata) |
-| N1807 | 0.52.4 | git | git | version of uvicorn (importlib.metadata) |
-| N1808 | 3.8.4 | git | git | version of matplotlib (importlib.metadata) |
-| N1809 | 5.0.1 | git | git | version of reportlab (importlib.metadata) |
-| N1810 | 1.61.0 | git | git | version of playwright (importlib.metadata) |
-| N1811 | 10.4.0 | git | git | version of Pillow (importlib.metadata) |
-| N1812 | Windows-11-10.0.26300-SP0 | git | git | platform.platform() |
+| N1305 | 291 | agg | data/market/market_values_template.csv | count(player_id) |
+| N1306 | 61 | agg | data/market/market_values_template.csv | count(player_id) where priority=1 |
+| N1307 | 43 | agg | data/market/market_values_template.csv | count(player_id) where priority=2 |
+| N1308 | 187 | agg | data/market/market_values_template.csv | count(player_id) where priority=3 |
+| N1309 | ee4ef613df97 | sha | config/bargains.json | sha256(file) |
+| N1310 | 40 | regex | config/bargains.json | rules/tiers/Bargain ~ /GBP (\d+)m/ group 1 |
+| N1311 | 80 | regex | config/bargains.json | rules/tiers/Premium ~ /GBP (\d+)m/ group 1 |
+| N1312 | 18 | read | config/bargains.json | rules/contract/expiring_if_months_at_most |
+| N1313 | 52 | read | app/data/results.json | movers/results/primary/n |
+| N1314 | v3 confirmatory H-A (profile follows the new system) | read | app/data/models.json | pending/0/test |
+| N1315 | v3 registration | read | app/data/models.json | pending/0/registered_in |
+| N1316 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/0/gate |
+| N1317 | 7f066c47f8b2 | read | app/data/models.json | pending/0/hash |
+| N1318 | v3 confirmatory H-B (mismatch costs value) | read | app/data/models.json | pending/1/test |
+| N1319 | v3 registration | read | app/data/models.json | pending/1/registered_in |
+| N1320 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/1/gate |
+| N1321 | 7f066c47f8b2 | read | app/data/models.json | pending/1/hash |
+| N1322 | H-D competition for the ball (displacement slope > 0) | read | app/data/models.json | pending/2/test |
+| N1323 | v3 amendment 2 | read | app/data/models.json | pending/2/registered_in |
+| N1324 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/2/gate |
+| N1325 | 4bb1a837a4f0 | read | app/data/models.json | pending/2/hash |
+| N1326 | H-E age (age slope < 0) | read | app/data/models.json | pending/3/test |
+| N1327 | v3 amendment 2 | read | app/data/models.json | pending/3/registered_in |
+| N1328 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/3/gate |
+| N1329 | 4bb1a837a4f0 | read | app/data/models.json | pending/3/hash |
+| N1330 | H-A2 new-team blend beats league-template blend | read | app/data/models.json | pending/4/test |
+| N1331 | v3 amendment 3 | read | app/data/models.json | pending/4/registered_in |
+| N1332 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/4/gate |
+| N1333 | d3a86d84af95 | read | app/data/models.json | pending/4/hash |
+| N1334 | H-B2 relative-mismatch slope < 0 (with unusualness) | read | app/data/models.json | pending/5/test |
+| N1335 | v3 amendment 3 | read | app/data/models.json | pending/5/registered_in |
+| N1336 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/5/gate |
+| N1337 | d3a86d84af95 | read | app/data/models.json | pending/5/hash |
+| N1338 | H-C unusualness slope < 0 | read | app/data/models.json | pending/6/test |
+| N1339 | v3 amendment 3 | read | app/data/models.json | pending/6/registered_in |
+| N1340 | 2026-27 round 11 onwards; >= 30 movers with >= 450 post-move minutes | read | app/data/models.json | pending/6/gate |
+| N1341 | d3a86d84af95 | read | app/data/models.json | pending/6/hash |
+| N1342 | xPass v2 challenger vs v1 | read | app/data/models.json | pending/7/test |
+| N1343 | config/xpass_v2_preregistration.json | read | app/data/models.json | pending/7/registered_in |
+| N1344 | 2026-27 round 11 onwards, >= 100 new matches | read | app/data/models.json | pending/7/gate |
+| N1345 | ee9d2cdcf36c | read | app/data/models.json | pending/7/hash |
+| N1346 | xG D-Platt vs A | read | app/data/models.json | pending/8/test |
+| N1347 | config/xg_preregistration.json | read | app/data/models.json | pending/8/registered_in |
+| N1348 | run once, when at least 50 such matches are saved; never before, never again | read | app/data/models.json | pending/8/gate |
+| N1349 | 0113957acb33 | read | app/data/models.json | pending/8/hash |
+| N1350 | run once, when at least 50 such matches are saved; never before, never again | read | app/data/models.json | pending/8/gate |
+| N1351 | 0113957acb33 | sha | config/xg_preregistration.json | sha256(file) |
+| N1352 | 31cd6b4 | git | git | first commit of config/xg_preregistration.json |
+| N1353 | 2026-11-17 | git | git | date of first commit of config/xg_preregistration.json |
+| N1354 | 2026-27 round 11 onwards, >= 100 new matches | read | app/data/models.json | pending/7/gate |
+| N1355 | ee9d2cdcf36c | sha | config/xpass_v2_preregistration.json | sha256(file) |
+| N1356 | 5d73b0f | git | git | first commit of config/xpass_v2_preregistration.json |
+| N1357 | 2026-11-20 | git | git | date of first commit of config/xpass_v2_preregistration.json |
+| N1358 | FAILURE | read | app/data/models.json | models/5/verdict |
+| N1359 | 4eaf7d2a6b85 | sha | config/system_fit_preregistration.json | sha256(file) |
+| N1360 | b0b1bc5 | git | git | first commit of config/system_fit_preregistration.json |
+| N1361 | 2026-11-24 | git | git | date of first commit of config/system_fit_preregistration.json |
+| N1362 | NOT TESTABLE | read | app/data/models.json | models/7/verdict |
+| N1363 | c3511b0b4723 | sha | config/system_fit_v2_preregistration.json | sha256(file) |
+| N1364 | 1c6e2b9 | git | git | first commit of config/system_fit_v2_preregistration.json |
+| N1365 | 2026-11-29 | git | git | date of first commit of config/system_fit_v2_preregistration.json |
+| N1366 | SUCCESS | read | app/data/models.json | models/9/verdict |
+| N1367 | bbe8be7b52b1 | sha | config/system_fit_v3_preregistration.json | sha256(file) |
+| N1368 | 8b7ea79 | git | git | first commit of config/system_fit_v3_preregistration.json |
+| N1369 | 2026-11-30 | git | git | date of first commit of config/system_fit_v3_preregistration.json |
+| N1370 | False | read | data/positions/cv_results.json | results/PSxG/kept |
+| N1371 | 7c6a413a1242 | sha | config/position_models_preregistration.json | sha256(file) |
+| N1372 | e487390 | git | git | first commit of config/position_models_preregistration.json |
+| N1373 | 2026-11-30 | git | git | date of first commit of config/position_models_preregistration.json |
+| N1374 | CV-validated, test pending | read | data/positions_v2/cv_results.json | results/PSxG_v2/status |
+| N1375 | e4451bb58e61 | sha | config/position_models_v2_preregistration.json | sha256(file) |
+| N1376 | fc1d687 | git | git | first commit of config/position_models_v2_preregistration.json |
+| N1377 | 2026-11-30 | git | git | date of first commit of config/position_models_v2_preregistration.json |
+| N1378 | development out-of-fold; 2026-27 r1-10 predicted by the rule's choice fitted … | read | data/turnover_danger/cv_decision.json | note |
+| N1379 | 31d858496710 | sha | config/turnover_danger.json | sha256(file) |
+| N1380 | b368e96 | git | git | first commit of config/turnover_danger.json |
+| N1381 | 2026-12-02 | git | git | date of first commit of config/turnover_danger.json |
+| N1382 | c5d4d64dfbef | sha | config/par_diamonds.json | sha256(file) |
+| N1383 | 92a2abc | git | git | first commit of config/par_diamonds.json |
+| N1384 | 2026-12-02 | git | git | date of first commit of config/par_diamonds.json |
+| N1385 | 5f9b4cfb22c3 | sha | config/par_diamonds_amendment1.json | sha256(file) |
+| N1386 | 5914c7a | git | git | first commit of config/par_diamonds_amendment1.json |
+| N1387 | 2026-12-02 | git | git | date of first commit of config/par_diamonds_amendment1.json |
+| N1388 | c22c44ba04b6 | sha | config/par_v2_transitions.json | sha256(file) |
+| N1389 | bccfc47 | git | git | first commit of config/par_v2_transitions.json |
+| N1390 | 2026-12-03 | git | git | date of first commit of config/par_v2_transitions.json |
+| N1391 | d1e4240 | git | git | commit 0 |
+| N1392 | 2026-11-15 | git | git | date of commit 0 |
+| N1393 | Freeze data pl-2024-27-v1: 860 verified matches, QA clean | git | git | subject of commit 0 |
+| N1394 | 19dee6b | git | git | commit 1 |
+| N1395 | 2026-11-15 | git | git | date of commit 1 |
+| N1396 | Player tables for pl-2024-27-v1 | git | git | subject of commit 1 |
+| N1397 | 7dd7a50 | git | git | commit 2 |
+| N1398 | 2026-11-16 | git | git | date of commit 2 |
+| N1399 | xG model v1 on pl-2024-27-v1 | git | git | subject of commit 2 |
+| N1400 | 453983f | git | git | commit 3 |
+| N1401 | 2026-11-16 | git | git | date of commit 3 |
+| N1402 | xG v1.1: per-fold selection, big-chance and context variants | git | git | subject of commit 3 |
+| N1403 | 21426df | git | git | commit 4 |
+| N1404 | 2026-11-16 | git | git | date of commit 4 |
+| N1405 | xG v1.2: free-kick fix, model comparison on development data | git | git | subject of commit 4 |
+| N1406 | 31cd6b4 | git | git | commit 5 |
+| N1407 | 2026-11-17 | git | git | date of commit 5 |
+| N1408 | xG: v1.2-A current, test pre-registered | git | git | subject of commit 5 |
+| N1409 | 3f4fe60 | git | git | commit 6 |
+| N1410 | 2026-11-17 | git | git | date of commit 6 |
+| N1411 | Visuals toolkit, data and xG visuals | git | git | subject of commit 6 |
+| N1412 | db1d47f | git | git | commit 7 |
+| N1413 | 2026-11-17 | git | git | date of commit 7 |
+| N1414 | xPass v1 on pl-2024-27-v1 (no team context) | git | git | subject of commit 7 |
+| N1415 | bda300e | git | git | commit 8 |
+| N1416 | 2026-11-18 | git | git | date of commit 8 |
+| N1417 | xPass v1: test metrics recomputed once from frozen models after crash | git | git | subject of commit 8 |
+| N1418 | cb308c2 | git | git | commit 9 |
+| N1419 | 2026-11-18 | git | git | date of commit 9 |
+| N1420 | Team context layer v1 | git | git | subject of commit 9 |
+| N1421 | fea9669 | git | git | commit 10 |
+| N1422 | 2026-11-18 | git | git | date of commit 10 |
+| N1423 | Managers, phases v1.1, block and line measures | git | git | subject of commit 10 |
+| N1424 | 4b14093 | git | git | commit 11 |
+| N1425 | 2026-11-18 | git | git | date of commit 11 |
+| N1426 | Managers fixed, phases v1.2, offside measures revised | git | git | subject of commit 11 |
+| N1427 | 6f449c3 | git | git | commit 12 |
+| N1428 | 2026-11-18 | git | git | date of commit 12 |
+| N1429 | Phases v1.3 | git | git | subject of commit 12 |
+| N1430 | cca45c3 | git | git | commit 13 |
+| N1431 | 2026-11-18 | git | git | date of commit 13 |
+| N1432 | Phases v1.4 | git | git | subject of commit 13 |
+| N1433 | a3e17ca | git | git | commit 14 |
+| N1434 | 2026-11-18 | git | git | date of commit 14 |
+| N1435 | Phases v1.5 | git | git | subject of commit 14 |
+| N1436 | aa64203 | git | git | commit 15 |
+| N1437 | 2026-11-18 | git | git | date of commit 15 |
+| N1438 | Style axes, archetypes and dynamic ratings v1 | git | git | subject of commit 15 |
+| N1439 | 5d73b0f | git | git | commit 16 |
+| N1440 | 2026-11-20 | git | git | date of commit 16 |
+| N1441 | xPass v2 with team context | git | git | subject of commit 16 |
+| N1442 | fd90013 | git | git | commit 17 |
+| N1443 | 2026-11-20 | git | git | date of commit 17 |
+| N1444 | xPass: pre-registration amended, line endings fixed, leftovers removed | git | git | subject of commit 17 |
+| N1445 | e851ba4 | git | git | commit 18 |
+| N1446 | 2026-11-20 | git | git | date of commit 18 |
+| N1447 | xPass: noise limits at test-set size | git | git | subject of commit 18 |
+| N1448 | cb20521 | git | git | commit 19 |
+| N1449 | 2026-11-20 | git | git | date of commit 19 |
+| N1450 | Possession value v1 | git | git | subject of commit 19 |
+| N1451 | 6dc9e8b | git | git | commit 20 |
+| N1452 | 2026-11-24 | git | git | date of commit 20 |
+| N1453 | Roles v1 | git | git | subject of commit 20 |
+| N1454 | 3dc091d | git | git | commit 21 |
+| N1455 | 2026-11-24 | git | git | date of commit 21 |
+| N1456 | Possession value v1.1: xG shots, restart baseline | git | git | subject of commit 21 |
+| N1457 | b0b1bc5 | git | git | commit 22 |
+| N1458 | 2026-11-24 | git | git | date of commit 22 |
+| N1459 | System-fit pre-registration | git | git | subject of commit 22 |
+| N1460 | b89a2fc | git | git | commit 23 |
+| N1461 | 2026-11-29 | git | git | date of commit 23 |
+| N1462 | System-fit pre-registration amendment 1: screened features | git | git | subject of commit 23 |
+| N1463 | 5f4638b | git | git | commit 24 |
+| N1464 | 2026-11-29 | git | git | date of commit 24 |
+| N1465 | System fit v1 | git | git | subject of commit 24 |
+| N1466 | 4b4ee64 | git | git | commit 25 |
+| N1467 | 2026-11-29 | git | git | date of commit 25 |
+| N1468 | Mover test (pre-registered) | git | git | subject of commit 25 |
+| N1469 | 1c6e2b9 | git | git | commit 26 |
+| N1470 | 2026-11-29 | git | git | date of commit 26 |
+| N1471 | System-fit v2 pre-registration | git | git | subject of commit 26 |
+| N1472 | 8996797 | git | git | commit 27 |
+| N1473 | 2026-11-29 | git | git | date of commit 27 |
+| N1474 | System fit v2 (IV + manager changes) | git | git | subject of commit 27 |
+| N1475 | 8b7ea79 | git | git | commit 28 |
+| N1476 | 2026-11-30 | git | git | date of commit 28 |
+| N1477 | System-fit v3 pre-registration | git | git | subject of commit 28 |
+| N1478 | e1f6200 | git | git | commit 29 |
+| N1479 | 2026-11-30 | git | git | date of commit 29 |
+| N1480 | System fit v3 (profile + mismatch) | git | git | subject of commit 29 |
+| N1481 | 9027c8f | git | git | commit 30 |
+| N1482 | 2026-11-30 | git | git | date of commit 30 |
+| N1483 | System fit v3 robustness (exploratory) | git | git | subject of commit 30 |
+| N1484 | 3abe3ca | git | git | commit 31 |
+| N1485 | 2026-11-30 | git | git | date of commit 31 |
+| N1486 | System-fit v3 confirmatory amendment 2 | git | git | subject of commit 31 |
+| N1487 | dfb1454 | git | git | commit 32 |
+| N1488 | 2026-11-30 | git | git | date of commit 32 |
+| N1489 | Scouting cards (descriptive) | git | git | subject of commit 32 |
+| N1490 | 8b8bbb9 | git | git | commit 33 |
+| N1491 | 2026-11-30 | git | git | date of commit 33 |
+| N1492 | System-fit v3 confirmatory amendment 3 | git | git | subject of commit 33 |
+| N1493 | b860cce | git | git | commit 34 |
+| N1494 | 2026-11-30 | git | git | date of commit 34 |
+| N1495 | App v1 | git | git | subject of commit 34 |
+| N1496 | e487390 | git | git | commit 35 |
+| N1497 | 2026-11-30 | git | git | date of commit 35 |
+| N1498 | Position models pre-registration (xDuel, PSxG) | git | git | subject of commit 35 |
+| N1499 | ab05cd2 | git | git | commit 36 |
+| N1500 | 2026-11-30 | git | git | date of commit 36 |
+| N1501 | Position metrics + xDuel and PSxG models | git | git | subject of commit 36 |
+| N1502 | fc1d687 | git | git | commit 37 |
+| N1503 | 2026-11-30 | git | git | date of commit 37 |
+| N1504 | Position models v2 pre-registration (calibrated xDuel and PSxG) | git | git | subject of commit 37 |
+| N1505 | c900882 | git | git | commit 38 |
+| N1506 | 2026-11-30 | git | git | date of commit 38 |
+| N1507 | Positions v2: groups, quotas, calibrated duel and PSxG models (test pending) | git | git | subject of commit 38 |
+| N1508 | 9bcc9ba | git | git | commit 39 |
+| N1509 | 2026-12-01 | git | git | date of commit 39 |
+| N1510 | App v2: position pages, fixes, highlights | git | git | subject of commit 39 |
+| N1511 | 7a7f3c8 | git | git | commit 40 |
+| N1512 | 2026-12-01 | git | git | date of commit 40 |
+| N1513 | PV v1.2: penalty baseline + sensitivity checks | git | git | subject of commit 40 |
+| N1514 | a545755 | git | git | commit 41 |
+| N1515 | 2026-12-01 | git | git | date of commit 41 |
+| N1516 | Fix player page syntax error; test that front-end JS parses | git | git | subject of commit 41 |
+| N1517 | b368e96 | git | git | commit 42 |
+| N1518 | 2026-12-02 | git | git | date of commit 42 |
+| N1519 | Turnover danger pre-registration (written before any model was fitted) | git | git | subject of commit 42 |
+| N1520 | 729ffab | git | git | commit 43 |
+| N1521 | 2026-12-02 | git | git | date of commit 43 |
+| N1522 | Turnover danger (actual vs expected) | git | git | subject of commit 43 |
+| N1523 | 92a2abc | git | git | commit 44 |
+| N1524 | 2026-12-02 | git | git | date of commit 44 |
+| N1525 | PAR + diamonds settings | git | git | subject of commit 44 |
+| N1526 | 5914c7a | git | git | commit 45 |
+| N1527 | 2026-12-02 | git | git | date of commit 45 |
+| N1528 | PAR + diamonds amendment 1: k with an intercept | git | git | subject of commit 45 |
+| N1529 | b6058db | git | git | commit 46 |
+| N1530 | 2026-12-03 | git | git | date of commit 46 |
+| N1531 | PAR, diamonds, club data, plain language | git | git | subject of commit 46 |
+| N1532 | bccfc47 | git | git | commit 47 |
+| N1533 | 2026-12-03 | git | git | date of commit 47 |
+| N1534 | PAR v2 + transitions settings | git | git | subject of commit 47 |
+| N1535 | aaf9b58 | git | git | commit 48 |
+| N1536 | 2026-12-04 | git | git | date of commit 48 |
+| N1537 | PAR v2 fixes, npxG on card, transitions, promising attacks ended | git | git | subject of commit 48 |
+| N1538 | bf8f61a | git | git | commit 49 |
+| N1539 | 2026-12-04 | git | git | date of commit 49 |
+| N1540 | App v3: Matchday front end | git | git | subject of commit 49 |
+| N1541 | 3884bb9 | git | git | commit 50 |
+| N1542 | 2026-12-06 | git | git | date of commit 50 |
+| N1543 | Checkpoint: homepage at /, Hub at /hub (WIP) | git | git | subject of commit 50 |
+| N1544 | ca04471 | git | git | commit 51 |
+| N1545 | 2026-12-06 | git | git | date of commit 51 |
+| N1546 | Checkpoint: technical report builder (WIP) | git | git | subject of commit 51 |
+| N1547 | b3435b6 | git | git | commit 52 |
+| N1548 | 2026-12-06 | git | git | date of commit 52 |
+| N1549 | Homepage + technical report | git | git | subject of commit 52 |
+| N1550 | d791910 | git | git | commit 53 |
+| N1551 | 2026-12-06 | git | git | date of commit 53 |
+| N1552 | Club value rules (config/club_value.json), written before any computation | git | git | subject of commit 53 |
+| N1553 | dec1ca3 | git | git | commit 54 |
+| N1554 | 2026-12-06 | git | git | date of commit 54 |
+| N1555 | Club value amendment 1 (written after the registered run was seen) | git | git | subject of commit 54 |
+| N1556 | 34a8999 | git | git | commit 55 |
+| N1557 | 2026-12-06 | git | git | date of commit 55 |
+| N1558 | Club-specific transfer value | git | git | subject of commit 55 |
+| N1559 | 3998e6e | git | git | commit 56 |
+| N1560 | 2026-12-06 | git | git | date of commit 56 |
+| N1561 | Bargains rules (config/bargains.json), written before any market data | git | git | subject of commit 56 |
+| N1562 | 0.0-0.1 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/index |
+| N1563 | 13,356 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/n |
+| N1564 | 0.048 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/observed |
+| N1565 | 0.050 | read | data/model/xg_v1.2/final_results.json | calibration_dev/0/predicted |
+| N1566 | 0.1-0.2 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/index |
+| N1567 | 3,550 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/n |
+| N1568 | 0.144 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/observed |
+| N1569 | 0.140 | read | data/model/xg_v1.2/final_results.json | calibration_dev/1/predicted |
+| N1570 | 0.2-0.3 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/index |
+| N1571 | 1,168 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/n |
+| N1572 | 0.273 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/observed |
+| N1573 | 0.244 | read | data/model/xg_v1.2/final_results.json | calibration_dev/2/predicted |
+| N1574 | 0.3-0.4 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/index |
+| N1575 | 538 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/n |
+| N1576 | 0.336 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/observed |
+| N1577 | 0.345 | read | data/model/xg_v1.2/final_results.json | calibration_dev/3/predicted |
+| N1578 | 0.4-0.5 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/index |
+| N1579 | 268 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/n |
+| N1580 | 0.388 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/observed |
+| N1581 | 0.445 | read | data/model/xg_v1.2/final_results.json | calibration_dev/4/predicted |
+| N1582 | 0.5-0.6 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/index |
+| N1583 | 133 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/n |
+| N1584 | 0.519 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/observed |
+| N1585 | 0.546 | read | data/model/xg_v1.2/final_results.json | calibration_dev/5/predicted |
+| N1586 | 0.6-0.7 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/index |
+| N1587 | 78 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/n |
+| N1588 | 0.590 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/observed |
+| N1589 | 0.649 | read | data/model/xg_v1.2/final_results.json | calibration_dev/6/predicted |
+| N1590 | 0.7-0.8 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/index |
+| N1591 | 47 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/n |
+| N1592 | 0.617 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/observed |
+| N1593 | 0.750 | read | data/model/xg_v1.2/final_results.json | calibration_dev/7/predicted |
+| N1594 | 0.8-0.9 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/index |
+| N1595 | 27 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/n |
+| N1596 | 0.852 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/observed |
+| N1597 | 0.860 | read | data/model/xg_v1.2/final_results.json | calibration_dev/8/predicted |
+| N1598 | 0.9-1.0 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/index |
+| N1599 | 13 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/n |
+| N1600 | 0.923 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/observed |
+| N1601 | 0.929 | read | data/model/xg_v1.2/final_results.json | calibration_dev/9/predicted |
+| N1602 | axis1 | read | app/data/results.json | style/test_rmse/0/metric |
+| N1603 | 0.721 | read | app/data/results.json | style/test_rmse/0/filter |
+| N1604 | 0.847 | read | app/data/results.json | style/test_rmse/0/no_opponent |
+| N1605 | 0.813 | read | app/data/results.json | style/test_rmse/0/no_game_state |
+| N1606 | 0.990 | read | app/data/results.json | style/test_rmse/0/season_mean |
+| N1607 | 0.939 | read | app/data/results.json | style/test_rmse/0/last5_mean |
+| N1608 | 1.068 | read | app/data/results.json | style/test_rmse/0/league_mean |
+| N1609 | axis2 | read | app/data/results.json | style/test_rmse/1/metric |
+| N1610 | 0.767 | read | app/data/results.json | style/test_rmse/1/filter |
+| N1611 | 0.792 | read | app/data/results.json | style/test_rmse/1/no_opponent |
+| N1612 | 0.787 | read | app/data/results.json | style/test_rmse/1/no_game_state |
+| N1613 | 0.958 | read | app/data/results.json | style/test_rmse/1/season_mean |
+| N1614 | 0.894 | read | app/data/results.json | style/test_rmse/1/last5_mean |
+| N1615 | 0.899 | read | app/data/results.json | style/test_rmse/1/league_mean |
+| N1616 | axis3 | read | app/data/results.json | style/test_rmse/2/metric |
+| N1617 | 0.847 | read | app/data/results.json | style/test_rmse/2/filter |
+| N1618 | 0.900 | read | app/data/results.json | style/test_rmse/2/no_opponent |
+| N1619 | 0.858 | read | app/data/results.json | style/test_rmse/2/no_game_state |
+| N1620 | 1.004 | read | app/data/results.json | style/test_rmse/2/season_mean |
+| N1621 | 1.015 | read | app/data/results.json | style/test_rmse/2/last5_mean |
+| N1622 | 0.931 | read | app/data/results.json | style/test_rmse/2/league_mean |
+| N1623 | axis4 | read | app/data/results.json | style/test_rmse/3/metric |
+| N1624 | 0.863 | read | app/data/results.json | style/test_rmse/3/filter |
+| N1625 | 0.877 | read | app/data/results.json | style/test_rmse/3/no_opponent |
+| N1626 | 0.853 | read | app/data/results.json | style/test_rmse/3/no_game_state |
+| N1627 | 0.969 | read | app/data/results.json | style/test_rmse/3/season_mean |
+| N1628 | 0.969 | read | app/data/results.json | style/test_rmse/3/last5_mean |
+| N1629 | 0.865 | read | app/data/results.json | style/test_rmse/3/league_mean |
+| N1630 | axis5 | read | app/data/results.json | style/test_rmse/4/metric |
+| N1631 | 0.906 | read | app/data/results.json | style/test_rmse/4/filter |
+| N1632 | 0.912 | read | app/data/results.json | style/test_rmse/4/no_opponent |
+| N1633 | 0.908 | read | app/data/results.json | style/test_rmse/4/no_game_state |
+| N1634 | 0.994 | read | app/data/results.json | style/test_rmse/4/season_mean |
+| N1635 | 0.987 | read | app/data/results.json | style/test_rmse/4/last5_mean |
+| N1636 | 0.943 | read | app/data/results.json | style/test_rmse/4/league_mean |
+| N1637 | block_height_mix_m | read | app/data/results.json | style/test_rmse/5/metric |
+| N1638 | 3.550 | read | app/data/results.json | style/test_rmse/5/filter |
+| N1639 | 3.799 | read | app/data/results.json | style/test_rmse/5/no_opponent |
+| N1640 | 3.770 | read | app/data/results.json | style/test_rmse/5/no_game_state |
+| N1641 | 4.787 | read | app/data/results.json | style/test_rmse/5/season_mean |
+| N1642 | 4.475 | read | app/data/results.json | style/test_rmse/5/last5_mean |
+| N1643 | 4.437 | read | app/data/results.json | style/test_rmse/5/league_mean |
+| N1644 | crosses_per_entry | read | app/data/results.json | style/test_rmse/6/metric |
+| N1645 | 0.148 | read | app/data/results.json | style/test_rmse/6/filter |
+| N1646 | 0.149 | read | app/data/results.json | style/test_rmse/6/no_opponent |
+| N1647 | 0.159 | read | app/data/results.json | style/test_rmse/6/no_game_state |
+| N1648 | 0.166 | read | app/data/results.json | style/test_rmse/6/season_mean |
+| N1649 | 0.163 | read | app/data/results.json | style/test_rmse/6/last5_mean |
+| N1650 | 0.165 | read | app/data/results.json | style/test_rmse/6/league_mean |
+| N1651 | directness | read | app/data/results.json | style/test_rmse/7/metric |
+| N1652 | 0.054 | read | app/data/results.json | style/test_rmse/7/filter |
+| N1653 | 0.055 | read | app/data/results.json | style/test_rmse/7/no_opponent |
+| N1654 | 0.055 | read | app/data/results.json | style/test_rmse/7/no_game_state |
+| N1655 | 0.060 | read | app/data/results.json | style/test_rmse/7/season_mean |
+| N1656 | 0.059 | read | app/data/results.json | style/test_rmse/7/last5_mean |
+| N1657 | 0.061 | read | app/data/results.json | style/test_rmse/7/league_mean |
+| N1658 | field_tilt | read | app/data/results.json | style/test_rmse/8/metric |
+| N1659 | 0.088 | read | app/data/results.json | style/test_rmse/8/filter |
+| N1660 | 0.088 | read | app/data/results.json | style/test_rmse/8/no_opponent |
+| N1661 | 0.126 | read | app/data/results.json | style/test_rmse/8/no_game_state |
+| N1662 | 0.157 | read | app/data/results.json | style/test_rmse/8/season_mean |
+| N1663 | 0.151 | read | app/data/results.json | style/test_rmse/8/last5_mean |
+| N1664 | 0.164 | read | app/data/results.json | style/test_rmse/8/league_mean |
+| N1665 | log_ppda | read | app/data/results.json | style/test_rmse/9/metric |
+| N1666 | 0.295 | read | app/data/results.json | style/test_rmse/9/filter |
+| N1667 | 0.315 | read | app/data/results.json | style/test_rmse/9/no_opponent |
+| N1668 | 0.321 | read | app/data/results.json | style/test_rmse/9/no_game_state |
+| N1669 | 0.383 | read | app/data/results.json | style/test_rmse/9/season_mean |
+| N1670 | 0.352 | read | app/data/results.json | style/test_rmse/9/last5_mean |
+| N1671 | 0.372 | read | app/data/results.json | style/test_rmse/9/league_mean |
+| N1672 | long_ball_share | read | app/data/results.json | style/test_rmse/10/metric |
+| N1673 | 0.040 | read | app/data/results.json | style/test_rmse/10/filter |
+| N1674 | 0.048 | read | app/data/results.json | style/test_rmse/10/no_opponent |
+| N1675 | 0.047 | read | app/data/results.json | style/test_rmse/10/no_game_state |
+| N1676 | 0.055 | read | app/data/results.json | style/test_rmse/10/season_mean |
+| N1677 | 0.054 | read | app/data/results.json | style/test_rmse/10/last5_mean |
+| N1678 | 0.066 | read | app/data/results.json | style/test_rmse/10/league_mean |
+| N1679 | offside_trap_usage | read | app/data/results.json | style/test_rmse/11/metric |
+| N1680 | 0.626 | read | app/data/results.json | style/test_rmse/11/filter |
+| N1681 | 0.628 | read | app/data/results.json | style/test_rmse/11/no_opponent |
+| N1682 | 0.634 | read | app/data/results.json | style/test_rmse/11/no_game_state |
+| N1683 | 0.717 | read | app/data/results.json | style/test_rmse/11/season_mean |
+| N1684 | 0.676 | read | app/data/results.json | style/test_rmse/11/last5_mean |
+| N1685 | 0.677 | read | app/data/results.json | style/test_rmse/11/league_mean |
+| N1686 | passes_per_possession | read | app/data/results.json | style/test_rmse/12/metric |
+| N1687 | 0.756 | read | app/data/results.json | style/test_rmse/12/filter |
+| N1688 | 0.876 | read | app/data/results.json | style/test_rmse/12/no_opponent |
+| N1689 | 0.853 | read | app/data/results.json | style/test_rmse/12/no_game_state |
+| N1690 | 1.020 | read | app/data/results.json | style/test_rmse/12/season_mean |
+| N1691 | 0.959 | read | app/data/results.json | style/test_rmse/12/last5_mean |
+| N1692 | 1.124 | read | app/data/results.json | style/test_rmse/12/league_mean |
+| N1693 | possession_share | read | app/data/results.json | style/test_rmse/13/metric |
+| N1694 | 0.069 | read | app/data/results.json | style/test_rmse/13/filter |
+| N1695 | 0.069 | read | app/data/results.json | style/test_rmse/13/no_opponent |
+| N1696 | 0.095 | read | app/data/results.json | style/test_rmse/13/no_game_state |
+| N1697 | 0.127 | read | app/data/results.json | style/test_rmse/13/season_mean |
+| N1698 | 0.119 | read | app/data/results.json | style/test_rmse/13/last5_mean |
+| N1699 | 0.130 | read | app/data/results.json | style/test_rmse/13/league_mean |
+| N1700 | press_height_m | read | app/data/results.json | style/test_rmse/14/metric |
+| N1701 | 4.950 | read | app/data/results.json | style/test_rmse/14/filter |
+| N1702 | 5.089 | read | app/data/results.json | style/test_rmse/14/no_opponent |
+| N1703 | 5.229 | read | app/data/results.json | style/test_rmse/14/no_game_state |
+| N1704 | 5.956 | read | app/data/results.json | style/test_rmse/14/season_mean |
+| N1705 | 5.739 | read | app/data/results.json | style/test_rmse/14/last5_mean |
+| N1706 | 5.774 | read | app/data/results.json | style/test_rmse/14/league_mean |
+| N1707 | progression_speed_ms | read | app/data/results.json | style/test_rmse/15/metric |
+| N1708 | 0.318 | read | app/data/results.json | style/test_rmse/15/filter |
+| N1709 | 0.334 | read | app/data/results.json | style/test_rmse/15/no_opponent |
+| N1710 | 0.337 | read | app/data/results.json | style/test_rmse/15/no_game_state |
+| N1711 | 0.367 | read | app/data/results.json | style/test_rmse/15/season_mean |
+| N1712 | 0.358 | read | app/data/results.json | style/test_rmse/15/last5_mean |
+| N1713 | 0.394 | read | app/data/results.json | style/test_rmse/15/league_mean |
+| N1714 | recv_mean_x_m | read | app/data/results.json | style/test_rmse/16/metric |
+| N1715 | 3.593 | read | app/data/results.json | style/test_rmse/16/filter |
+| N1716 | 4.088 | read | app/data/results.json | style/test_rmse/16/no_opponent |
+| N1717 | 3.908 | read | app/data/results.json | style/test_rmse/16/no_game_state |
+| N1718 | 4.755 | read | app/data/results.json | style/test_rmse/16/season_mean |
+| N1719 | 4.683 | read | app/data/results.json | style/test_rmse/16/last5_mean |
+| N1720 | 4.539 | read | app/data/results.json | style/test_rmse/16/league_mean |
+| N1721 | recv_share_behind_block | read | app/data/results.json | style/test_rmse/17/metric |
+| N1722 | 0.044 | read | app/data/results.json | style/test_rmse/17/filter |
+| N1723 | 0.047 | read | app/data/results.json | style/test_rmse/17/no_opponent |
+| N1724 | 0.044 | read | app/data/results.json | style/test_rmse/17/no_game_state |
+| N1725 | 0.053 | read | app/data/results.json | style/test_rmse/17/season_mean |
+| N1726 | 0.051 | read | app/data/results.json | style/test_rmse/17/last5_mean |
+| N1727 | 0.050 | read | app/data/results.json | style/test_rmse/17/league_mean |
+| N1728 | 30 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/n |
+| N1729 | 0.0581 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
+| N1730 | 0.0743 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/B1 |
+| N1731 | 0.0782 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/B2 |
+| N1732 | 0.0665 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2024-25 -> 2025-26/rmse/B3 |
+| N1733 | 22 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/n |
+| N1734 | 0.0720 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
+| N1735 | 0.0750 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/B1 |
+| N1736 | 0.1004 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/B2 |
+| N1737 | 0.0923 | read | app/data/results.json | movers/results/secondary/y1_rating_p90/2025-26 -> 2026-27/rmse/B3 |
+| N1738 | 52 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/n |
+| N1739 | 0.0402 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/M0 (kept) |
+| N1740 | 0.0481 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/B1 |
+| N1741 | 0.0437 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/B2 |
+| N1742 | 0.0416 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/pooled/rmse/B3 |
+| N1743 | 30 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/n |
+| N1744 | 0.0387 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
+| N1745 | 0.0488 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/B1 |
+| N1746 | 0.0405 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/B2 |
+| N1747 | 0.0336 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2024-25 -> 2025-26/rmse/B3 |
+| N1748 | 22 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/n |
+| N1749 | 0.0450 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
+| N1750 | 0.0455 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/B1 |
+| N1751 | 0.0534 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/B2 |
+| N1752 | 0.0496 | read | app/data/results.json | movers/results/secondary/y2_pass_p90/2025-26 -> 2026-27/rmse/B3 |
+| N1753 | 52 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/n |
+| N1754 | 0.0303 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/M0 (kept) |
+| N1755 | 0.0308 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/B1 |
+| N1756 | 0.0424 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/B2 |
+| N1757 | 0.0289 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/pooled/rmse/B3 |
+| N1758 | 30 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/n |
+| N1759 | 0.0293 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
+| N1760 | 0.0303 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/B1 |
+| N1761 | 0.0394 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/B2 |
+| N1762 | 0.0258 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2024-25 -> 2025-26/rmse/B3 |
+| N1763 | 22 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/n |
+| N1764 | 0.0336 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
+| N1765 | 0.0325 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/B1 |
+| N1766 | 0.0515 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/B2 |
+| N1767 | 0.0439 | read | app/data/results.json | movers/results/secondary/y3_carry_p90/2025-26 -> 2026-27/rmse/B3 |
+| N1768 | 52 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/n |
+| N1769 | 2.9174 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/M0 (kept) |
+| N1770 | 3.1744 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/B1 |
+| N1771 | 3.2702 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/B2 |
+| N1772 | 3.0812 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/pooled/rmse/B3 |
+| N1773 | 30 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/n |
+| N1774 | 3.0792 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/M0 (kept) |
+| N1775 | 3.3005 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/B1 |
+| N1776 | 3.3156 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/B2 |
+| N1777 | 3.4496 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2024-25 -> 2025-26/rmse/B3 |
+| N1778 | 22 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/n |
+| N1779 | 2.2620 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/M0 (kept) |
+| N1780 | 2.6872 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/B1 |
+| N1781 | 3.1063 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/B2 |
+| N1782 | 2.3079 | read | app/data/results.json | movers/results/secondary/y4_pcoe_p100/2025-26 -> 2026-27/rmse/B3 |
+| N1783 | 52 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/n |
+| N1784 | 0.0876 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/M0 (kept) |
+| N1785 | 0.0966 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/B1 |
+| N1786 | 0.1130 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/B2 |
+| N1787 | 0.0892 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/pooled/rmse/B3 |
+| N1788 | 30 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/n |
+| N1789 | 0.0960 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
+| N1790 | 0.1054 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/B1 |
+| N1791 | 0.1191 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/B2 |
+| N1792 | 0.0987 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2024-25 -> 2025-26/rmse/B3 |
+| N1793 | 22 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/n |
+| N1794 | 0.0479 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
+| N1795 | 0.0555 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/B1 |
+| N1796 | 0.0885 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/B2 |
+| N1797 | 0.0558 | read | app/data/results.json | movers/results/secondary/y5_npxg_xa_p90/2025-26 -> 2026-27/rmse/B3 |
+| N1798 | 52 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/n |
+| N1799 | 1.3228 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/M0 (kept) |
+| N1800 | 1.4410 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/B1 |
+| N1801 | 1.8583 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/B2 |
+| N1802 | 1.3456 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/pooled/rmse/B3 |
+| N1803 | 30 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/n |
+| N1804 | 1.2034 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/M0 (kept) |
+| N1805 | 1.3557 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/B1 |
+| N1806 | 1.8839 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/B2 |
+| N1807 | 1.4621 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2024-25 -> 2025-26/rmse/B3 |
+| N1808 | 22 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/n |
+| N1809 | 1.6747 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/M0 (kept) |
+| N1810 | 1.7061 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/B1 |
+| N1811 | 1.7659 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/B2 |
+| N1812 | 1.9523 | read | app/data/results.json | movers/results/secondary/y6_def_adj_p90/2025-26 -> 2026-27/rmse/B3 |
+| N1813 | 3.12.3 | git | git | python version (platform.python_version) |
+| N1814 | 2.3.3 | git | git | version of pandas (importlib.metadata) |
+| N1815 | 1.26.4 | git | git | version of numpy (importlib.metadata) |
+| N1816 | 1.9.0 | git | git | version of scikit-learn (importlib.metadata) |
+| N1817 | 0.14.2 | git | git | version of statsmodels (importlib.metadata) |
+| N1818 | 1.17.1 | git | git | version of scipy (importlib.metadata) |
+| N1819 | 22.0.0 | git | git | version of pyarrow (importlib.metadata) |
+| N1820 | 0.115.14 | git | git | version of fastapi (importlib.metadata) |
+| N1821 | 0.52.4 | git | git | version of uvicorn (importlib.metadata) |
+| N1822 | 3.8.4 | git | git | version of matplotlib (importlib.metadata) |
+| N1823 | 5.0.1 | git | git | version of reportlab (importlib.metadata) |
+| N1824 | 1.61.0 | git | git | version of playwright (importlib.metadata) |
+| N1825 | 10.4.0 | git | git | version of Pillow (importlib.metadata) |
+| N1826 | Windows-11-10.0.26300-SP0 | git | git | platform.platform() |
 
-Table 33 is regenerated on every build.
+Table 34 is regenerated on every build.

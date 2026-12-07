@@ -34,7 +34,7 @@ ALLOW = [r"\b20\d\d-\d\d\b", r"\b(?:pl|xg|pv|xpass|style-ratings|positions|conte
          # conventions and units (definitions, not results)
          r"\bper (?:90|100|38)(?: minutes| passes| matches| turnovers)?\b", r"\b(?:80|90|95)% (?:\w+ )?(?:interval|intervals|bands|range)\b",
          r"\b(?:2\.5th|97\.5th)\b", r"\bRQ[12]\b", r"N\(0,", r"\bAmendment \d\b", r"\bQA check \d+\b", r"\bversion \d\.\d\b",
-         r"\b(?:replaces_v1|r_90)\b", r"\bm/90\b", r"\bby 38\b", r"\b[Aa]mendments? \d(?: and \d)?\b"]
+         r"\b(?:replaces_v1|r_90)\b", r"\bm/90\b", r"\bby 38\b", r"per £10m", r"\b[Aa]mendments? \d(?: and \d)?\b"]
 
 
 def lint(doc, P):

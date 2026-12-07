@@ -118,9 +118,36 @@ def club_value(doc, P):
             "Formation and position changes are not modelled: every player is slotted into his primary group, and a club that has not used a group this season offers no minutes in it.",
             "Incumbents' values are fixed point estimates; the 2026-27 squads cover the first ten rounds only.",
             "The minutes rule did worse than 'same share as before' for past movers ([[sec:cv-mover]]), and club value has not been checked against points."])
+    market(doc, P)
 
 
 def _no_dev(P, ppg):
     D = P.load(ppg)
     bad = D.season_used.isna() | D.season_used.astype(str).isin(["", "nan", "None"])
     return set(D.index[bad].tolist())
+
+
+def market(doc, P):
+    T = "data/market/market_values_template.csv"
+    B = "config/bargains.json"
+    doc.sub("Market data: values, contracts and wages", "market")
+    n = P.agg(T, "player_id", "count", fmt="d")
+    p1, p2, p3 = (P.agg(T, "player_id", "count", where=f"priority={k}", fmt="d") for k in (1, 2, 3))
+    doc.p(f"Hidden gems are chosen on performance only. Prices, contracts and wages are entered by hand into a template of {n} players "
+          f"([[tab:template]]); nothing is downloaded. The template lists every hidden-gem-eligible player of 2025-26, the leading players by "
+          f"PAR v2 and the top two of every position group at every club. A checker (src/market_check.py) validates a filled copy without changing "
+          f"it: identifiers, positive numbers, currencies, valid dates, no value date in the future, contract expiry after the value date, and a "
+          f"source for every value. The bargain rules ({P.sha(B)}…) were committed before any market data existed. Value for money is forecast "
+          f"PAR per 38 matches per £10m of market value (at a given club, club value per £10m). Players in the top quarter for value for money "
+          f"and valued at no more than £{P.rx(B, 'rules/tiers/Bargain', r'GBP (\d+)m')}m are Bargains. Players in the bottom quarter, or valued "
+          f"above £{P.rx(B, 'rules/tiers/Premium', r'GBP (\d+)m')}m, are Premium. Players with a forecast at or below zero are 'not recommended on "
+          f"performance'. Contracts with at most {P.v(B, 'rules/contract/expiring_if_months_at_most', 'd')} months left are flagged as expiring. "
+          f"Wages are shown as an annual estimate and never enter the score. Euro values are converted at a fixed rate the user sets with its date; "
+          f"scoring refuses to run until it is set. The list is DESCRIPTIVE.")
+    doc.table("template", "Market-value template: players per priority (one: hidden-gem-eligible in 2025-26; two: leading players by PAR v2 not already "
+              "listed; three: the current top two per position group at every club, not already listed).", ["Priority", "Players"],
+              [["1", p1], ["2", p2], ["3", p3], ["All", n]])
+    doc.p("Limitations and terms of use. Market values are estimates published by third parties at a date; they lag transfers and differ between "
+          "sources, and wages are rarely public, so they are labelled estimates. Values are entered manually, each one shown with its source and "
+          "date and quoted individually with credit; the table is not republished in bulk. Until values are entered the app shows 'price not "
+          "entered'.")

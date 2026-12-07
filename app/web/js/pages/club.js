@@ -2,7 +2,7 @@ import { get } from "../api.js";
 import { h, s, figure, bars, intervals } from "../svg.js";
 import { analyst, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, sg, verdictChip, view } from "../ui.js";
 
-// CLUB: band, one-sentence summary, XI board, "If <MVP> left", where to strengthen (+ diamonds), rest defence.
+// CLUB: band, one-sentence summary, XI board, "If <MVP> left", where to strengthen (bargains, hidden gems, most points added), rest defence.
 const SPOT = { GK: [[50, 91]], FB: [[13, 70], [87, 70]], CB: [[35, 77], [65, 77]], "DM/CM": [[34, 56], [66, 56]], W: [[14, 30], [86, 30]], AM: [[50, 36]], ST: [[50, 12]] };
 
 function board(C, M) {
@@ -66,10 +66,14 @@ export async function render(el, [tid], params) {
     CV.available ? h("p", { class: "small muted" }, [verdictChip("DESCRIPTIVE", CV.verdict_plain), " ", CV.copy, " ", CV.note, A && CV.ppg ? ` Club points per goal ${CV.ppg.ppg.toFixed(3)} [${CV.ppg.ppg_lo90.toFixed(3)}, ${CV.ppg.ppg_hi90.toFixed(3)}].` : ""]) : null,
     h("div", { class: "grid3" }, C.strengthen.map((w) => h("section", { class: "panel" }, [
     h("h3", {}, w.noun.charAt(0).toUpperCase() + w.noun.slice(1)), h("p", {}, w.scout), A ? h("p", { class: "tiny muted" }, `positional strength ${sg(w.points_per38, 2)} points per 38 vs a league-average group`) : null,
-    CV.available ? h("div", { class: "kicker", style: "margin-top:8px" }, `Most points added to ${C.team}`) : null,
-    ...(CV.available ? (w.best_value.length ? w.best_value.map((d) => pchip(d, `${pts(d)} · ${d.label}`)) : [h("p", { class: "small muted" }, "Nobody would add points here.")]) : []),
+    h("div", { class: "kicker", style: "margin-top:8px" }, "Bargains (value for money)"),
+    ...((w.bargains || []).length ? w.bargains.map((d) => pchip(d, `£${(d.market_value_gbp / 1e6).toFixed(1)}m (${d.value_source}, ${d.value_date})${d.club_value ? ` · ${pts(d.club_value)} here` : ""}${A && d.club_value_per_10m != null ? ` · ${d.club_value_per_10m.toFixed(2)} per £10m` : ""}`))
+      : [h("p", { class: "small muted" }, "Waiting for market values.")]),
     h("div", { class: "kicker", style: "margin-top:8px" }, "Hidden gems (by performance)"),
-    ...(w.diamonds.length ? w.diamonds.map((d) => pchip(d, `${d.age}${A ? ` · gem score ${sg(d.score_par38)}` : ""}${d.club_value ? ` · ${pts(d.club_value)} here` : ""}`)) : [h("p", { class: "small muted" }, "No hidden gem in this position.")])]))));
+    w.diamonds.some((d) => d.price_note) ? h("p", { class: "tiny muted" }, w.diamonds.find((d) => d.price_note).price_note) : null,
+    ...(w.diamonds.length ? w.diamonds.map((d) => pchip(d, `${d.age}${A ? ` · gem score ${sg(d.score_par38)}` : ""}${d.club_value ? ` · ${pts(d.club_value)} here` : ""}`)) : [h("p", { class: "small muted" }, "No hidden gem in this position.")]),
+    CV.available ? h("div", { class: "kicker", style: "margin-top:8px" }, `Most points added to ${C.team}`) : null,
+    ...(CV.available ? (w.best_value.length ? w.best_value.map((d) => pchip(d, `${pts(d)} · ${d.label}`)) : [h("p", { class: "small muted" }, "Nobody would add points here.")]) : [])]))));
   // rest defence
   if (C.rest_defence) {
     const R = C.rest_defence;

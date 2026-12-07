@@ -64,7 +64,7 @@ export async function render(el) {
         h("span", { class: "muted small" }, "Try:"), ...H.try.map((t) => h("a", { class: "chip", href: t.href }, t.label))])]),
     h("div", { class: "home-cards", "aria-label": "Example game cards" }, [
       h("div", { class: "tilt tilt-l" }, [h("div", { class: "kicker" }, `Most valuable, ${H.hero.season}`), gameCard(A, M)]),
-      h("div", { class: "tilt tilt-r" }, [h("div", { class: "kicker" }, "Top diamond"), gameCard(B, M)])])]));
+      h("div", { class: "tilt tilt-r" }, [h("div", { class: "kicker" }, "Top hidden gem"), gameCard(B, M)])])]));
   // 2 four ways in
   el.append(h("section", { class: "home-sec", "aria-labelledby": "ways-h" }, [h("h2", { id: "ways-h" }, "Four ways in"),
     h("div", { class: "ways" }, WAYS.map(([href, t, s]) => h("a", { class: "way", href }, [h("h3", {}, t), h("p", { class: "muted" }, s), h("span", { class: "go" }, "Open →")])))]));

@@ -42,6 +42,7 @@ async function simulator(el, O) {
         h("div", { class: "row", style: "margin-top:14px" }, [photoSlot({ name: S.name, initials: S.initials, photo: S.photo, col: (await meta()).clubs[String(S.team_id)], size: 48 }),
           h("div", {}, [h("strong", { class: "display", style: "font-size:20px" }, S.name), h("div", { class: "small muted" }, `now ${S.team} · ${S.group}`)]),
           h("span", { class: "gold display", style: "font-size:22px" }, "→"), chip(S.club, S.club_id, col)]),
+        S.market ? h("p", { class: "small muted", style: "margin-top:8px" }, S.market.status === "entered" ? S.market.scout : "Price not entered.") : null,
         h("div", { class: "beats" }, S.beats.map(beatCard)),
         h("p", { class: "row small", style: "margin-top:12px" }, [h("a", { href: `#/player/${S.player_id}` }, `Open ${S.name}'s card →`),
           h("a", { href: `#/club/${S.club_id}` }, `Open ${S.club} →`), h("a", { href: `#/player/${S.player_id}/another` }, "All 20 clubs →")]));
@@ -83,12 +84,12 @@ export async function render(el) {
   const lb = h("section", {}, [sectionTitle(`PAR ${H.par_version}, ${H.season}`, "Most valuable to their club"),
     h("p", { class: "small muted" }, analyst() ? "Points above replacement (PAR v2): league points over a fringe player of the same position in the same minutes; 90% interval in brackets."
       : "League points each player was worth to his club over a fringe player of his position."), leaders(H.leaders, M)]);
-  const tr = h("section", {}, [sectionTitle("Transfer Room", "Diamonds", h("a", { href: "#/transfer", class: "small" }, "All diamonds →")),
+  const tr = h("section", {}, [sectionTitle("Transfer Room", "Hidden gems (by performance)", h("a", { href: "#/transfer", class: "small" }, "All hidden gems →")),
     h("div", { class: "mini-cards", style: "grid-template-columns:1fr" }, H.diamonds.map((d) => h("a", { class: "story", href: `#/player/${d.player_id}`, style: `min-height:0;${kitStyle(M.clubs[String(d.team_id)])}` }, [
       h("div", { class: "row" }, [photoSlot({ name: d.player_name, initials: d.initials, photo: d.photo, col: M.clubs[String(d.team_id)], size: 44 }),
         h("div", {}, [h("strong", { class: "display", style: "font-size:18px" }, d.player_name), h("div", { class: "tiny muted" }, `${d.team} · ${d.noun} · age ${d.age}`)]),
         h("span", { class: "ovr", style: "font-size:34px;margin-left:auto" }, d.ovr == null ? "–" : String(Math.round(d.ovr)))]),
-      h("p", { class: "small" }, d.scout), h("div", { class: "row" }, d.risk.tags.map((t) => h("span", { class: `tag ${d.risk.flagged ? "risk" : "ok"}` }, t)))]))) ]);
+      h("p", { class: "small" }, d.scout), d.price_note ? h("p", { class: "tiny muted" }, d.price_note) : null, h("div", { class: "row" }, d.risk.tags.map((t) => h("span", { class: `tag ${d.risk.flagged ? "risk" : "ok"}` }, t)))]))) ]);
   el.append(h("div", { class: "grid2", style: "align-items:start" }, [lb, tr]));
   // clubs strip
   el.append(sectionTitle(`Clubs, ${H.season}`, "Twenty clubs in a phrase", h("a", { href: "#/clubs", class: "small" }, "All clubs →")),

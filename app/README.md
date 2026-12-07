@@ -146,3 +146,16 @@ the club's points per goal (PAR Poisson model, bootstrap, shrunk toward b) and t
 copied read-only to `app/data/club_value/`. The simulator shows four beats (level, minutes, what he adds, watch out for); the departure
 tool adds "next in the squad"; club pages list the players who would add the most points. Club value is DESCRIPTIVE. The mover check
 found the minutes rule less accurate than "same share as before"; the app says so next to every minutes estimate.
+
+## Market values, contracts and wages (Part 2)
+
+"Diamonds" are now "Hidden gems (by performance)": chosen on performance only, price and contract not considered until a market value is
+entered. Prices are entered by hand, never downloaded:
+
+1. `python src/market_check.py template` writes `data/market/market_values_template.csv` (UTF-8 with BOM; priority 1 = hidden-gem-eligible,
+   2 = top 50 by PAR v2, 3 = current top two per position group per club).
+2. Fill a copy and save it as `data/market/market_values.csv`; `python src/market_check.py check data/market/market_values.csv` reports
+   blanks by priority and every error without changing the file.
+3. Set `user_settings.eur_to_gbp` and `rate_date` in `config/bargains.json` (these two fields are outside the settings hash).
+4. `python src/bargains.py` computes value for money and tiers (Bargain / Fair price / Premium / Not recommended on performance) and writes
+   `app/data/market/bargains.json` (previous copy archived with hashes). Until then the Bargains tab shows "Waiting for market values".

@@ -64,7 +64,7 @@ def load_any(path: Path):
     if p.suffix == ".json":
         return json.loads(p.read_text(encoding="utf-8"))
     if p.suffix == ".csv":
-        return pd.read_csv(p, dtype=str, keep_default_na=False)
+        return pd.read_csv(p, dtype=str, keep_default_na=False, encoding="utf-8-sig")
     if p.suffix == ".parquet":
         return pd.read_parquet(p)
     if p.suffix == ".txt":                                       # "key: value" lines (data_version.txt)

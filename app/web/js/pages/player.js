@@ -4,6 +4,7 @@ import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1,
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
 import { renderCard } from "./scouting.js";
+import { marketLine } from "./transfer_room.js";
 
 // PLAYER: tabs Overview / Highlights / At another club / Compare / Details.
 const TABS = [["overview", "Overview"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "Details"]];
@@ -22,7 +23,8 @@ export function gameCard(P, M) {
     h("div", { class: "row", style: "justify-content:center;margin-top:6px" }, [P.team ? chip(P.team, P.team_id, col) : null, P.age != null ? h("span", { class: "tag" }, `age ${P.age}`) : null]),
     c.blocks && c.blocks.length ? h("div", { class: "attrs", role: "list", "aria-label": "Area ratings (0-99 among regulars of his position)" }, c.blocks.map((b) =>
       h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))) : null,
-    c.low_minutes ? h("p", { class: "tiny muted", style: "text-align:center" }, "under 900 minutes: rating is provisional") : null]);
+    c.low_minutes ? h("p", { class: "tiny muted", style: "text-align:center" }, "under 900 minutes: rating is provisional") : null,
+    P.market && P.market.status === "entered" ? h("div", { class: "mkt", style: "text-align:center" }, marketLine(P.market)) : null]);
 }
 
 // ---------------------------------------------------------------------------------------------- departure tool
@@ -39,6 +41,7 @@ async function departureTool(P) {
       const s = D.sentences.find((x) => x.mode === (mode === "player" ? "named" : mode));
       if (!s) { out.replaceChildren(h("p", { class: "muted" }, "Pick a player above.")); return; }
       out.replaceChildren(h("p", { class: `callout${s.sign === "lose" ? "" : " risk"}`, style: "font-size:16px" }, s.scout),
+        D.market ? h("p", { class: "tiny muted" }, D.market.status === "entered" ? D.market.scout : "Price not entered.") : "",
         analyst() ? numList({ points: s.analyst.points, lo90: s.analyst.lo90, hi90: s.analyst.hi90, minutes: s.analyst.minutes, k_note: D.k_note }) : "",
         mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value/90 shrunk toward the group mean, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${t.value_p90_shrunk.toFixed(3)}`).join(" > ")) : "");
     } catch (e) { out.replaceChildren(h("p", { class: "err" }, e.message)); }
@@ -73,7 +76,7 @@ async function overview(el, P, M) {
   if (!P.team) { el.append(h("p", { class: "muted" }, P.note || "No unit this season.")); return; }
   el.append(h("div", { class: "grid2", style: "align-items:start" }, [await departureTool(P),
     h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, "Points above a fringe player"), h("p", { class: "display", style: "font-size:40px;margin:0" },
-      countUp(h("span", { class: "pts" }), P.par.value, 1)), metricLine(P.par),
+      countUp(h("span", { class: "pts" }), P.par.value, 1)), metricLine(P.par), marketLine(P.market),
     P.in_simulator ? h("p", { class: "small" }, h("a", { href: `#/hub` }, "Try him at another club in the simulator →")) : null])]));
   const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s) : sectionCard(s)));
   if (secs.length) el.append(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs));
