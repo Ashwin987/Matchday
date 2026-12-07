@@ -600,7 +600,8 @@ def results() -> dict:
             import hashlib
             h = {"hash": hashlib.sha256((ROOT / sref).read_bytes()).hexdigest(), "label": f"settings sha256 ({sref})", "model": sref}
         out.append({**f, "why": V.results["why"].get(f["id"], ""), "registration": h})
-    links = [{"href": "#/findings", "label": "Findings and system-fit results (charts)"}, {"href": "#/teams", "label": "Teams: style over the season"},
+    links = [{"href": "/report", "label": "Technical report (methods, every result, provenance of every number)"},
+             {"href": "#/findings", "label": "Findings and system-fit results (charts)"}, {"href": "#/teams", "label": "Teams: style over the season"},
              {"href": "#/matches", "label": "Matches: actions and possession replays"}, {"href": "#/movers", "label": "Movers: the mover test"},
              {"href": "#/models", "label": "Models: validation and model cards"}, {"href": "#/value", "label": "Value to the club (PAR tables)"},
              {"href": "#/players", "label": "Player position panels (v2 page)"}, {"href": "#/scouting", "label": "At another club (v2 page)"},
@@ -634,6 +635,61 @@ def sim_options() -> dict:
             "clubs": [{"team_id": t, "team": n} for t, n in V.sim_clubs], "rule": V.cfg["simulator"]}
 
 
+# ---------------------------------------------------------------------------------------------- homepage
+SYSTEM_DESIGNS = ["sf_v1", "movers", "sf_v2_iv", "sf_v2_es"]           # the four system-fit designs (findings card "system")
+TRY = [("player", "Bruno Fernandes"), ("club", "Arsenal"), ("player", "Adam Wharton")]
+
+
+def home() -> dict:
+    """Homepage view model: hero cards (top PAR v2 player of 2025-26, top diamond), 'Try' chips and three data-generated stories."""
+    V = v3()
+    S = V.cfg["season"]
+    P = srv.store_par()
+    top = P.par[P.par.season == S].sort_values("PAR", ascending=False).iloc[0]
+    D = P.diamonds["2025-26"]
+    dia = D[D.diamond].sort_values("rank_overall")
+    d0 = dia.iloc[0]
+    # story 1: the top-PAR player's risk / reward
+    rt = P.ratings[(P.ratings.season == S) & (P.ratings.player_id == top.player_id) & (P.ratings.team_id == top.team_id)].iloc[0]
+    rr = risk_reward(rt, top.group)
+    s1 = {"id": "risk", "tab": "Risk vs reward", "title": f"{top.player_name}: worth the risk?",
+          "scout": (f"{top.player_name} was the most valuable player to his club in {S}: worth {n1(top.PAR)} points to {top.team} over a fringe "
+                    f"{GROUP_NOUN[top.group]}, {likely(top.PAR_lo, top.PAR_hi)}. {rr['word']}: he adds {n1(rr['value'])} of value for every 1 "
+                    f"his failed actions cost."),
+          "analyst": {"player_id": int(top.player_id), "PAR": float(top.PAR), "PAR_lo": float(top.PAR_lo), "PAR_hi": float(top.PAR_hi),
+                      **rr["analyst"]}, "href": f"#/player/{int(top.player_id)}?season={S}"}
+    # story 2: the system-fit answer, from the recorded verdicts
+    mods = {m["id"]: m for m in srv.store().models_j["models"]}
+    vs = [mods[k]["verdict"] for k in SYSTEM_DESIGNS]
+    counts = {w: vs.count(w) for w in dict.fromkeys(vs)}
+    parts = [f"{n} {verdict_word(w)}" for w, n in counts.items()]
+    sh = next(f for f in V.lang["findings"] if f["id"] == "shrinkage")
+    s2 = {"id": "system", "tab": "Does the system matter?", "title": "Does the team's system change a player's value?",
+          "scout": (f"We tested it with {len(SYSTEM_DESIGNS)} pre-registered designs: {', '.join(parts)}. No design found that the team's system "
+                    f"changes how much value a player adds. {sh['scout']} ({sh['verdict_plain']})"),
+          "analyst": {"designs": {mods[k]["name"]: mods[k]["verdict"] for k in SYSTEM_DESIGNS}, "counts": counts, "shrinkage": sh["analyst"]},
+          "href": "#/results"}
+    # story 3: the top diamonds, with the retro check's status
+    tr = transfer("2025-26")
+    names = [f"{r.player_name} ({r.team}, {int(r.age)})" for r in dia.head(3).itertuples()]
+    s3 = {"id": "diamonds", "tab": "Next bargains", "title": "Where the next bargains are",
+          "scout": (f"Our top three diamonds outside the big six: {', '.join(names)}. Last season's list did better than other players: "
+                    f"{tr['banner_verdict_plain'].lower()}, {'not proven' if tr['banner_verdict'] == 'EXPLORATORY' else 'proven' if tr['banner_verdict'] == 'SUCCESS' else 'it did not'}."),
+          "analyst": {"top3": [{"player_id": int(r.player_id), "name": r.player_name, "score_par38": float(r.score_par38)} for r in dia.head(3).itertuples()],
+                      "retro": tr["banner_analyst"], "banner_verdict": tr["banner_verdict"]}, "href": "#/transfer"}
+    tries = []
+    for kind, name in TRY:
+        if kind == "player":
+            pid = next((p for p, n in srv.store().player_name.items() if n == name), None)
+            tries.append({"label": name, "href": f"#/player/{pid}"})
+        else:
+            tid = next(t["team_id"] for t in srv.store().teams_j["teams"] if t["team"] == name)
+            tries.append({"label": name, "href": f"#/club/{tid}", "team_id": tid})
+    return {"season": S, "hero": {"top_player": int(top.player_id), "top_diamond": int(d0.player_id), "season": S},
+            "stories": [s1, s2, s3], "try": tries, "verdicts": [verdict_word(v) for v in ("SUCCESS", "FAILURE", "NOT TESTABLE", "EXPLORATORY")],
+            "verdict_keys": ["SUCCESS", "FAILURE", "NOT TESTABLE", "EXPLORATORY"]}
+
+
 # ---------------------------------------------------------------------------------------------- routes
 def register(app, server_module):
     global srv
@@ -651,6 +707,10 @@ def register(app, server_module):
     @app.get("/v3/hub")
     def _hub():
         return js(hub())
+
+    @app.get("/v3/home")
+    def _home():
+        return js(home())
 
     @app.get("/v3/sim-options")
     def _sim_options():

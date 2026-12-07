@@ -833,7 +833,32 @@ if (DATA / "v3" / "diamonds_pool_2025_26.parquet").exists():
 # ---------------------------------------------------------------------------------------------- front end
 @app.get("/")
 def index():
-    return FileResponse(WEB / "index.html")
+    return FileResponse(WEB / "index.html")                      # homepage (the router shows it when there is no hash route)
+
+
+@app.get("/hub")
+def hub_page():
+    return FileResponse(WEB / "index.html")                      # the Hub (Matchday app) at /hub
+
+
+REPORT_DIR = APP.parent / "reports" / "technical_report"
+
+
+@app.get("/report")
+def report_page():
+    """The technical report (self-contained HTML built by src/report/build_report.py), served read-only."""
+    p = REPORT_DIR / "technical_report.html"
+    if not p.exists():
+        raise HTTPException(404, "report not built: python src/report/build_report.py")
+    return FileResponse(p, media_type="text/html; charset=utf-8")
+
+
+@app.get("/technical_report.pdf")
+def report_pdf():
+    p = REPORT_DIR / "technical_report.pdf"
+    if not p.exists():
+        raise HTTPException(404, "no PDF: use the report's 'Download / print PDF' button")
+    return FileResponse(p, media_type="application/pdf", filename="technical_report.pdf")
 
 
 if WEB.exists():

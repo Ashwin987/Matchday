@@ -7,7 +7,8 @@ export async function render(el) {
   const R = await get("/v3/results");
   const A = analyst();
   el.append(h("div", { class: "kicker" }, "Results"), h("h1", {}, "What we found"),
-    h("p", { class: "muted" }, `${R.findings.length} findings. Verdict words: Proven / Not proven / Couldn't test / Early sign / Description. Data: ${R.data_limit}.`));
+    h("p", { class: "muted" }, `${R.findings.length} findings. Verdict words: Proven / Not proven / Couldn't test / Early sign / Description. Data: ${R.data_limit}.`),
+    h("p", {}, h("a", { class: "btn-outline", href: "/report" }, "Technical report")));
   el.append(h("div", { style: "display:grid;gap:8px" }, R.findings.map((f) => h("details", { class: "find", open: A ? true : null }, [
     h("summary", {}, [verdictChip(f.verdict, f.verdict_plain), h("div", {}, [h("strong", {}, f.title), h("div", {}, f.scout),
       f.why ? h("div", { class: "small muted", style: "margin-top:3px" }, ["Why it matters: ", f.why]) : null])]),

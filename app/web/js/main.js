@@ -4,7 +4,7 @@ import { view, setView, initials, chip, colours } from "./ui.js";
 
 // App v3 "Matchday" pages + every v1/v2 page (reachable from RESULTS > For analysts).
 const PAGES = {
-  hub: () => import("./pages/hub.js"), player: () => import("./pages/player.js"), clubs: () => import("./pages/clubs.js"),
+  home: () => import("./pages/home.js"), hub: () => import("./pages/hub.js"), player: () => import("./pages/player.js"), clubs: () => import("./pages/clubs.js"),
   club: () => import("./pages/club.js"), transfer: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
   // v1 / v2 pages (unchanged)
   findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), players: () => import("./pages/players.js"),
@@ -12,10 +12,10 @@ const PAGES = {
   movers: () => import("./pages/movers.js"), models: () => import("./pages/models.js"), value: () => import("./pages/value.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
 };
-const TITLES = { hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", transfer: "Transfer Room", results: "Results", findings: "Findings",
+const TITLES = { home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", transfer: "Transfer Room", results: "Results", findings: "Findings",
   teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", models: "Models",
   value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
-const MODE = { hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", teams: "results",
+const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", teams: "results",
   transfer: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", models: "results", value: "results" };
 
 // ---------------------------------------------------------------------------------------------- view switch
@@ -60,12 +60,15 @@ gi.addEventListener("blur", () => setTimeout(gClose, 200));
 // ---------------------------------------------------------------------------------------------- router
 let stop = null;
 async function route(keepScroll = false) {
-  const [path, query = ""] = (location.hash || "#/hub").split("?");
-  const [, page = "hub", ...rest] = path.split("/");
-  const name = PAGES[page] ? page : "hub";
+  // no hash route: "/" is the homepage, "/hub" the Hub; hash routes (#/player/...) work on either path
+  const fallback = location.pathname.replace(/\/+$/, "") === "/hub" ? "#/hub" : "#/home";
+  const [path, query = ""] = (location.hash && location.hash !== "#" ? location.hash : fallback).split("?");
+  const [, page = "home", ...rest] = path.split("/");
+  const name = PAGES[page] ? page : "home";
   const params = new URLSearchParams(query);
   document.querySelectorAll(".modes a").forEach((a) => (a.dataset.mode === MODE[name] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   document.title = `${TITLES[name]} · Matchday`;
+  document.body.dataset.page = name;
   if (stop) { try { stop(); } catch (e) { /* ignore */ } stop = null; }
   const main = document.getElementById("main");
   const y = scrollY;
