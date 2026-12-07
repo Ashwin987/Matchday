@@ -131,7 +131,7 @@ def render(c: dict, path: Path) -> Path:
         y += min(3, len(textwrap.wrap(c["summary"], 62))) * 38 + 10
     if c.get("market"):
         m = c["market"]
-        txt(ax, 110, y + 10, f"Market value £{m['market_value_gbp'] / 1e6:.1f}m ({m['value_source']}, {m['value_date']})", 26, T["text"])
+        txt(ax, 110, y + 10, f"Estimated value (FootballTransfers) £{m['market_value_gbp'] / 1e6:.1f}m ({m['value_date']})", 26, T["text"])
     # footer
     txt(ax, 70, H - 52, c["footer"], 26, T["muted"])
     txt(ax, W - 70, H - 52, f"PAR v2 · {c['minutes']:,.0f} minutes", 22, T["muted"], ha="right")

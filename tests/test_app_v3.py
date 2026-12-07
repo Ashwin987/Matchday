@@ -122,7 +122,7 @@ def test_photo_slot_falls_back_to_initials_in_js(client, tmp_path):
     node = shutil.which("node")
     if not node:
         pytest.skip("node not installed")
-    assert client.get("/v3/player/123761").json()["photo"] is None
+    assert client.get("/api/v3/player/123761").json()["photo"] is None
     shim = r"""
 class Node { constructor(t){ this.tagName=t; this.attrs={}; this.kids=[]; this.listeners={}; this.style=''; }
   setAttribute(k,v){ this.attrs[k]=String(v); } getAttribute(k){ return this.attrs[k]; }
@@ -171,8 +171,8 @@ def test_simulator_level_beat_matches_par_pipeline(v3, client):
             d = D.loc[int(r.player_id)]
             assert abs(a["par38"] - d.score_par38) < 1e-9
     # identical at every club
-    S1 = client.get("/v3/simulate", params={"player": 123761, "club": 13}).json()
-    S2 = client.get("/v3/simulate", params={"player": 123761, "club": 167}).json()
+    S1 = client.get("/api/v3/simulate", params={"player": 123761, "club": 13}).json()
+    S2 = client.get("/api/v3/simulate", params={"player": 123761, "club": 167}).json()
     assert S1["beats"][0] == S2["beats"][0]
 
 
@@ -213,7 +213,7 @@ def test_simulator_job_and_risk_beats(v3):
 
 @built
 def test_story_cards_follow_rules(client, v3):
-    H = client.get("/v3/hub").json()
+    H = client.get("/api/v3/hub").json()
     st = {s["id"]: s for s in H["stories"]}
     P = pd.read_parquet(APP / "data" / "par_v2" / "par_v2.parquet")
     # v3.1: the risk-vs-reward story follows config/position_relevance.json (turnover cost, not the raw count; never CB or GK)
@@ -224,13 +224,17 @@ def test_story_cards_follow_rules(client, v3):
     d = st["departure"]["analyst"]
     deps = {int(tid): v3.club_par(int(tid), "2025-26") for tid in P[P.season == "2025-26"].team_id.unique()}
     best = max(deps.items(), key=lambda x: x[1]["dependency"])        # v3.1 rule: the highest top-player share of positive PAR
-    assert f"#/club/{best[0]}?" in st["departure"]["href"] and f"{round(100 * d['share_of_positive_value'])}%" in st["departure"]["scout"]
+    assert f"/club/{best[0]}?" in st["departure"]["href"] and f"{round(100 * d['share_of_positive_value'])}%" in st["departure"]["scout"]
     assert abs(d["share_of_positive_value"] - best[1]["dependency"]) < 1e-9
     dep = v3.departure(best[1]["mvp_player_id"], "2025-26", best[0])
     assert dep["sentences"][0]["scout"] in st["departure"]["scout"]
-    D = pd.read_parquet(APP / "data" / "par_v2" / "diamonds_2025_26_v2.parquet")
-    top = D[D.diamond].sort_values("rank_overall").iloc[0]
-    assert st["bargain"]["analyst"]["player_id"] == top.player_id and n1(top.score_par38) in st["bargain"]["scout"]
+    if v3.market_data() is None:                                        # before market values: the top hidden gem
+        D = pd.read_parquet(APP / "data" / "par_v2" / "diamonds_2025_26_v2.parquet")
+        top = D[D.diamond].sort_values("rank_overall").iloc[0]
+        assert st["bargain"]["analyst"]["player_id"] == top.player_id and n1(top.score_par38) in st["bargain"]["scout"]
+    else:                                                               # v3.2 (D7): the top bargain, never the risk-vs-reward player
+        tb = v3.top_bargain(exclude={int(a["player_id"])})
+        assert st["bargain"]["analyst"]["player_id"] == tb["player_id"] != a["player_id"]
     # leaderboard = PAR v2 top 10
     lb = P[P.season == "2025-26"].sort_values("PAR", ascending=False).head(10)
     assert [r["player_id"] for r in H["leaders"]] == lb.player_id.tolist()
@@ -259,7 +263,7 @@ def test_departure_sentences(client):
     d = P[P.season == "2025-26"].sort_values("PAR", ascending=False)
     picks = d.head(25).player_id.tolist() + d.tail(10).player_id.tolist()
     for pid in picks:
-        D = client.get("/v3/departure", params={"player": pid, "season": "2025-26", "replacement": 367185 if pid != 367185 else 123761}).json()
+        D = client.get("/api/v3/departure", params={"player": pid, "season": "2025-26", "replacement": 367185 if pid != 367185 else 123761}).json()
         # replacement, average, next in the squad (club-value Part 1: the club's real depth chart), named
         assert [x["mode"] for x in D["sentences"]] == ["replacement", "average", "next", "named"]
         for s in D["sentences"]:
@@ -276,7 +280,7 @@ def test_player_overview_sentences(client, v3):
     pids = P[(P.season == "2025-26")].groupby("group").head(8).player_id.unique().tolist() + [123761, 367185, 247454]
     rr = CFG["risk_reward"]["words"]
     for pid in pids:
-        X = client.get(f"/v3/player/{pid}", params={"season": "2025-26", "view": "analyst"}).json()
+        X = client.get(f"/api/v3/player/{pid}", params={"season": "2025-26", "view": "analyst"}).json()
         par = X["par"]
         assert f"Worth {n1(par['value'])} points" in par["scout"] and f"likely between {n1(par['lo'])} and {n1(par['hi'])}" in par["scout"]
         for sec in X["sections"]:
@@ -315,7 +319,7 @@ def test_player_overview_sentences(client, v3):
 def test_club_sentences(client, v3):
     C = pd.read_parquet(APP / "data" / "par" / "clubs.parquet")
     for r in C[C.season.isin(["2025-26", "2024-25"])].itertuples():
-        X = client.get(f"/v3/club/{r.team_id}", params={"season": r.season, "view": "analyst"}).json()
+        X = client.get(f"/api/v3/club/{r.team_id}", params={"season": r.season, "view": "analyst"}).json()
         a = X["sentence_analyst"]
         assert X["sentence"].startswith(f"{r.team} {a['style']}, leans on {a['mvp']} for {round(100 * a['dependency'])}% of the squad's value")
         if a["need"]:
@@ -347,7 +351,7 @@ def test_club_sentences(client, v3):
 @built
 def test_transfer_room_banner_and_tags(client):
     import v3 as v3m
-    T = client.get("/v3/transfer").json()
+    T = client.get("/api/v3/transfer").json()
     a = T["banner_analyst"]
     assert a["difference"] > 0 and a["ci95"][0] <= 0
     assert T["banner"] == "Early sign: our 2024-25 list did better than other players, but not by enough to prove it." and T["banner_verdict_plain"] == "Early sign"
@@ -361,7 +365,7 @@ def test_transfer_room_banner_and_tags(client):
 
 @built
 def test_results_and_corrected_transitions_finding(client):
-    R = client.get("/v3/results").json()
+    R = client.get("/api/v3/results").json()
     L = json.loads((APP / "content" / "plain_language_v3.json").read_text(encoding="utf-8"))
     assert len(R["findings"]) == len(L["findings"]) and all(f["why"] for f in R["findings"])
     assert all(f["verdict_plain"] in ("Proven", "Not proven", "Couldn't test", "Early sign", "Description") for f in R["findings"])
@@ -389,8 +393,8 @@ def test_scout_view_hides_low_reliability(client):
     seen_hidden = 0
     for pid in pids:
         for kind in ("", "/details"):
-            S = client.get(f"/v3/player/{pid}{kind}", params={"season": "2025-26", "view": "scout"}).json()
-            A = client.get(f"/v3/player/{pid}{kind}", params={"season": "2025-26", "view": "analyst"}).json()
+            S = client.get(f"/api/v3/player/{pid}{kind}", params={"season": "2025-26", "view": "scout"}).json()
+            A = client.get(f"/api/v3/player/{pid}{kind}", params={"season": "2025-26", "view": "analyst"}).json()
             if kind:
                 its = [i for b in S["blocks"] for i in b["items"]] + S["shown_separately"] + S["more"]
                 ita = [i for b in A["blocks"] for i in b["items"]] + A["shown_separately"] + A["more"]
@@ -423,9 +427,9 @@ def test_v3_routes_read_only_and_search(client):
     for r in server.app.routes:
         if getattr(r, "path", "").startswith("/v3"):
             assert r.methods == {"GET"}, r.path
-    s = client.get("/v3/search", params={"q": "odegaard"}).json()
+    s = client.get("/api/v3/search", params={"q": "odegaard"}).json()
     assert any(p["player_id"] == 247454 for p in s["players"])
-    s = client.get("/v3/search", params={"q": "nott"}).json()
+    s = client.get("/api/v3/search", params={"q": "nott"}).json()
     assert [c["team"] for c in s["clubs"]] == ["Nottingham Forest"]
     assert client.get("/web/css/tokens.css").status_code == 200 and client.get("/web/js/ui.js").status_code == 200
 

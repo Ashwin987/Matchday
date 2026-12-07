@@ -39,9 +39,10 @@
   "export": "python src/bargains.py: runs only when data/market/market_values.csv exists and the check passes; archives the previous app/data/market/ copy with sha256 hashes to app/data_archive/pre_bargains/<UTC timestamp>/ first, then writes app/data/market/bargains.json; until then the app shows 'price not entered'"
  },
  "user_settings": {
-  "eur_to_gbp": "[RATE]",
-  "rate_date": "[RATE DATE]",
-  "note": "[RATE] to be set by the user: GBP per 1 EUR, with the date (YYYY-MM-DD) the rate was taken. Editing these two fields does not change settings_sha256."
+  "eur_to_gbp": 0.835,
+  "rate_date": "2026-12-01",
+  "note": "GBP per 1 EUR, with the date (YYYY-MM-DD) the rate was taken; set by the user. Editing these two fields does not change settings_sha256.",
+  "label": "user setting (entered 2026-12-07 at the author's request; not part of settings_sha256)"
  },
  "settings_sha256": "4d204c52e9f05bbfd15c49712862d5a9fb6a8cec4b5413e23466ac58417cc07b"
 }

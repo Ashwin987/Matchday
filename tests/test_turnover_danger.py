@@ -129,7 +129,7 @@ def test_app_block():
     from fastapi.testclient import TestClient
     import server
     c = TestClient(server.app)
-    S = [s for s in c.get("/players/123761").json()["seasons"] if s["season"] == "2025-26"][0]
+    S = [s for s in c.get("/api/players/123761").json()["seasons"] if s["season"] == "2025-26"][0]
     t = S["turnover_danger"]
     P = pd.read_parquet(OUT / "player_season.parquet")
     r = P[(P.player_id == 123761) & (P.season == "2025-26")].iloc[0]

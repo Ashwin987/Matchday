@@ -10,7 +10,7 @@ Does the tactical system of a football team change how much value a player adds,
 
 # 1 Introduction
 
-Clubs pay for players on the assumption that what a player did at one club predicts what he will do at the next, and coaches argue that this transfer of performance depends on whether the player fits the new team's system. The first claim is the basis of every scouting model; the second is widely asserted and rarely tested [CITATION NEEDED]. This report asks two questions. **RQ1:** does a player's output, measured as possession value per 90 minutes and related on-ball measures, depend on the tactical system of the team he plays for? **RQ2:** can a player's performance at another club be predicted, and if so, does knowledge of the new club's system improve the prediction?
+Clubs pay for players on the assumption that what a player did at one club predicts what he will do at the next, and coaches argue that this transfer of performance depends on whether the player fits the new team's system. Action-value frameworks rate players by summing the value of each on-ball action in context (Decroos et al., 2019); whether such ratings carry over when a player changes club has been tested far less often (Dinsdale & Gallagher, 2022). This report asks two questions. **RQ1:** does a player's output, measured as possession value per 90 minutes and related on-ball measures, depend on the tactical system of the team he plays for? **RQ2:** can a player's performance at another club be predicted, and if so, does knowledge of the new club's system improve the prediction?
 
 Answering either question requires three things that are not standard: an action-valuation model whose outputs are trustworthy on matches it has not seen; a quantitative, opponent-adjusted description of each team's style that is available before a match; and a testing protocol that prevents the analyst from finding the effect he is looking for by trying enough specifications. The work reported here builds all three on event data collected and verified for this project, and then confronts the two questions with four independent designs.
 
@@ -64,7 +64,7 @@ Valuing individual actions by their effect on the probability of scoring and con
 
 ## 2.2 Expected goals and expected threat
 
-Expected-goals (xG) models estimate the probability that a shot is scored from features known before the shot. Expected threat (xT) values ball locations by the probability that possession from there leads to a goal, computed on a grid by value iteration over observed moves and shots (Singh, 2018). We use xG as an input to possession value and xT as a baseline for it. The general form of xG models as calibrated classifiers of shot outcomes is standard practice in the field [CITATION NEEDED].
+Expected-goals (xG) models estimate the probability that a shot is scored from features known before the shot. Expected threat (xT) values ball locations by the probability that possession from there leads to a goal, computed on a grid by value iteration over observed moves and shots (Singh, 2018). We use xG as an input to possession value and xT as a baseline for it. Modern xG models are probabilistic classifiers of shot outcomes trained on features such as shot location, body part and game situation (Robberechts & Davis, 2020; Decroos et al., 2019).
 
 
 ## 2.3 Team style and dynamic ratings
@@ -79,7 +79,7 @@ Expressing a player's contribution as wins or points above a replacement-level p
 
 ## 2.5 Transfer and performance prediction
 
-Predicting how a player performs after a transfer is a natural use of player ratings, and the claim that team context changes player output motivates factor models that separate the two (Andorra and Göbel, 2024). Published evaluations of transfer forecasts on held-out movers are rare [CITATION NEEDED]. Our mover test (Section 8.2) is a pre-registered out-of-sample evaluation of exactly this task.
+Predicting how a player performs after a transfer is a natural use of player ratings, and the claim that team context changes player output motivates factor models that separate the two (Andorra and Göbel, 2024). Published forecasts of how a player will perform after a transfer are few; Dinsdale & Gallagher (2022) is the closest earlier work, using a personalised neural network to simulate a player's output at any chosen club. Our mover test (Section 8.2) is a pre-registered out-of-sample evaluation of exactly this task.
 
 
 ## 2.6 Calibration, resampling and instruments
@@ -536,6 +536,8 @@ Earlier versions judged every player on every metric in his group's catalogue, s
 | W | Turnover cost per 100 touches | higher is bad | 0.88 |
 | W | Promising attacks ended vs expected per 90 | higher is bad | 0.56 |
 | ST | Promising attacks ended vs expected per 90 | higher is bad | 0.51 |
+
+Centre-back defending value (possession value from defensive actions) has split-half reliability 0.23: at season level it is mostly noise, so it is not used to rank centre-backs; their passing value repeats (0.82).
 
 
 ### 7.6.1 Turnover cost
@@ -1024,14 +1026,14 @@ With amendment 2 the minutes rule is no longer worse than assuming no change, bu
 
 - Injuries and availability enter only through the prior minutes share.
 - Managers' choices are not modelled; the depth chart is a ranking by forecast value.
-- Formation and position changes are not modelled: every player is slotted into his primary group; a club with no player in a group (a formation gap) is not valued for it.
+- Formation and position changes are not modelled: every player is slotted into his primary group; a club with no player in a group (a formation gap) is not valued for it. Six clubs are excluded for formation gaps (Crystal Palace, Leeds, Nottingham Forest: no winger; Hull, Ipswich, Newcastle: no attacking midfielder).
 - Incumbents' values are fixed point estimates; the 2026-27 squads cover the first ten rounds only.
 - The registered rule did worse than 'same share as before' for past movers (Section 9.7.4); post-hoc amendment 2 was designed on the same movers (Section 9.7.6), and club value has not been checked against points.
 
 
 ### 9.7.8 Market data: values, contracts and wages
 
-Hidden gems are chosen on performance only. Prices, contracts and wages are entered by hand into a template of 291 players (Table 33); nothing is downloaded. The template lists every hidden-gem-eligible player of 2025-26, the leading players by PAR v2 and the top two of every position group at every club. A checker (src/market_check.py) validates a filled copy without changing it: identifiers, positive numbers, currencies, valid dates, no value date in the future, contract expiry after the value date, and a source for every value. The bargain rules (ee4ef613df97…) were committed before any market data existed. Value for money is forecast PAR per 38 matches per £10m of market value (at a given club, club value per £10m). Players in the top quarter for value for money and valued at no more than £40m are Bargains. Players in the bottom quarter, or valued above £80m, are Premium. Players with a forecast at or below zero are 'not recommended on performance'. Contracts with at most 18 months left are flagged as expiring. Wages are shown as an annual estimate and never enter the score. Euro values are converted at a fixed rate the user sets with its date; scoring refuses to run until it is set. The list is DESCRIPTIVE.
+Hidden gems are chosen on performance only. Prices, contracts and wages are entered by hand into a template of 291 players (Table 33); nothing is downloaded. The template lists every hidden-gem-eligible player of 2025-26, the leading players by PAR v2 and the top two of every position group at every club. A checker (src/market_check.py) validates a filled copy without changing it: identifiers, positive numbers, currencies, valid dates, no value date in the future, contract expiry after the value date, and a source for every value. The bargain rules (c35d7ded7269…) were committed before any market data existed. Value for money is forecast PAR per 38 matches per £10m of market value (at a given club, club value per £10m). Players in the top quarter for value for money and valued at no more than £40m are Bargains. Players in the bottom quarter, or valued above £80m, are Premium. Players with a forecast at or below zero are 'not recommended on performance'. Contracts with at most 18 months left are flagged as expiring. Wages are shown as an annual estimate and never enter the score. Euro values are converted at a fixed rate the user sets with its date; scoring refuses to run until it is set. The list is DESCRIPTIVE.
 
 
 **Table 33.** Market-value template: players per priority (one: hidden-gem-eligible in 2025-26; two: leading players by PAR v2 not already listed; three: the current top two per position group at every club, not already listed).
@@ -1066,7 +1068,7 @@ The measurement models (xG, xPass, possession value, style ratings) were tested 
 
 ## 10.3 Ethics and data rights
 
-The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's permission. The applicable terms are those of the data source's terms of use [CITATION NEEDED].
+The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's permission. The event data are subject to WhoScored's Terms of Use ([URL], checked [DATE]); value and wage estimates are subject to the terms of FootballTransfers and Salary Sport.
 
 
 # 11 Conclusion and future work
@@ -1093,24 +1095,26 @@ Future work follows from the limitations. More seasons would raise the number of
 
 # References
 
-1. Decroos, T., Bransen, L., Van Haaren, J. and Davis, J. (2019). Actions Speak Louder than Goals: Valuing Player Actions in Soccer. In Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining (KDD '19).
-2. Fernández, J., Bornn, L. and Cervone, D. (2021). A framework for the fine-grained evaluation of the instantaneous expected value of soccer possessions. Machine Learning.
-3. Singh, K. (2018). Introducing Expected Threat (xT). Blog post.
-4. Dixon, M. J. and Coles, S. G. (1997). Modelling association football scores and inefficiencies in the football betting market. Journal of the Royal Statistical Society: Series C (Applied Statistics).
-5. Koopman, S. J. and Lit, R. (2015). A dynamic bivariate Poisson model for analysing and forecasting match results in the English Premier League. Journal of the Royal Statistical Society: Series A (Statistics in Society).
-6. Kalman, R. E. (1960). A New Approach to Linear Filtering and Prediction Problems. Journal of Basic Engineering.
-7. Yurko, R., Ventura, S. and Horowitz, M. (2019). nflWAR: a reproducible method for offensive player evaluation in football. Journal of Quantitative Analysis in Sports.
-8. Altman, D. (n.d.). Introducing xGAR: expected goals above replacement. smarterscout (web article).
-9. Pelechrinis, K. and Winston, W. (2018). A Skellam Regression Model for Quantifying Positional Value in Soccer. arXiv:1807.07536.
-10. Andorra, A. and Göbel, M. (2024). Unveiling True Talent: The Soccer Factor Model for Skill Evaluation. arXiv:2412.05911.
-11. Guo, C., Pleiss, G., Sun, Y. and Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. In Proceedings of the 34th International Conference on Machine Learning (ICML).
-12. Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. The Annals of Statistics.
-13. Staiger, D. and Stock, J. H. (1997). Instrumental Variables Regression with Weak Instruments. Econometrica.
-14. Nosek, B. A., Ebersole, C. R., DeHaven, A. C. and Mellor, D. T. (2018). The preregistration revolution. Proceedings of the National Academy of Sciences (PNAS).
-15. Spearman, C. (1910). Correlation calculated from faulty data. British Journal of Psychology.
-16. Brown, W. (1910). Some experimental results in the correlation of mental abilities. British Journal of Psychology.
-17. Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research.
-18. Seabold, S. and Perktold, J. (2010). statsmodels: Econometric and statistical modeling with Python. In Proceedings of the 9th Python in Science Conference.
+1. Decroos, T., Bransen, L., Van Haaren, J., & Davis, J. (2019). Actions speak louder than goals: Valuing player actions in soccer. Proceedings of KDD '19, 1851–1861. https://doi.org/10.1145/3292500.3330758
+2. Dinsdale, D., & Gallagher, J. (2022). Transfer Portal: Accurately forecasting the impact of a player transfer in soccer. arXiv:2201.11533.
+3. Fernández, J., Bornn, L. and Cervone, D. (2021). A framework for the fine-grained evaluation of the instantaneous expected value of soccer possessions. Machine Learning.
+4. Singh, K. (2018). Introducing Expected Threat (xT). Blog post.
+5. Robberechts, P., & Davis, J. (2020). How data availability affects the ability to learn good xG models. Machine Learning and Data Mining for Sports Analytics (MLSA 2020), Springer. https://doi.org/10.1007/978-3-030-64912-8_2
+6. Dixon, M. J. and Coles, S. G. (1997). Modelling association football scores and inefficiencies in the football betting market. Journal of the Royal Statistical Society: Series C (Applied Statistics).
+7. Koopman, S. J. and Lit, R. (2015). A dynamic bivariate Poisson model for analysing and forecasting match results in the English Premier League. Journal of the Royal Statistical Society: Series A (Statistics in Society).
+8. Kalman, R. E. (1960). A New Approach to Linear Filtering and Prediction Problems. Journal of Basic Engineering.
+9. Yurko, R., Ventura, S. and Horowitz, M. (2019). nflWAR: a reproducible method for offensive player evaluation in football. Journal of Quantitative Analysis in Sports.
+10. Altman, D. (n.d.). Introducing xGAR: expected goals above replacement. smarterscout (web article).
+11. Pelechrinis, K. and Winston, W. (2018). A Skellam Regression Model for Quantifying Positional Value in Soccer. arXiv:1807.07536.
+12. Andorra, A. and Göbel, M. (2024). Unveiling True Talent: The Soccer Factor Model for Skill Evaluation. arXiv:2412.05911.
+13. Guo, C., Pleiss, G., Sun, Y. and Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. In Proceedings of the 34th International Conference on Machine Learning (ICML).
+14. Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. The Annals of Statistics.
+15. Staiger, D. and Stock, J. H. (1997). Instrumental Variables Regression with Weak Instruments. Econometrica.
+16. Nosek, B. A., Ebersole, C. R., DeHaven, A. C. and Mellor, D. T. (2018). The preregistration revolution. Proceedings of the National Academy of Sciences (PNAS).
+17. Spearman, C. (1910). Correlation calculated from faulty data. British Journal of Psychology.
+18. Brown, W. (1910). Some experimental results in the correlation of mental abilities. British Journal of Psychology.
+19. Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. Journal of Machine Learning Research.
+20. Seabold, S. and Perktold, J. (2010). statsmodels: Econometric and statistical modeling with Python. In Proceedings of the 9th Python in Science Conference.
 
 
 # Appendix A. Pre-registrations and amendments
@@ -1204,6 +1208,7 @@ Table 35 lists the registrations. System-fit amendments 2 and 3 are separate com
 | acc05f9 | 2026-12-07 | Position relevance rules (config/position_relevance.json), written before any data check |
 | f3002b7 | 2026-12-07 | Club value amendment 2 rules (post-hoc), written before re-running |
 | 028d5de | 2026-12-07 | Position relevance data check, turnover cost, club value amendment 2 (post-hoc) |
+| 08bdbd0 | 2026-12-07 | App v3.1: homepage routing, report fixes, Model Results, About, position relevance, club-value fixes |
 
 Table 36 is generated from the repository at build time.
 
@@ -1338,9 +1343,9 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 4 General methodology | 9 | config/app_v3.json, config/turnover_danger.json, data/model/, data/system_fit/ |
 | 5 Action models | 143 | config/xg_model.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/, data/model/pv_v1/, data/model/pv_v1_1/, data/model/pv_v1_2/, data/model/xg_v1.1/, data/model/xg_v1.2/, data/model/xpass_v1/, data/model/xpass_v2/, data/positions/, data/positions_v2/ |
 | 6 Team context | 124 | app/data/, data/context/ |
-| 7 Player measurement | 187 | config/position_relevance.json, data/positions/, data/positions_v2/, data/promising/, data/roles/, data/transitions/, data/turnover_danger/, derived |
+| 7 Player measurement | 189 | config/position_relevance.json, data/positions/, data/positions_v2/, data/promising/, data/roles/, data/transitions/, data/turnover_danger/, derived |
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Discussion | 1 | app/data/ |
 | 11 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 492 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 495 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

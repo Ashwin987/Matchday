@@ -1,6 +1,8 @@
 """Report content, part 1: title page, abstract, chapters 1-4. Every number goes through P.v / P.d / P.rx / P.sha (provenance)."""
 REFS = {
-    "decroos2019": {"short": "Decroos et al.", "year": "2019", "full": "Decroos, T., Bransen, L., Van Haaren, J. and Davis, J. (2019). Actions Speak Louder than Goals: Valuing Player Actions in Soccer. In Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining (KDD '19)."},
+    "decroos2019": {"short": "Decroos et al.", "year": "2019", "full": "Decroos, T., Bransen, L., Van Haaren, J., & Davis, J. (2019). Actions speak louder than goals: Valuing player actions in soccer. Proceedings of KDD '19, 1851–1861. https://doi.org/10.1145/3292500.3330758"},
+    "robberechts2020": {"short": "Robberechts & Davis", "year": "2020", "full": "Robberechts, P., & Davis, J. (2020). How data availability affects the ability to learn good xG models. Machine Learning and Data Mining for Sports Analytics (MLSA 2020), Springer. https://doi.org/10.1007/978-3-030-64912-8_2"},
+    "dinsdale2022": {"short": "Dinsdale & Gallagher", "year": "2022", "full": "Dinsdale, D., & Gallagher, J. (2022). Transfer Portal: Accurately forecasting the impact of a player transfer in soccer. arXiv:2201.11533."},
     "fernandez2021": {"short": "Fernández et al.", "year": "2021", "full": "Fernández, J., Bornn, L. and Cervone, D. (2021). A framework for the fine-grained evaluation of the instantaneous expected value of soccer possessions. Machine Learning."},
     "singh2018": {"short": "Singh", "year": "2018", "full": "Singh, K. (2018). Introducing Expected Threat (xT). Blog post."},
     "dixon1997": {"short": "Dixon and Coles", "year": "1997", "full": "Dixon, M. J. and Coles, S. G. (1997). Modelling association football scores and inefficiencies in the football betting market. Journal of the Royal Statistical Society: Series C (Applied Statistics)."},
@@ -75,8 +77,9 @@ def ch1(doc, P):
     Mo = J(P, "app/data/models.json")
     doc.ch("Introduction", "ch-1")
     doc.p("Clubs pay for players on the assumption that what a player did at one club predicts what he will do at the next, and coaches argue that "
-          "this transfer of performance depends on whether the player fits the new team's system. The first claim is the basis of every scouting "
-          "model; the second is widely asserted and rarely tested " + CN + ". This report asks two questions. **RQ1:** does a player's output, measured "
+          "this transfer of performance depends on whether the player fits the new team's system. "
+          "Action-value frameworks rate players by summing the value of each on-ball action in context [@decroos2019]; whether such ratings "
+          "carry over when a player changes club has been tested far less often [@dinsdale2022]. This report asks two questions. **RQ1:** does a player's output, measured "
           "as possession value per 90 minutes and related on-ball measures, depend on the tactical system of the team he plays for? **RQ2:** can a "
           "player's performance at another club be predicted, and if so, does knowledge of the new club's system improve the prediction?")
     doc.p("Answering either question requires three things that are not standard: an action-valuation model whose outputs are trustworthy on matches it "
@@ -125,8 +128,8 @@ def ch2(doc, P):
     doc.sec("Expected goals and expected threat")
     doc.p("Expected-goals (xG) models estimate the probability that a shot is scored from features known before the shot. Expected threat (xT) values "
           "ball locations by the probability that possession from there leads to a goal, computed on a grid by value iteration over observed moves and "
-          "shots [@singh2018]. We use xG as an input to possession value and xT as a baseline for it. The general form of xG models as calibrated "
-          "classifiers of shot outcomes is standard practice in the field " + CN + ".")
+          "shots [@singh2018]. We use xG as an input to possession value and xT as a baseline for it. Modern xG models are probabilistic classifiers "
+          "of shot outcomes trained on features such as shot location, body part and game situation [@robberechts2020; @decroos2019].")
     doc.sec("Team style and dynamic ratings")
     doc.p("Dynamic models of team strength treat a team's attacking and defensive abilities as latent states that evolve over time. Dixon and Coles "
           "[@dixon1997] model scores with team-specific parameters down-weighted by age; Koopman and Lit [@koopman2015] use a dynamic bivariate Poisson "
@@ -140,8 +143,9 @@ def ch2(doc, P):
           "replacement-level logic of these works but estimates the goal-to-points and value-to-goals exchange rates from the league table.")
     doc.sec("Transfer and performance prediction")
     doc.p("Predicting how a player performs after a transfer is a natural use of player ratings, and the claim that team context changes player "
-          "output motivates factor models that separate the two [@andorra2024]. Published evaluations of transfer forecasts on held-out movers are "
-          "rare " + CN + ". Our mover test (Section 8.2) is a pre-registered out-of-sample evaluation of exactly this task.")
+          "output motivates factor models that separate the two [@andorra2024]. Published forecasts of how a player will perform after a transfer "
+          "are few; [@@dinsdale2022] is the closest earlier work, using a personalised neural network to simulate a player's output at any chosen "
+          "club. Our mover test (Section 8.2) is a pre-registered out-of-sample evaluation of exactly this task.")
     doc.sec("Calibration, resampling and instruments")
     doc.p("We report expected calibration error (ECE) alongside log loss because modern classifiers can rank well while being miscalibrated "
           "[@guo2017]. Uncertainty is quantified with the bootstrap [@efron1979], resampling matches rather than events to respect within-match "

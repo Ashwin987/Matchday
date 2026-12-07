@@ -35,12 +35,9 @@ def test_root_is_homepage_and_logo_links_home(client):
     r = client.get("/", headers={"Accept": "text/html"})
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
     assert re.search(r'<a class="logo" href="/"', r.text)
-    js = (APP / "web" / "js" / "main.js").read_text(encoding="utf-8")
-    assert '|| "#/home"' in js and '"/hub": "#/hub"' in js                 # "/" -> homepage, "/hub" -> Hub
-    for p in ("/hub", "/about"):
+    for p in ("/hub", "/about", "/models"):                         # v3.2: page paths always serve the app (tests/test_app_v32.py has the full set)
         assert "text/html" in client.get(p).headers["content-type"]
-    assert "text/html" in client.get("/models", headers={"Accept": "text/html"}).headers["content-type"]
-    assert "models" in client.get("/models", headers={"Accept": "application/json"}).json()   # the JSON API is kept
+    assert "models" in client.get("/api/models").json()
 
 
 def test_nav_order_and_footer():
@@ -61,7 +58,9 @@ def test_waiting_panel_removed():
 # ---------------------------------------------------------------------------------------------- 6 Model Results
 @built
 def test_model_results_cards(client):
-    D = client.get("/v3/models").json()
+    # v3.2: the API now serves the v3.2 cards (tests/test_app_v32.py); the v3.1 card file is still checked here
+    D = json.loads(MR.read_text(encoding="utf-8"))
+    D["matrix"] = client.get("/api/v3/models").json()["matrix"]
     assert [c["id"] for c in D["cards"]] == ORDER
     for c in D["cards"]:
         assert set(c["sections"]) == {"what", "how", "why", "well", "trust", "limits"}, c["id"]
@@ -112,15 +111,16 @@ def test_model_results_numbers_reread():
 # ---------------------------------------------------------------------------------------------- 7 About
 @built
 def test_about(client):
-    A = client.get("/v3/about").json()
+    A = client.get("/api/v3/about").json()
     M = pd.read_parquet(APP / "data" / "matches.parquet", columns=["season"])
     assert A["n_matches"] == len(M) and set(A["by_season"]) == {"2024-25", "2025-26", "2026-27"}
     assert A["updated"] == subprocess.run(["git", "log", "-1", "--format=%cs"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     js = (APP / "web" / "js" / "pages" / "about.js").read_text(encoding="utf-8")
-    for s in ("[DATA SOURCE & LICENCE]", "[CONTACT]", "[Describe the tools and assistance used, including AI coding assistants]",
-              "Ramaseshan, A. (2026). ", "Technical Report: [project title]", "Ashwin Ramaseshan", "Capology", "Transfermarkt"):
+    # v3.2 (Part C): credits are FootballTransfers (ETV) and Salary Sport; the disclosure placeholder and clean paths changed
+    for s in ("[DATA SOURCE & LICENCE]", "[CONTACT]", "[TOOLS/ASSISTANCE DISCLOSURE]",
+              "Ramaseshan, A. (2026). ", "Technical Report: [project title]", "Ashwin Ramaseshan", "FootballTransfers (ETV)", "Salary Sport"):
         assert s in js, s
-    for href in ('"/hub"', '"#/player"', '"#/clubs"', '"#/transfer"', '"#/results"', '"/models"', 'href: "/report"'):
+    for href in ('"/hub"', '"/player"', '"/clubs"', '"/transfer"', '"/results"', '"/models"', 'href: "/report"'):
         assert href in js, href
 
 
@@ -157,7 +157,7 @@ def test_sentence_scan_every_900_minute_player(client):
     for (season, pid), r in U.groupby(["season", "player_id"]).first().iterrows():
         g = r.group
         used = set(F["groups"][g]["used"])
-        P = client.get(f"/v3/player/{int(pid)}?season={season}&view=scout").json()
+        P = client.get(f"/api/v3/player/{int(pid)}?season={season}&view=scout").json()
         if P.get("group") and P["group"] != g:
             continue                                                       # two clubs in a season: the page shows his main unit
         txt = " ".join(_texts({k: P.get(k) for k in ("sections", "card")})).lower()

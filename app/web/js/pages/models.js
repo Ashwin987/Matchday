@@ -14,7 +14,7 @@ function summary(sm) {
 export async function render(el, [card]) {
   el.append(h("h1", {}, "Models"));
   if (card) {
-    const r = await fetch(`/model-cards/${encodeURIComponent(card)}`);
+    const r = await fetch(`/api/model-cards/${encodeURIComponent(card)}`);
     el.append(h("p", {}, h("a", { href: "#/models-v1" }, "← all models")), h("h2", {}, card), h("pre", { class: "md" }, r.ok ? await r.text() : "Model card not found."));
     return;
   }

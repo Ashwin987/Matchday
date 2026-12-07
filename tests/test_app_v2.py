@@ -54,7 +54,7 @@ def test_possessions_never_cross_a_stoppage():
 
 @built
 def test_replay_labels(client):
-    D = client.get("/matches/1983850").json()
+    D = client.get("/api/matches/1983850").json()
     A = D["actions"]
     seq = np.array(A["seq"])
     for q in D["sequences"][:200]:
@@ -67,7 +67,7 @@ def test_replay_labels(client):
 @built
 def test_highlight_clips_belong_to_the_player(client):
     for pid, opt in ((123761, "value"), (367185, "shots"), (319785, "ball_wins"), (276366, "saves")):
-        H = client.get(f"/highlights/{pid}", params={"season": "2025-26", "option": opt}).json()
+        H = client.get(f"/api/highlights/{pid}", params={"season": "2025-26", "option": opt}).json()
         assert H["option"] == opt and 0 < len(H["clips"]) <= 10
         for c in H["clips"]:
             tgt = [a for a in c["actions"] if a["is_target"]]
@@ -80,23 +80,23 @@ def test_highlight_clips_belong_to_the_player(client):
             assert abs(tgt[0]["x"] - st.x) < 1e-4 and abs(tgt[0]["y"] - st.y) < 1e-4
         sc = [c["score"] for c in H["clips"]]
         assert sc == sorted(sc, reverse=True)
-    assert client.get("/highlights/319785").json()["option"] == "ball_wins"
-    assert client.get("/highlights/276366").json()["option"] == "saves"
-    assert client.get("/highlights/123761").json()["option"] == "value"
+    assert client.get("/api/highlights/319785").json()["option"] == "ball_wins"
+    assert client.get("/api/highlights/276366").json()["option"] == "saves"
+    assert client.get("/api/highlights/123761").json()["option"] == "value"
 
 
 @built
 def test_panels_match_v21_templates(client):
     T = json.loads((ROOT / "config" / "position_templates_v2_1.json").read_text(encoding="utf-8"))
     for pid in (319785, 276366, 367185, 123761, 332325):
-        P = client.get(f"/players/{pid}/position").json()
+        P = client.get(f"/api/players/{pid}/position").json()
         tg = T["groups"][P["compared_with"]]
         assert [b["block"] for b in P["blocks"]] == [b["block"] for b in tg["blocks"]]
         for b, tb in zip(P["blocks"], tg["blocks"]):
             assert [i["metric"] for i in b["items"]] == [m["metric"] for m in tb["chosen"]]
         assert all(m.get("flag") in (None, "LOW RELIABILITY", "CV-validated, test pending") for m in P["more"])
         assert not any(m["metric"].endswith("v2model_p90") for b in P["blocks"] for m in b["items"])
-    gk = client.get("/players/276366/position").json()
+    gk = client.get("/api/players/276366/position").json()
     gp = [i for b in gk["blocks"] for i in b["items"] if i["metric"] == "gk_goals_prevented_p90"][0]
     assert gp["interval90"][0] < gp["value"] < gp["interval90"][1] and gp["note"] == "noisy over one season"
 
@@ -123,21 +123,21 @@ def test_pcoe_2026_27_from_stored_predictions(client):
     P = xp.merge(ev, on="event_uid")
     me = P[P.player_id == 394786]                                               # Florian Wirtz
     want = ((me.outcome == "Successful").sum() - me.xpass.sum()) / len(me) * 100
-    s = [x for x in client.get("/players/394786").json()["seasons"] if x["season"] == "2026-27"][0]
+    s = [x for x in client.get("/api/players/394786").json()["seasons"] if x["season"] == "2026-27"][0]
     assert abs(s["pcoe"]["pcoe_per100"] - want) < 1e-9 and "test season" in s["pcoe"]["label"]
 
 
 @built
 def test_compare_modes(client):
-    same = client.get("/compare", params={"a": 123761, "b": 394786}).json()["position_compare"]
-    cross = client.get("/compare", params={"a": 319785, "b": 367185}).json()["position_compare"]
+    same = client.get("/api/compare", params={"a": 123761, "b": 394786}).json()["position_compare"]
+    cross = client.get("/api/compare", params={"a": 319785, "b": 367185}).json()["position_compare"]
     assert cross["mode"] == "cross group" and set(cross["shared"]) <= {"tackles_won_p90", "prog_passes_p90", "prog_carries_p90", "interceptions_p90"}
     assert same["mode"] in ("same group", "cross group")
 
 
 @built
 def test_findings_shrinkage_card(client):
-    c = [c for c in client.get("/findings").json()["cards"] if c["id"] == "shrinkage"][0]
+    c = [c for c in client.get("/api/findings").json()["cards"] if c["id"] == "shrinkage"][0]
     assert c["title"] == "Shrinkage had the lowest forecast error, but not significantly" and c["verdict"] == "FAILURE"
     assert "Why FAILURE" in c["text"]
 

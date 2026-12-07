@@ -83,7 +83,8 @@ def _date(s):
 
 
 def validate(path: Path, template: Path = TEMPLATE, today: dt.date | None = None) -> dict:
-    """Read-only validation. Returns {"rows", "errors": [(row, column, message)], "blanks_by_priority", "filled_by_priority"}."""
+    """Read-only validation. Returns {"rows", "errors": [(row, column, message)], "warnings": [...], "blanks_by_priority", "filled_by_priority"}.
+    Blank market_value / weekly_wage / contract_expiry mean "not available" (v3.2); an expired contract date is a warning, not an error."""
     today = today or dt.date.today()
     with open(template, encoding="utf-8-sig", newline="") as fh:
         tmpl = {int(r["player_id"]): r for r in csv.DictReader(fh)}
@@ -91,11 +92,11 @@ def validate(path: Path, template: Path = TEMPLATE, today: dt.date | None = None
         rd = csv.DictReader(fh)
         header = rd.fieldnames or []
         rows = list(rd)
-    errors = []
+    errors, warnings = [], []
     missing = [c for c in COLUMNS if c not in header]
     if missing:
         errors.append((1, ",".join(missing), "missing columns"))
-        return {"rows": len(rows), "errors": errors, "blanks_by_priority": {}, "filled_by_priority": {}}
+        return {"rows": len(rows), "errors": errors, "warnings": warnings, "blanks_by_priority": {}, "filled_by_priority": {}}
     seen = set()
     blanks, filled = {}, {}
     for i, r in enumerate(rows, start=2):                       # row 1 = header
@@ -137,10 +138,12 @@ def validate(path: Path, template: Path = TEMPLATE, today: dt.date | None = None
             errors.append((i, "contract_expiry", f"'{ce}' is not a valid YYYY-MM-DD date"))
         if d1 and d1 > today:
             errors.append((i, "value_date", f"{vd} is in the future"))
-        if d1 and d2 and d2 <= d1:
-            errors.append((i, "contract_expiry", f"{ce} is not after value_date {vd}"))
-        if ce and not vd:
-            errors.append((i, "value_date", "contract_expiry needs a value_date (months remaining are counted from it)"))
+        # v3.2: blanks mean "not available"; an expired contract date is out of date (treated as unknown, not as a free agent)
+        if d2 and (d2 <= (d1 or today) or d2 < today):
+            warnings.append((i, "contract_expiry", f"{ce}: contract date out of date (on or before {(d1 or today).isoformat() if d2 <= (d1 or today) else today.isoformat()}); "
+                                                   f"treated as unknown, not as a free agent"))
+        elif ce and not vd:
+            warnings.append((i, "value_date", "contract_expiry without a value_date (no market value): months remaining counted from the check date"))
         if wage:
             w = _num(wage)
             if w is None or w <= 0:
@@ -151,7 +154,8 @@ def validate(path: Path, template: Path = TEMPLATE, today: dt.date | None = None
                 errors.append((i, "wage_source", "a wage needs a source"))
         elif g("wage_currency") or g("wage_source"):
             errors.append((i, "weekly_wage", "wage currency or source given without a wage"))
-    return {"rows": len(rows), "errors": errors, "blanks_by_priority": dict(sorted(blanks.items())), "filled_by_priority": dict(sorted(filled.items()))}
+    return {"rows": len(rows), "errors": errors, "warnings": warnings, "blanks_by_priority": dict(sorted(blanks.items())),
+            "filled_by_priority": dict(sorted(filled.items()))}
 
 
 def main_check(path: str) -> int:
@@ -163,6 +167,10 @@ def main_check(path: str) -> int:
     print(f"{p.name}: {r['rows']} rows")
     print("market values filled by priority: " + (", ".join(f"{k}: {v}" for k, v in r["filled_by_priority"].items()) or "none"))
     print("market values blank by priority:  " + (", ".join(f"{k}: {v}" for k, v in r["blanks_by_priority"].items()) or "none"))
+    if r["warnings"]:
+        print(f"{len(r['warnings'])} warning(s):")
+        for row, col, msg in r["warnings"]:
+            print(f"  row {row}, {col}: {msg}")
     if r["errors"]:
         print(f"{len(r['errors'])} error(s):")
         for row, col, msg in r["errors"]:

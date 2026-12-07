@@ -42,7 +42,7 @@ async function departureTool(P) {
       const s = D.sentences.find((x) => x.mode === (mode === "player" ? "named" : mode));
       if (!s) { out.replaceChildren(h("p", { class: "muted" }, "Pick a player above.")); return; }
       out.replaceChildren(h("p", { class: `callout${s.sign === "lose" ? "" : " risk"}`, style: "font-size:16px" }, s.scout),
-        D.market ? h("p", { class: "tiny muted" }, D.market.status === "entered" ? D.market.scout : "Price not entered.") : "",
+        D.market ? h("p", { class: "tiny muted" }, D.market.scout) : "",
         analyst() && s.analyst.points !== undefined ? h("p", { class: "small" }, [`Points: ${F.interval(s.analyst.points, s.analyst.lo90, s.analyst.hi90)} · Minutes: ${F.minutes(s.analyst.minutes)} · Replacement: ${s.analyst.who_short}`, F.infoTip(D.k_note)]) : "",
         mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value per 90 pulled toward the group average, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${F.num(t.value_p90_shrunk, 3)}`).join(" > ")) : "");
     } catch (e) { out.replaceChildren(h("p", { class: "err" }, e.message)); }
@@ -119,7 +119,7 @@ async function compareTab(el, P, M, params) {
       h("p", { class: "small" }, h("a", { href: `#/compare?a=${P.player_id}&b=${bid}&season=${P.season}` }, "Full comparison with position panels →")));
   };
   el.append(h("div", { style: "max-width:420px" }, combobox({ label: "Compare with", items: all, placeholder: "Type a player", describe: (x) => `${x.team} · ${x.group}`,
-    onPick: (x) => { history.replaceState(null, "", `#/player/${P.player_id}/compare?season=${P.season}&b=${x.player_id}`); show(x.player_id); } })), holder);
+    onPick: (x) => { history.replaceState(null, "", `/player/${P.player_id}/compare?season=${P.season}&b=${x.player_id}`); show(x.player_id); } })), holder);
   await show(other);
 }
 
@@ -148,6 +148,7 @@ export async function render(el, [pid, tab = "overview"], params) {
   const c = P.card || {};
   el.append(h("div", { class: "phead" }, [gameCard(P, M), h("div", {}, [
     h("div", { class: "kicker" }, P.noun ? `${P.noun} · ${P.team}` : "Player"), h("h1", {}, P.name),
+    P.status_flag ? h("p", { class: "small" }, [h("span", { class: `tag${P.status_flag.excluded ? " risk" : ""}` }, P.status_flag.text), " ", h("span", { class: "muted" }, P.status_flag.detail)]) : null,
     c.summary ? h("p", { class: "summary" }, c.summary) : null,
     c.ovr_scout ? h("p", { class: "muted" }, c.ovr_scout) : null,
     analyst() && c.summary_analyst ? h("details", { class: "small muted" }, [h("summary", {}, `Summary rule: ${c.summary_template}`), numList(c.summary_analyst)]) : null,
@@ -158,7 +159,7 @@ export async function render(el, [pid, tab = "overview"], params) {
     if (stopFn) { try { stopFn(); } catch (e) { /* ignore */ } stopFn = null; }
     tl.querySelectorAll("[role=tab]").forEach((b) => { const on = b.id === `tab-${t}`; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     panel.setAttribute("aria-labelledby", `tab-${t}`);
-    history.replaceState(null, "", `#/player/${pid}/${t}?season=${P.season || ""}`);
+    history.replaceState(null, "", `/player/${pid}/${t}?season=${P.season || ""}`);
     panel.replaceChildren(h("p", { class: "muted" }, "Loading…"));
     const node = h("div");
     try {

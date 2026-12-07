@@ -147,7 +147,8 @@ def test_every_figure_and_table_is_referenced(html, prov):
 @built
 def test_references_only_from_the_given_list(html, prov):
     allowed = {"decroos2019", "fernandez2021", "singh2018", "dixon1997", "koopman2015", "kalman1960", "pelechrinis2018", "andorra2024", "yurko2019",
-               "altman", "guo2017", "efron1979", "staiger1997", "nosek2018", "spearman1910", "brown1910", "pedregosa2011", "seabold2010"}
+               "altman", "guo2017", "efron1979", "staiger1997", "nosek2018", "spearman1910", "brown1910", "pedregosa2011", "seabold2010",
+               "robberechts2020", "dinsdale2022"}                                   # v3.2 (Part E): references given by the user
     ids = set(re.findall(r'<li id="ref-([\w]+)">', html))
     assert ids <= allowed and ids == set(prov["stats"]["references"])
     for k in re.findall(r'href="#ref-(\w+)"', html):
@@ -179,7 +180,9 @@ def test_structure_abstract_and_placeholders(html, prov):
 @built
 def test_self_contained_and_print_view(html):
     assert not re.search(r"<(?:script|link|img)[^>]+(?:src|href)=[\"']https?://", html)
-    assert not re.search(r"https?://(?!www\.w3\.org/1998/Math/MathML)", html)
+    body = re.sub(r'<ol class="refs">.*?</ol>', "", html, flags=re.S)             # v3.2: DOIs are printed (not loaded) in the reference list
+    assert not re.search(r"https?://(?!www\.w3\.org/1998/Math/MathML)", body)
+    assert not re.search(r'(?:src|href)="https?://', html)
     assert "@import" not in html and "@font-face" not in html
     assert all(s.startswith("data:") for s in re.findall(r'<img[^>]+src="([^"]+)"', html))
     pr = re.search(r"@media print\{(.*?)\n\}", html, re.S).group(1)
@@ -202,7 +205,7 @@ def test_homepage_stories_follow_their_numbers():
     from fastapi.testclient import TestClient
     import server
     c = TestClient(server.app)
-    H = c.get("/v3/home").json()
+    H = c.get("/api/v3/home").json()
     n1 = lambda x: f"{x:.1f}"  # noqa: E731
     s1, s2, s3 = H["stories"]
     a = s1["analyst"]

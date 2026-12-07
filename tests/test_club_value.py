@@ -135,7 +135,7 @@ def test_app_beats_follow_table(T2):
     import server
     c = TestClient(server.app)
     for pid, tid in [(123761, 13), (430774, 13), (332325, 31), (123761, 32)]:
-        S = c.get("/v3/simulate", params={"player": pid, "club": tid}).json()
+        S = c.get("/api/v3/simulate", params={"player": pid, "club": tid}).json()
         ids = [b["id"] for b in S["beats"]]
         assert ids == ["level", "minutes", "adds", "risk"]
         r = T[(T.player_id == pid) & (T.team_id == tid)].iloc[0]
@@ -152,10 +152,10 @@ def test_app_beats_follow_table(T2):
             assert f"About {r.club_points:.1f} extra league points" in a["scout"]
         assert a["verdict"] == "DESCRIPTIVE" and "cv" in m["analyst"] and "mover_check" in m["analyst"]
     # the level beat is identical at every club
-    b0 = [c.get("/v3/simulate", params={"player": 123761, "club": t}).json()["beats"][0] for t in (13, 32, 167)]
+    b0 = [c.get("/api/v3/simulate", params={"player": 123761, "club": t}).json()["beats"][0] for t in (13, 32, 167)]
     assert b0[0] == b0[1] == b0[2]
     # departure: next in the squad from the club's depth chart
-    Dp = c.get("/v3/departure", params={"player": 123761, "season": "2025-26", "team_id": 32}).json()
+    Dp = c.get("/api/v3/departure", params={"player": 123761, "season": "2025-26", "team_id": 32}).json()
     nx = next(s for s in Dp["sentences"] if s["mode"] == "next")
     ch = Dp["depth_chart"]["chart"]
     me = next(i for i, x in enumerate(ch) if x["player_id"] == 123761)

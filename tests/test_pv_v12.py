@@ -68,19 +68,19 @@ def client():
 def test_app_default_is_v12_with_v11_kept(client):
     p12 = pd.read_parquet(V12 / "player_season_pv.parquet")
     p11 = pd.read_parquet(V11 / "player_season_pv.parquet")
-    s = [x for x in client.get("/players/395692").json()["seasons"] if x["season"] == "2025-26"][0]       # Cole Palmer
+    s = [x for x in client.get("/api/players/395692").json()["seasons"] if x["season"] == "2025-26"][0]       # Cole Palmer
     want12 = p12[(p12.player_id == 395692) & (p12.season == "2025-26")].rating_value_per90.iloc[0]
     want11 = p11[(p11.player_id == 395692) & (p11.season == "2025-26")].rating_value_per90.iloc[0]
     assert np.isclose(s["value_p90"], want12) and np.isclose(s["value_p90_v11"], want11) and s["penalties"] == 6
-    more = client.get("/players/395692/position", params={"season": "2025-26"}).json()["more"]
+    more = client.get("/api/players/395692/position", params={"season": "2025-26"}).json()["more"]
     assert any(m["metric"] == "rating_value_per90_v11" for m in more)
 
 
 @need
 def test_risk_peers_equal_panel_peers(client):
     for pid in (319785, 367185, 123761):
-        P = client.get(f"/players/{pid}/position", params={"season": "2025-26"}).json()
-        s = [x for x in client.get(f"/players/{pid}").json()["seasons"] if x["season"] == "2025-26" and x["team_id"] == P["team_id"]][0]
+        P = client.get(f"/api/players/{pid}/position", params={"season": "2025-26"}).json()
+        s = [x for x in client.get(f"/api/players/{pid}").json()["seasons"] if x["season"] == "2025-26" and x["team_id"] == P["team_id"]][0]
         risk_ids = set(s["risk"]["risk_peer_ids"])
         risk = pd.read_parquet(ROOT / "data" / "system_fit" / "risk" / "risk_profile.parquet", columns=["season", "player_id", "team_id"])
         have = set(risk[risk.season == "2025-26"].player_id)
@@ -93,10 +93,10 @@ def test_highlights_exclude_penalties_by_default(client):
     a = pd.read_parquet(ROOT / "app" / "data" / "v2" / "actions_v2.parquet", columns=["match_id", "action_seq", "is_penalty"])
     pens = set(map(tuple, a[a.is_penalty][["match_id", "action_seq"]].values.tolist()))
     for pid in (123761, 367185, 395692):
-        H = client.get(f"/highlights/{pid}", params={"season": "2025-26", "option": "shots"}).json()
+        H = client.get(f"/api/highlights/{pid}", params={"season": "2025-26", "option": "shots"}).json()
         assert H["include_penalties"] is False
         assert not any((c["match_id"], c["target_seq"]) in pens for c in H["clips"])
-    Hp = client.get("/highlights/395692", params={"season": "2025-26", "option": "shots", "include_penalties": True}).json()
+    Hp = client.get("/api/highlights/395692", params={"season": "2025-26", "option": "shots", "include_penalties": True}).json()
     assert any((c["match_id"], c["target_seq"]) in pens for c in Hp["clips"])
 
 

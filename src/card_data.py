@@ -115,5 +115,7 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
             "ovr": float(r.ovr), "ovr_lo90": float(r.ovr_lo90), "ovr_hi90": float(r.ovr_hi90), "blocks": blocks,
             "summary": summary,
             "photo": f"/web/img/players/{ph.name}" if ph else None, "photo_file": str(ph) if ph else None,
-            "market": None if mk is None else {"market_value_gbp": mk["market_value_gbp"], "value_source": mk["value_source"], "value_date": mk["value_date"]},
+            "market": None if mk is None else {"market_value_gbp": mk["market_value_gbp"], "value_source": mk["value_source"], "value_date": mk["value_date"],
+                                               "value_text": f"Estimated value (FootballTransfers): £{mk['market_value_gbp'] / 1e6:.1f}m ({mk['value_date']})",
+                                               "left_pl": bool(mk.get("excluded"))},
             "footer": FOOTER}

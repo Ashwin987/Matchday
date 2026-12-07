@@ -22,7 +22,9 @@ IMG = APP / "web" / "img" / "players"
 MARKET_DIR = APP / "data" / "market"                             # Part 2: app/data/market/bargains.json (src/bargains.py); patchable in tests
 GEMS = "Hidden gems (by performance)"
 GEMS_NOTE = "Chosen on performance only. Price and contract are not considered yet."
-PRICE_MISSING = "price not entered"
+PRICE_MISSING = "Value not available"
+VALUE_LABEL, WAGE_LABEL = "Estimated value (FootballTransfers)", "Estimated wage (Salary Sport)"
+YOUNG_NOTE = "FootballTransfers estimates tend to value young players highly, so young players are less likely to show as bargains."
 
 
 def relabel(t):
@@ -149,24 +151,56 @@ def money(x: float) -> str:
     return f"£{x / 1e6:.1f}m"
 
 
+def market_flag(pid: int) -> dict | None:
+    """derived flags (src/market_flags.py via bargains.json): 'left the Premier League' / 'source club mismatch – keep' / contract out of date"""
+    M = market_data()
+    for f in (M or {}).get("flags_table", []):
+        if int(f["player_id"]) == int(pid):
+            return {"flags": f["flags"], "excluded": bool(f["exclude_from_lists"]), "club_per_notes": f["club_per_notes"] or None,
+                    "minutes_2026_27": f["minutes_2026_27_r1_10"]}
+    return None
+
+
+def left_pl(pid: int) -> bool:
+    f = market_flag(pid)
+    return bool(f and f["excluded"])
+
+
 def market(pid: int) -> dict:
-    """Market value (source and date), contract and wage estimate for one player, or the 'price not entered' state."""
+    """Estimated value (FootballTransfers, with date), contract and estimated wage (Salary Sport, with date) for one player.
+    v3.2: never 'market value' without its source; money in GBP millions to one decimal; no value -> 'Value not available', never 0."""
     M = market_data()
     e = (M or {}).get("players", {}).get(str(int(pid)))
-    if not e or "market_value_gbp" not in e:
-        out = {"status": "missing", "scout": PRICE_MISSING, "gems_note": GEMS_NOTE}
-        if e:                                                     # contract or wage without a value
-            out.update({k: e[k] for k in ("contract_expiry", "contract_months", "expiring", "annual_wage_gbp", "wage_source", "wage_label") if k in e})
-        return out
-    parts = [f"Market value {money(e['market_value_gbp'])} ({e['value_source']}, {e['value_date']})"]
-    if e.get("currency") == "EUR":
-        parts[0] += f", converted from €{e['market_value'] / 1e6:.1f}m at {M['eur_to_gbp']} (rate of {M['rate_date']})"
-    if "contract_expiry" in e:
-        parts.append(f"contract to {e['contract_expiry']}" + (f" ({e['contract_months']} months left{', expiring' if e.get('expiring') else ''})"
-                                                               if "contract_months" in e else ""))
-    if "annual_wage_gbp" in e:
-        parts.append(f"wage about {money(e['annual_wage_gbp'])} a year (estimate, {e['wage_source']})")
-    return {"status": "entered", **e, "scout": "; ".join(parts) + ".", "gems_note": None}
+    vdate = (M or {}).get("sources", {}).get("value_date", [None])
+    vdate = vdate[-1] if vdate else None
+    out = {"status": "missing", "scout": PRICE_MISSING, "gems_note": GEMS_NOTE, "value_text": PRICE_MISSING}
+    if e and "market_value_gbp" in e:
+        src = str(e.get("value_source") or "")
+        lab = VALUE_LABEL if src.startswith("FootballTransfers") else f"Estimated value ({src or 'source not given'})"   # the row's own source
+        v = f"{lab}: {money(e['market_value_gbp'])} ({e['value_date']})"
+        if e.get("currency") == "EUR":
+            v += f", converted from €{e['market_value'] / 1e6:.1f}m at {M['eur_to_gbp']} (rate of {M['rate_date']})"
+        out = {"status": "entered", **e, "value_text": v, "gems_note": None}
+    elif e:
+        out.update({k: e[k] for k in ("contract_expiry", "contract_months", "expiring", "annual_wage_gbp", "wage_source") if k in e})
+    parts = [out["value_text"]]
+    if e and e.get("contract_expiry"):
+        if e.get("contract_status") == "contract date out of date":
+            out["contract_text"] = f"contract date out of date ({e['contract_expiry']}; treated as unknown)"
+        else:
+            out["contract_text"] = f"contract to {e['contract_expiry']}" + (f" ({e['contract_months']} months left{', expiring' if e.get('expiring') else ''})"
+                                                                            if e.get("contract_months") is not None else "")
+        parts.append(out["contract_text"])
+    if e and e.get("annual_wage_gbp"):
+        out["wage_text"] = f"{WAGE_LABEL}: about {money(e['annual_wage_gbp'])} a year ({e.get('value_date') or vdate})"
+        parts.append(out["wage_text"])
+    fl = market_flag(pid)
+    if fl:
+        out["flag"] = fl
+        if fl["excluded"]:
+            parts.append("left the Premier League (no 2026-27 minutes; not in the bargain or hidden-gem lists)")
+    out["scout"] = "; ".join(parts) + "."
+    return out
 
 
 def meaning(key: str) -> dict:
@@ -354,11 +388,11 @@ def minutes_summary() -> dict:
     a2, a1, rg, base = mc["amendment2"], mc["amendment1"], mc["registered"], mc["mae_baseline_same_share"]
     better = a2["difference_ci95"][1] < 0
     worse = a2["difference_ci95"][0] > 0
-    word = ("more accurate than" if better else "less accurate than" if worse else "about as accurate as")
+    word = ("more accurate than" if better else "less accurate than" if worse else "about as good as")
     return {"kept": M["kept"], "folds_hgb_better": M["folds_hgb_better"], "cv_mean": M["cv_mean"], "cv": M["cv"], "keep_rule": M["keep_rule"],
             "mover_check": {"n": mc["n"], "label": mc["label"], "mae_same_share": base, "amendment2": a2, "amendment1": a1, "registered": rg},
-            "scout": (f"Minutes are a rough guide: on {mc['n']} past transfers our minutes rule was {word} assuming a player keeps his old share of "
-                      f"minutes (checked after the rule was changed, on transfers we had already seen)."),
+            "scout": (f"Minutes are a rough guide, not a validated prediction: on {mc['n']} past transfers our minutes rule was {word} assuming his "
+                      f"minutes stay the same (checked after the rule was changed, on transfers we had already seen)."),
             "cv_line": (f"Minutes model: {M['kept']} kept (HistGradientBoosting beat it in {M['folds_hgb_better']} of 5 club-grouped folds; "
                         f"keep rule: all 5). Mean MAE {M['cv_mean']['mae_hgb']:.3f} vs {M['cv_mean']['mae_baseline']:.3f} (share of the group's minutes)."),
             "mover_line": (f"Mover check ({mc['label']}): MAE {a2['mae']:.3f} with amendment 2 vs {base:.3f} for 'same share as before', difference "
@@ -533,6 +567,22 @@ def departure(player: int, season: str, team_id: int | None = None, replacement:
 
 
 # ---------------------------------------------------------------------------------------------- hub
+def current_club(pid: int) -> str | None:
+    """his 2026-27 club (rounds 1-10, most minutes) or None"""
+    S = srv.store().seasons
+    x = S[(S.season == "2026-27") & (S.player_id == int(pid))]
+    return None if not len(x) else str(x.sort_values("minutes", ascending=False).iloc[0].team)
+
+
+def top_bargain(exclude=frozenset()) -> dict | None:
+    """highest value for money among players tiered 'Bargain' (not excluded: left the Premier League), or None before market values exist"""
+    M = market_data()
+    if M is None:
+        return None
+    c = [e for e in M["players"].values() if e.get("tier") == "Bargain" and not e.get("excluded") and int(e["player_id"]) not in exclude]
+    return max(c, key=lambda e: e["value_for_money"]) if c else None
+
+
 def story_cards() -> list:
     """Hub stories (v3.1): picks from data/positions/story_picks.json, chosen by the rules in config/position_relevance.json."""
     V = v3()
@@ -542,7 +592,7 @@ def story_cards() -> list:
     cards = []
     if rr:
         noun = GROUP_PLURAL[rr["group"]]
-        cards.append({"id": "turnovers", "title": f"Is {rr['player_name']} worth the turnovers?", "href": f"#/player/{rr['player_id']}?season={S}",
+        cards.append({"id": "turnovers", "title": f"Is {rr['player_name']} worth the turnovers?", "href": f"/player/{rr['player_id']}?season={S}",
                       "scout": (f"His lost balls cost more than those of {int(rr['turnover_cost_p90_pct'])}% of {noun} (the danger they hand the opponent, "
                                 f"by where and how he loses the ball), but he adds more value than {int(rr['gains_p90_pct'])}% of them. Worth "
                                 f"{n1(rr['PAR'])} points to {rr['team']} over a fringe {GROUP_NOUN[rr['group']]}, {likely(rr['PAR_lo'], rr['PAR_hi'])}."),
@@ -551,21 +601,29 @@ def story_cards() -> list:
                                   "PAR_hi": rr["PAR_hi"], "candidates": rr["n_candidates"], "rule": rr["rule"]},
                       "metrics": ["turnover_cost_p90", "gains_p90"], "group": rr["group"]})
     d = departure(cd["mvp_player_id"], S, cd["team_id"])
-    cards.append({"id": "departure", "title": f"What if {cd['mvp']} left {cd['team']}?", "href": f"#/club/{cd['team_id']}?season={S}",
-                  "scout": f"He carries {round(100 * cd['dependency'])}% of {cd['team']}'s squad value, the most of any club. " + d["sentences"][0]["scout"],
-                  "analyst": {"share_of_positive_value": cd["dependency"], "mvp_points": cd["mvp_par"], "squad_positive_points": cd["par_positive_sum"],
-                              "runner_up": f"{cd['runner_up']['team']} ({round(100 * cd['runner_up']['dependency'])}%)", "rule": cd["rule"]}})
-    if tr["kind"] == "hidden_gem":
+    now = current_club(cd["mvp_player_id"])
+    since = f" (he has since left {cd['team']})" if now and now != cd["team"] else ""
+    cards.append({"id": "departure", "title": f"{S}: what if {cd['mvp']} left {cd['team']}?", "href": f"/club/{cd['team_id']}?season={S}",
+                  "scout": (f"In {S} he carried {round(100 * cd['dependency'])}% of {cd['team']}'s squad value, the most of any club{since}. "
+                            + d["sentences"][0]["scout"]),
+                  "analyst": {"season": S, "share_of_positive_value": cd["dependency"], "mvp_points": cd["mvp_par"], "squad_positive_points": cd["par_positive_sum"],
+                              "club_2026_27": now, "runner_up": f"{cd['runner_up']['team']} ({round(100 * cd['runner_up']['dependency'])}%)", "rule": cd["rule"]}})
+    top = top_bargain(exclude={int(rr["player_id"])} if rr else set())
+    if top is not None:                                                 # market values exist: the rule's 'top bargain' (never the risk-vs-reward player)
+        cards.append({"id": "bargain", "title": "The best bargain", "href": "/transfer?tab=bargains",
+                      "scout": (f"{top['player_name']} ({top['club']}, {int(top['age']) if top.get('age') else 'age unknown'}): about {top['value_for_money']:.1f} "
+                                f"league points a season for every £10m of estimated value (FootballTransfers: {money(top['market_value_gbp'])}, {top['value_date']}). "
+                                f"{YOUNG_NOTE}"),
+                      "analyst": {"player_id": top["player_id"], "par38": top["par38"], "market_value_gbp": top["market_value_gbp"],
+                                  "value_for_money": top["value_for_money"], "tier": top["tier"],
+                                  "rule": tr["rule"] + "; excluding players who left the Premier League and the risk-vs-reward story's player"}})
+    elif tr["kind"] == "hidden_gem":
         rng = f", {likely(tr['score_lo90'], tr['score_hi90'])}" if tr.get("score_lo90") is not None else ""
-        cards.append({"id": "bargain", "title": "Find the next hidden gem", "href": "#/transfer",
+        cards.append({"id": "bargain", "title": "Find the next hidden gem", "href": "/transfer",
                       "scout": (f"{tr['player_name']} ({tr['team']}, {tr['age']}) tops our list: forecast to be worth {n1(tr['score_par38'])} points a "
                                 f"season more than a fringe {GROUP_NOUN[tr['group']]}{rng}. {GEMS_NOTE}"),
                       "analyst": {"player_id": tr["player_id"], "score_par38": tr["score_par38"], "score_lo90": tr.get("score_lo90"), "score_hi90": tr.get("score_hi90"),
                                   "age": tr["age"], "rule": tr["rule"]}})
-    else:
-        cards.append({"id": "bargain", "title": "The best bargain", "href": "#/transfer?tab=bargains",
-                      "scout": f"{tr.get('player_name', '')} is our top bargain: value for money from the entered market value.",
-                      "analyst": {"player_id": tr.get("player_id"), "rule": tr["rule"]}})
     return cards
 
 
@@ -613,6 +671,8 @@ def risk_tag(r: dict, season: str | None = None) -> dict:
 def transfer_rows(tr: dict) -> list:
     out = []
     for r in tr["rows"]:
+        if left_pl(r["player_id"]):                                     # v3.2: left the Premier League -> not in the hidden-gem list
+            continue
         noun = GROUP_NOUN[r["group"]]
         rng = f", {likely(r['score_lo90'], r['score_hi90'])}" if r["score_lo90"] is not None else ""
         mk = market(r["player_id"])
@@ -645,7 +705,7 @@ def bargains() -> dict:
     rules = json.loads((ROOT / "config" / "bargains.json").read_text(encoding="utf-8"))
     tmpl = ROOT / "data" / "market" / "market_values_template.csv"
     base = {"title": "Bargains (value for money)", "verdict": "DESCRIPTIVE", "verdict_plain": verdict_word("DESCRIPTIVE"),
-            "label": "Description: value for money from our forecast and the entered market values; not validated.",
+            "label": "Description: value for money from our forecast and estimated values (FootballTransfers); not validated.",
             "rules": rules["rules"]["tiers"], "settings_sha256": rules["settings_sha256"]}
     if M is None:
         return {**base, "status": "waiting", "message": "Waiting for market values",
@@ -658,18 +718,23 @@ def bargains() -> dict:
     rows = []
     for pid, e in M["players"].items():
         pid = int(pid)
-        if "market_value_gbp" not in e or pid not in pool.index:
+        if "market_value_gbp" not in e or pid not in pool.index or e.get("excluded"):
             continue
         x = pool.loc[pid]
         mk = market(pid)
         rows.append({"player_id": pid, "player_name": x.player_name, "team": x.team, "team_id": int(x.team_id), "group": x.group, "age": fnum(x.age),
                      "initials": initials(x.player_name), "photo": photo_url(pid), "tier": e.get("tier"), "par38": e.get("par38"),
-                     "value_for_money": e.get("value_for_money"), "plain": e.get("plain"), "market": mk,
+                     "value_for_money": e.get("value_for_money"), "plain": e.get("plain"), "market": mk, "club_now": current_club(pid),
                      "scout": (f"{e['plain'][0].upper() + e['plain'][1:]}." if e.get("plain") else "No forecast.")})
     order = {"Bargain": 0, "Fair price": 1, "Premium": 2, "Not recommended on performance": 3, None: 4}
     rows.sort(key=lambda r: (order.get(r["tier"], 4), -(r["value_for_money"] or -1e9)))
+    no_value = [int(p) for p in pool.index if "market_value_gbp" not in M["players"].get(str(int(p)), {})]
+    left = [f for f in M.get("flags_table", []) if f["exclude_from_lists"]]
     return {**base, "status": "ready", "rows": rows, "tiers": M["tiers"], "quartiles": M["quartiles"], "eur_to_gbp": M["eur_to_gbp"],
-            "rate_date": M["rate_date"], "n_with_value": M["n_with_value"]}
+            "rate_date": M["rate_date"], "n_with_value": M["n_with_value"], "young_note": YOUNG_NOTE,
+            "sources": {"value": f"{VALUE_LABEL}, {', '.join(M['sources']['value_date'])}", "wage": f"{WAGE_LABEL}, {', '.join(M['sources']['value_date'])}"},
+            "n_no_value": len(no_value), "n_pool": int(len(pool)), "n_left_pl": len(left),
+            "left_pl": [{"player_id": int(f["player_id"]), "name": f["player_name"], "club": f["club_in_our_data"], "now": f["club_per_notes"]} for f in left]}
 
 
 # ---------------------------------------------------------------------------------------------- player
@@ -760,6 +825,12 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
                           for a in json.loads(V.cards31.loc[k31].attributes) if a["percentile"] is not None]
         card["attributes_rule"] = V.rel_cfg["apply"]["card_attributes"]
     out["card"] = card
+    fl = market_flag(pid)                                              # v3.2: e.g. 'left the Premier League' (card and PAR kept)
+    if fl:
+        out["status_flag"] = {"text": "Left the Premier League" if fl["excluded"] else fl["flags"].capitalize(),
+                              "detail": (f"No 2026-27 Premier League minutes in rounds 1-10; FootballTransfers lists him at {fl['club_per_notes']}. "
+                                         "Not in the bargain or hidden-gem lists." if fl["excluded"] else fl["flags"]),
+                              "excluded": fl["excluded"]}
     out["par"] = item("PAR", r.PAR, f"Worth {n1(r.PAR)} points to {r.team} over a fringe {noun} in his {int(round(r.minutes)):,} minutes, "
                                     f"{likely(r.PAR_lo, r.PAR_hi)}.",
                       {"PAR": float(r.PAR), "PAR_lo": float(r.PAR_lo), "PAR_hi": float(r.PAR_hi), "PAA": float(r.PAA), "PAR_per38": float(r.PAR_per38),
@@ -956,7 +1027,7 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
                        "PAR_hi": float(pick.PAR_hi), "out_of_position": oop, "photo": photo_url(pick.player_id)})
     # where to strengthen + matching diamonds (outside the big six)
     D = P.diamonds["2025-26"]
-    D = D[D.diamond & ~D.team.isin(V.cfg["big_six"]) & (D.team_id != team_id)]
+    D = D[D.diamond & ~D.team.isin(V.cfg["big_six"]) & (D.team_id != team_id) & ~D.player_id.map(left_pl)]
     strengthen = []
     CV = V.cv.reset_index() if V.cv is not None else None
     in_cv = CV is not None and (CV.team_id == team_id).any()
@@ -1035,11 +1106,12 @@ def club_bargains(team_id: int, group: str, cvv) -> list:
     out = []
     for pid, e in M["players"].items():
         pid = int(pid)
-        if e.get("tier") != "Bargain" or pid not in pool.index or pool.loc[pid].group != group or int(pool.loc[pid].team_id) == team_id:
+        if e.get("tier") != "Bargain" or e.get("excluded") or pid not in pool.index or pool.loc[pid].group != group or int(pool.loc[pid].team_id) == team_id:
             continue
         c = cvv(pid)
         out.append({"player_id": pid, "name": pool.loc[pid].player_name, "team": pool.loc[pid].team, "initials": initials(pool.loc[pid].player_name),
-                    "market_value_gbp": e["market_value_gbp"], "value_source": e["value_source"], "value_date": e["value_date"], "club_value": c,
+                    "market_value_gbp": e["market_value_gbp"], "value_text": f"{VALUE_LABEL}: {money(e['market_value_gbp'])} ({e['value_date']})",
+                    "value_source": e["value_source"], "value_date": e["value_date"], "club_value": c,
                     "club_value_per_10m": (c["club_points"] / (e["market_value_gbp"] / 1e7)) if c else None, "plain": e.get("plain")})
     out.sort(key=lambda x: -(x["club_value_per_10m"] if x["club_value_per_10m"] is not None else -1e9))
     return out[:3]
@@ -1066,12 +1138,12 @@ def results() -> dict:
             h = {"hash": hashlib.sha256((ROOT / sref).read_bytes()).hexdigest(), "label": f"settings sha256 ({sref})", "model": sref}
         out.append({**f, "why": V.results["why"].get(f["id"], ""), "registration": h})
     links = [{"href": "/report", "label": "Technical report (methods, every result, provenance of every number)"},
-             {"href": "#/cards", "label": "Game cards: every player with a 900-minute season"},
-             {"href": "#/findings", "label": "Findings and system-fit results (charts)"}, {"href": "#/teams", "label": "Teams: style over the season"},
-             {"href": "#/matches", "label": "Matches: actions and possession replays"}, {"href": "#/movers", "label": "Movers: the mover test"},
-             {"href": "#/models-v1", "label": "Model tests (v1): validation and model cards"}, {"href": "#/value", "label": "Value to the club (PAR tables)"},
-             {"href": "#/players", "label": "Player position panels (v2 page)"}, {"href": "#/scouting", "label": "At another club (v2 page)"},
-             {"href": "#/compare", "label": "Compare (v2 page)"}]
+             {"href": "/cards", "label": "Game cards: every player with a 900-minute season"},
+             {"href": "/findings", "label": "Findings and system-fit results (charts)"}, {"href": "/teams", "label": "Teams: style over the season"},
+             {"href": "/matches", "label": "Matches: actions and possession replays"}, {"href": "/movers", "label": "Movers: the mover test"},
+             {"href": "/models-v1", "label": "Model tests (v1): validation and model cards"}, {"href": "/value", "label": "Value to the club (PAR tables)"},
+             {"href": "/players", "label": "Player position panels (v2 page)"}, {"href": "/scouting", "label": "At another club (v2 page)"},
+             {"href": "/compare", "label": "Compare (v2 page)"}]
     return {"findings": out, "pending": M["pending"], "confirmatory_scored": M["confirmatory_scored"], "links": links, "locked_href": "/report#ch-11",
             "data_limit": srv.store().meta["data_limit"], "language_version": V.lang["version"]}
 
@@ -1144,7 +1216,7 @@ def home() -> dict:
     P = srv.store_par()
     top = P.par[P.par.season == S].sort_values("PAR", ascending=False).iloc[0]
     D = P.diamonds["2025-26"]
-    dia = D[D.diamond].sort_values("rank_overall")
+    dia = D[D.diamond & ~D.player_id.map(left_pl)].sort_values("rank_overall")
     d0 = dia.iloc[0]
     # story 1: risk vs reward (v3.1 rule: config/position_relevance.json stories.risk_reward)
     rrc = story_cards()[0]
@@ -1159,7 +1231,7 @@ def home() -> dict:
           "scout": (f"We tested it with {len(SYSTEM_DESIGNS)} pre-registered designs: {', '.join(parts)}. No design found that the team's system "
                     f"changes how much value a player adds. {sh['scout']} ({sh['verdict_plain']})"),
           "analyst": {"designs": {mods[k]["name"]: mods[k]["verdict"] for k in SYSTEM_DESIGNS}, "counts": counts, "shrinkage": sh["analyst"]},
-          "href": "#/results"}
+          "href": "/results"}
     # story 3: the top diamonds, with the retro check's status
     tr = transfer("2025-26")
     names = [f"{r.player_name} ({r.team}, {int(r.age)})" for r in dia.head(3).itertuples()]
@@ -1167,15 +1239,15 @@ def home() -> dict:
           "scout": (f"Our top three hidden gems (by performance) outside the big six: {', '.join(names)}. Last season's list did better than other players: "
                     f"{tr['banner_verdict_plain'].lower()}, {'not proven' if tr['banner_verdict'] == 'EXPLORATORY' else 'proven' if tr['banner_verdict'] == 'SUCCESS' else 'it did not'}." + (f" {GEMS_NOTE}" if any(market(int(r.player_id))["gems_note"] for r in dia.head(3).itertuples()) else "")),
           "analyst": {"top3": [{"player_id": int(r.player_id), "name": r.player_name, "score_par38": float(r.score_par38)} for r in dia.head(3).itertuples()],
-                      "retro": tr["banner_analyst"], "banner_verdict": tr["banner_verdict"]}, "href": "#/transfer"}
+                      "retro": tr["banner_analyst"], "banner_verdict": tr["banner_verdict"]}, "href": "/transfer"}
     tries = []
     for kind, name in TRY:
         if kind == "player":
             pid = next((p for p, n in srv.store().player_name.items() if n == name), None)
-            tries.append({"label": name, "href": f"#/player/{pid}"})
+            tries.append({"label": name, "href": f"/player/{pid}"})
         else:
             tid = next(t["team_id"] for t in srv.store().teams_j["teams"] if t["team"] == name)
-            tries.append({"label": name, "href": f"#/club/{tid}", "team_id": tid})
+            tries.append({"label": name, "href": f"/club/{tid}", "team_id": tid})
     return {"season": S, "hero": {"top_player": int(top.player_id), "top_diamond": int(d0.player_id), "season": S},
             "stories": [s1, s2, s3], "try": tries, "verdicts": [verdict_word(v) for v in ("SUCCESS", "FAILURE", "NOT TESTABLE", "EXPLORATORY")],
             "verdict_keys": ["SUCCESS", "FAILURE", "NOT TESTABLE", "EXPLORATORY"]}
@@ -1202,11 +1274,14 @@ def relevance_matrix() -> dict:
 
 
 def model_results() -> dict:
-    p = APP / "content" / "model_results_v31.json"
+    """v3.2 Model Results: summary table + technical cards (src/model_results_v32.py); every number read from a saved file."""
+    p = APP / "content" / "model_results_v32.json"
     if not p.exists():
-        return {"cards": [], "glossary": [], "missing": "python src/model_results.py"}
+        return {"cards": [], "glossary": [], "missing": "python src/model_results_v32.py"}
     D = json.loads(p.read_text(encoding="utf-8"))
-    return {"cards": D["cards"], "glossary": D["glossary"], "matrix": relevance_matrix(), "note": D["note"], "n_numbers": len(D["provenance"])}
+    return {"cards": D["cards"], "columns": D["columns"], "how_we_test": D["how_we_test"], "limitations": D["limitations"],
+            "glossary": D["glossary"], "matrix": relevance_matrix(), "note": D["note"], "n_numbers": len(D["provenance"]),
+            "source_file": "app/content/model_results_v32.json"}
 
 
 def _git(*args) -> str:
@@ -1222,8 +1297,17 @@ def about() -> dict:
     M = pd.read_parquet(APP / "data" / "matches.parquet", columns=["season"])
     by = M.groupby("season").size()
     meta = json.loads((APP / "data" / "meta.json").read_text(encoding="utf-8"))
-    return {"n_matches": int(len(M)), "by_season": {k: int(v) for k, v in by.items()}, "data_limit": meta["data_limit"],
-            "data_version": meta["data_version"], "commit": _git("log", "-1", "--format=%h"), "updated": _git("log", "-1", "--format=%cs")}
+    mk = market_data()
+    vd = ", ".join((mk or {}).get("sources", {}).get("value_date", [])) or None
+    out = {"n_matches": int(len(M)), "by_season": {k: int(v) for k, v in by.items()}, "data_limit": meta["data_limit"],
+           "data_version": meta["data_version"], "commit": _git("log", "-1", "--format=%h") or None, "updated": _git("log", "-1", "--format=%cs") or None,
+           "value_date": vd, "rate": None if mk is None else {"eur_to_gbp": mk["eur_to_gbp"], "rate_date": mk["rate_date"]}}
+    placeholders = {"commit": "[VERSION]", "updated": "[LAST UPDATED]", "value_date": "[VALUE DATE]", "data_version": "[DATA VERSION]"}
+    out["missing"] = [k for k in placeholders if not out.get(k)]           # v3.2 (A5): never None on the page; shown as a placeholder instead
+    for k, ph in placeholders.items():
+        if not out.get(k):
+            out[k] = ph
+    return out
 
 
 # ---------------------------------------------------------------------------------------------- routes

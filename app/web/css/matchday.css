@@ -384,3 +384,25 @@ body[data-page="home"] .foot { display: none; }
   text-align: left; box-shadow: var(--shadow); }
 .info:hover .tip, .info:focus .tip, .info:focus-within .tip { display: block; }
 .badge-noisy { font-size: 11px; border: 1px solid var(--muted); color: var(--muted); border-radius: 999px; padding: 1px 7px; margin-left: 6px; }
+/* v3.2: Model Results (summary table, technical cards, inline SVG charts, formulas) */
+.msum table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.msum th, .msum td { border-bottom: 1px solid var(--line); padding: 6px 7px; text-align: left; vertical-align: top; }
+.msum thead th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.msum tbody th a { color: var(--text); font-weight: 600; }
+.msum { overflow-x: auto; margin-bottom: 14px; }
+.howtest ul { margin: 6px 0; padding-left: 20px; }
+.vline { font-weight: 600; }
+.formula { font-family: var(--font-mono, ui-monospace, Consolas, monospace); font-size: 14px; background: var(--raised); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px; margin: 8px 0; overflow-x: auto; line-height: 1.8; }
+.formula sub, .formula sup, .gloss sub, .gloss sup, .mcard sub, .mcard sup { font-size: 70%; line-height: 0; }
+.mdefs { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 6px 0 10px; }
+.mdefs dt { font-weight: 700; } .mdefs dd { margin: 0; color: var(--muted); }
+.mfig { margin: 10px 0; max-width: 560px; }
+.mfig figcaption { font-weight: 600; margin-bottom: 4px; }
+.mchart { width: 100%; height: auto; display: block; }
+.mchart .lab { fill: var(--text); font-size: 12px; } .mchart .val { fill: var(--muted); font-size: 11.5px; }
+.mchart .bm { fill: var(--gold); } .mchart .bb { fill: var(--muted); opacity: .55; }
+.mchart .ref { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1.2; fill: none; }
+.mchart .ci { stroke: var(--text); stroke-width: 2; } .mchart .pt { fill: var(--gold); }
+.mchart .cl { stroke: var(--gold); stroke-width: 1.5; fill: none; } .mchart .box { fill: none; stroke: var(--line); }
+.relm h4 { margin: 12px 0 4px; }

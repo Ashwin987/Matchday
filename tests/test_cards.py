@@ -115,7 +115,7 @@ def test_app_cards():
     from fastapi.testclient import TestClient
     import server
     c = TestClient(server.app)
-    D = c.get("/v3/cards", params={"team_id": 13}).json()
+    D = c.get("/api/v3/cards", params={"team_id": 13}).json()
     E = cd.eligible()
     assert D["n"] == len(E) and len(D["cards"]) == int((E.team_id == 13).sum())
     assert sum(t["n"] for t in D["teams"]) == len(E)
@@ -123,9 +123,9 @@ def test_app_cards():
         assert k["ovr_lo90"] <= k["ovr"] <= k["ovr_hi90"] and k["blocks"] and k["group"] and k["colours"]["primary"]
         assert k["market_info"]["status"] in ("missing", "entered") and "photo_file" not in k
         assert f"likely between {int(k['ovr_lo90'])} and {int(k['ovr_hi90'])}" in k["ovr_scout"]
-    assert c.get("/v3/card/123761").status_code == 200
+    assert c.get("/api/v3/card/123761").status_code == 200
     non = pd.read_parquet(ROOT / "app" / "data" / "par_v2" / "par_v2.parquet").groupby("player_id").minutes.max()
     pid = int(non[non < 900].index[0])
-    assert c.get(f"/v3/card/{pid}").status_code == 404
+    assert c.get(f"/api/v3/card/{pid}").status_code == 404
     js = (ROOT / "app" / "web" / "js" / "pages" / "cards.js").read_text(encoding="utf-8")
     assert "http" not in js

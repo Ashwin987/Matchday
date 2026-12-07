@@ -35,13 +35,13 @@ def no_external_network(monkeypatch):
 
 
 def ids(client, name):
-    r = client.get("/players", params={"search": name}).json()["results"]
+    r = client.get("/api/players", params={"search": name}).json()["results"]
     return r[0]["player_id"]
 
 
 @built
 def test_findings(client):
-    F = client.get("/findings").json()
+    F = client.get("/api/findings").json()
     assert F["answer"] and len(F["cards"]) == 8
     allowed = {"SUCCESS", "FAILURE", "NOT TESTABLE", "EXPLORATORY", "DESCRIPTIVE"}
     assert all(c["verdict"] in allowed for c in F["cards"])
@@ -52,30 +52,30 @@ def test_findings(client):
 
 @built
 def test_teams(client):
-    T = client.get("/teams").json()["teams"]
+    T = client.get("/api/teams").json()["teams"]
     assert len([t for t in T if t["current"]]) == 20
     tid = next(t["team_id"] for t in T if t["team"] == "Arsenal")
-    D = client.get(f"/teams/{tid}", params={"season": "2025-26"}).json()
+    D = client.get(f"/api/teams/{tid}", params={"season": "2025-26"}).json()
     assert D["team"] == "Arsenal" and len(D["series"]["axis1"]) == 38 and D["archetype"]["name"]
     assert all({"a_mean", "a_sd", "observed"} <= set(p) for p in D["series"]["axis1"])
     bh = D["block_height"]
     assert 15 < bh["league_min"] <= bh["team"] <= bh["league_max"] < 60          # metres from own goal
     for t in T:                                                                    # every team-season page loads
         for season in t["seasons"]:
-            assert client.get(f"/teams/{t['team_id']}", params={"season": season}).status_code == 200
-    assert client.get("/teams/999999").status_code == 404
+            assert client.get(f"/api/teams/{t['team_id']}", params={"season": season}).status_code == 200
+    assert client.get("/api/teams/999999").status_code == 404
 
 
 @built
 def test_players_search_and_detail(client):
-    R = client.get("/players", params={"search": "odegaard"}).json()["results"]      # accent-insensitive
+    R = client.get("/api/players", params={"search": "odegaard"}).json()["results"]      # accent-insensitive
     assert R and R[0]["name"] == "Martin Ødegaard"
     pid = R[0]["player_id"]
-    P = client.get(f"/players/{pid}").json()
+    P = client.get(f"/api/players/{pid}").json()
     assert P["player_id"] == pid and P["seasons"] and P["age"] is not None
     s = P["seasons"][-1]
     assert {"value_p90", "value_lo", "value_hi", "families_p90", "risk", "pcoe", "xg"} <= set(s)
-    assert client.get("/players/1").status_code == 404
+    assert client.get("/api/players/1").status_code == 404
 
 
 @built
@@ -84,49 +84,49 @@ def test_scouting_matches_saved_cards(client):
     import scouting_data as sd
     for slug in ("bruno_fernandes", "florian_wirtz"):
         saved = json.loads((sd.CARDS / f"{slug}.json").read_text(encoding="utf-8"))
-        C = client.get(f"/players/{saved['player_id']}/scouting").json()
+        C = client.get(f"/api/players/{saved['player_id']}/scouting").json()
         assert C["player_id"] == saved["player_id"] and abs(C["forecast"]["value"] - saved["forecast"]["value"]) < 1e-12
         assert [c["team"] for c in C["clubs"]] == [c["team"] for c in saved["clubs"]]
         assert all(len(c["template_zones"]) == 18 for c in C["clubs"]) and len(C["strip"]) == len(saved["forecast"]["strip"])
-    no_card = client.get("/players", params={"search": "", "limit": 400}).json()["results"]
+    no_card = client.get("/api/players", params={"search": "", "limit": 400}).json()["results"]
     pid = next(r["player_id"] for r in no_card if not r["has_scouting"])
-    assert client.get(f"/players/{pid}/scouting").status_code == 404
+    assert client.get(f"/api/players/{pid}/scouting").status_code == 404
 
 
 @built
 def test_compare(client):
     a, b = ids(client, "Bruno Fernandes"), ids(client, "Florian Wirtz")
-    D = client.get("/compare", params={"a": a, "b": b}).json()
+    D = client.get("/api/compare", params={"a": a, "b": b}).json()
     assert D["season"] == "2025-26" and [p["player_id"] for p in D["players"]] == [a, b]
     assert all(p["unit"] and p["scouting_risk"] for p in D["players"])
 
 
 @built
 def test_matches(client):
-    T = client.get("/teams").json()["teams"]
+    T = client.get("/api/teams").json()["teams"]
     tid = next(t["team_id"] for t in T if t["team"] == "Man Utd")
-    M = client.get("/matches", params={"team": tid, "season": "2026-27"}).json()["matches"]
+    M = client.get("/api/matches", params={"team": tid, "season": "2026-27"}).json()["matches"]
     assert len(M) == 10
     mid = 1983850                                          # the round-10 match of 8 Nov 2026
-    D = client.get(f"/matches/{mid}").json()
+    D = client.get(f"/api/matches/{mid}").json()
     assert D["match"]["match_id"] == mid and len(D["timelines"]) == 2 and D["sequences"]
     n = len(D["actions"]["type"])
     assert n > 500 and all(len(v) == n for v in D["actions"].values())
-    assert client.get("/matches/1").status_code == 404
+    assert client.get("/api/matches/1").status_code == 404
 
 
 @built
 def test_movers_and_models(client):
-    D = client.get("/movers").json()
+    D = client.get("/api/movers").json()
     assert len(D["dumbbell"]) == 52 and D["primary"]["verdict"] == "FAILURE"
-    M = client.get("/models").json()
+    M = client.get("/api/models").json()
     v = {m["id"]: m["verdict"] for m in M["models"]}
     assert v["movers"] == "FAILURE" and v["sf_v2_iv"] == "NOT TESTABLE" and v["sf_v3_a"] == "SUCCESS" and v["sf_v3_robust"] == "EXPLORATORY"
     cfg = json.loads((ROOT / "config" / "system_fit_v3_preregistration.json").read_text(encoding="utf-8"))
     hashes = {p["hash"] for p in M["pending"]}
     assert {cfg["settings_sha256"], cfg["amendment_2_sha256"], cfg["amendment_3_sha256"]} <= hashes
-    assert client.get("/model-cards/model_card_xg.md").status_code == 200
-    assert client.get("/model-cards/..%2F..%2Fserver.py").status_code == 404
+    assert client.get("/api/model-cards/model_card_xg.md").status_code == 200
+    assert client.get("/api/model-cards/..%2F..%2Fserver.py").status_code == 404
 
 
 @built

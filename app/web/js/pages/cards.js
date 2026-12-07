@@ -18,7 +18,7 @@ export function bigCard(c, M) {
     h("div", { class: "attrs", role: "list", "aria-label": "Area ratings (0-99 among regulars of his position)" }, c.blocks.map((b) =>
       h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))),
     c.summary ? h("p", { class: "small", style: "margin:10px 0 0" }, c.summary) : null,
-    h("p", { class: "tiny muted", style: "margin:6px 0 0" }, mk && mk.status === "entered" ? `£${(mk.market_value_gbp / 1e6).toFixed(1)}m (${mk.value_source}, ${mk.value_date})` : "Price not entered"),
+    h("p", { class: "tiny muted", style: "margin:6px 0 0" }, mk && mk.value_text ? mk.value_text + (mk.flag && mk.flag.excluded ? " · left the Premier League" : "") : "Value not available"),
     analyst() ? h("p", { class: "tiny muted" }, `${c.ovr_scout} ${Math.round(c.minutes)} minutes.`) : null]);
 }
 

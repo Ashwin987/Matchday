@@ -55,7 +55,8 @@ def ch10(doc, P):
     doc.p("The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and "
           "low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data "
           "were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's "
-          "permission. The applicable terms are those of the data source's terms of use " + CN + ".")
+          "permission. The event data are subject to WhoScored's Terms of Use ([URL], checked [DATE]); value and wage estimates are subject to the "
+          "terms of FootballTransfers and Salary Sport.")
 
 
 def ch11(doc, P):

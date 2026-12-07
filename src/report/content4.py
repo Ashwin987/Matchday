@@ -117,7 +117,7 @@ def club_value(doc, P):
     content5.amendment2(doc, P)
     doc.sub("Limitations", "cv-limits")
     doc.ul(["Injuries and availability enter only through the prior minutes share.", "Managers' choices are not modelled; the depth chart is a ranking by forecast value.",
-            "Formation and position changes are not modelled: every player is slotted into his primary group; a club with no player in a group (a formation gap) is not valued for it.",
+            "Formation and position changes are not modelled: every player is slotted into his primary group; a club with no player in a group (a formation gap) is not valued for it. Six clubs are excluded for formation gaps (Crystal Palace, Leeds, Nottingham Forest: no winger; Hull, Ipswich, Newcastle: no attacking midfielder).",
             "Incumbents' values are fixed point estimates; the 2026-27 squads cover the first ten rounds only.",
             "The registered rule did worse than 'same share as before' for past movers ([[sec:cv-mover]]); post-hoc amendment 2 was designed on the same movers ([[sec:cv-a2]]), and club value has not been checked against points."])
     market(doc, P)

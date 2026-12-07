@@ -32,7 +32,7 @@ SIM = [("bruno_hull", None, "Hull"), ("bruno_leeds", None, "Leeds"), ("rice_manc
 def wait_server():
     for _ in range(240):
         try:
-            urllib.request.urlopen(BASE + "/v3/meta", timeout=2)
+            urllib.request.urlopen(BASE + "/api/v3/meta", timeout=2)
             return
         except Exception:
             time.sleep(0.5)

@@ -84,7 +84,8 @@ def test_check_catches_broken_rows_and_never_edits(tmp_path):
     bad2 = dict(T[0], market_value="1000000", currency="EUR", value_source="x", value_date="2026-10-01", contract_expiry="2026-09-01")
     write(f, [bad2])
     r2 = mc.validate(f, today=dt.date(2026, 12, 6))
-    assert any(c == "contract_expiry" and "not after" in m for _, c, m in r2["errors"])
+    # v3.2 (D4): an expiry on or before the value date is "contract date out of date": a warning (treated as unknown), not an error
+    assert not r2["errors"] and any(c == "contract_expiry" and "contract date out of date" in m for _, c, m in r2["warnings"])
     # command line: exit 1 and every error printed
     write(f, [good, bad])
     out = subprocess.run([sys.executable, str(ROOT / "src" / "market_check.py"), "check", str(f)], capture_output=True, text=True, encoding="utf-8")
@@ -94,9 +95,11 @@ def test_check_catches_broken_rows_and_never_edits(tmp_path):
 
 def test_config_hash_and_rate_placeholder():
     body = bargains.config()
-    assert body["user_settings"]["eur_to_gbp"] == "[RATE]"
+    # v3.2 (D1): the user set the rate (0.835, 2026-12-01); the placeholder is still refused
+    assert body["user_settings"]["eur_to_gbp"] == 0.835 and body["user_settings"]["rate_date"] == "2026-12-01"
+    assert bargains.rate(body) == (0.835, "2026-12-01")
     with pytest.raises(bargains.Refused):
-        bargains.rate(body)
+        bargains.rate({**body, "user_settings": {"eur_to_gbp": "[RATE]", "rate_date": "[RATE DATE]"}})
     with pytest.raises(bargains.Refused):
         bargains.rate({**body, "user_settings": {"eur_to_gbp": "0.85", "rate_date": "not a date"}})
     assert bargains.rate({**body, "user_settings": {"eur_to_gbp": "0.85", "rate_date": "2026-12-01"}}) == (0.85, "2026-12-01")
@@ -108,8 +111,12 @@ def test_scoring_refuses_without_rate_or_file(tmp_path):
     with pytest.raises(bargains.Refused):
         bargains.run(file=f, out=tmp_path / "out", archive=tmp_path / "arch")          # no file
     shutil.copy(mc.TEMPLATE, f)
+    cfg = json.loads(bargains.CFG.read_text(encoding="utf-8"))                       # v3.2: the shipped config has the user's rate,
+    cfg["user_settings"].update({"eur_to_gbp": "[RATE]", "rate_date": "[RATE DATE]"})  # so the unset case uses a copy
+    c = tmp_path / "bargains.json"
+    c.write_text(json.dumps(cfg), encoding="utf-8")
     with pytest.raises(bargains.Refused, match="RATE"):
-        bargains.run(file=f, out=tmp_path / "out", archive=tmp_path / "arch")          # rate not set
+        bargains.run(file=f, out=tmp_path / "out", archive=tmp_path / "arch", cfg=c)   # rate not set
     assert not (tmp_path / "out").exists()
 
 
@@ -173,31 +180,31 @@ def test_app_with_and_without_market_data(tmp_path, monkeypatch):
     import v3
     c = TestClient(server.app)
     monkeypatch.setattr(v3, "MARKET_DIR", tmp_path / "none")
-    B = c.get("/v3/bargains").json()
+    B = c.get("/api/v3/bargains").json()
     assert B["status"] == "waiting" and B["message"] == "Waiting for market values" and B["verdict"] == "DESCRIPTIVE"
-    T = c.get("/v3/transfer").json()
+    T = c.get("/api/v3/transfer").json()
     assert T["title"] == "Hidden gems (by performance)" and T["list_note"] == v3.GEMS_NOTE
     assert all(r["price_note"] == v3.GEMS_NOTE and r["market"]["status"] == "missing" for r in T["rows"])
-    assert c.get("/v3/player/123761").json()["market"]["scout"] == "price not entered"
+    assert c.get("/api/v3/player/123761").json()["market"]["scout"] == "Value not available."      # v3.2 (D6) label
     # with (made-up, temporary) market data
     f, cfg = fake_market(tmp_path)
     out = tmp_path / "market"
     res = bargains.run(file=f, out=out, archive=tmp_path / "arch", cfg=cfg, today=dt.date(2026, 12, 6))
     monkeypatch.setattr(v3, "MARKET_DIR", out)
-    B = c.get("/v3/bargains").json()
+    B = c.get("/api/v3/bargains").json()
     assert B["status"] == "ready" and len(B["rows"]) > 0 and B["tiers"] == res["tiers"]
     r0 = B["rows"][0]
     assert r0["market"]["value_source"] == "TEST ONLY" and "for every £10m" in r0["scout"]
     pid = r0["player_id"]
-    X = c.get(f"/v3/player/{pid}").json()
-    assert X["market"]["status"] == "entered" and "TEST ONLY, 2026-11-30" in X["market"]["scout"]
-    S = c.get("/v3/simulate", params={"player": pid, "club": 13 if X.get("team_id") != 13 else 15}).json()
+    X = c.get(f"/api/v3/player/{pid}").json()
+    assert X["market"]["status"] == "entered" and "Estimated value (TEST ONLY): " in X["market"]["scout"] and "(2026-11-30)" in X["market"]["scout"]
+    S = c.get("/api/v3/simulate", params={"player": pid, "club": 13 if X.get("team_id") != 13 else 15}).json()
     assert S["market"]["status"] == "entered"
-    T = c.get("/v3/transfer").json()
+    T = c.get("/api/v3/transfer").json()
     for r in T["rows"]:
         assert (r["price_note"] is None) == (str(r["player_id"]) in res["players"] and "market_value_gbp" in res["players"][str(r["player_id"])])
     for tid in (13, 31, 167):
-        C = c.get(f"/v3/club/{tid}").json()
+        C = c.get(f"/api/v3/club/{tid}").json()
         for w in C["strengthen"]:
             for b in w["bargains"]:
                 assert res["players"][str(b["player_id"])]["tier"] == "Bargain" and b["team"] != C["team"]

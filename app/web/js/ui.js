@@ -4,13 +4,26 @@ import { h } from "./svg.js";
 import { kvList } from "./format.js";
 
 // ---------------------------------------------------------------------------------------------- view (Scout / Analyst)
-let VIEW = "scout";
-try { VIEW = localStorage.getItem("matchday.view") === "analyst" ? "analyst" : "scout"; } catch (e) { /* storage blocked: default Scout */ }
+let VIEW = "scout", PAGE = "";
+const storedView = () => { try { return localStorage.getItem("matchday.view") === "analyst" ? "analyst" : "scout"; } catch (e) { return "scout"; } };
+VIEW = storedView();
 export const view = () => VIEW;
 export const analyst = () => VIEW === "analyst";
+// v3.2: /models defaults to Analyst view; a choice made there is remembered for the browser session only (sessionStorage).
+// Every other page keeps the site-wide choice (localStorage).
+const PAGE_VIEW = { models: { key: "matchday.models.view", fallback: "analyst" } };
+export function enterPage(page) {
+  PAGE = page;
+  const pv = PAGE_VIEW[page];
+  let v = storedView();
+  if (pv) { let sv = null; try { sv = sessionStorage.getItem(pv.key); } catch (e) { /* storage blocked */ } v = sv === "scout" || sv === "analyst" ? sv : pv.fallback; }
+  VIEW = v;
+  document.documentElement.dataset.view = VIEW;
+}
 export function setView(v) {
   VIEW = v === "analyst" ? "analyst" : "scout";
-  try { localStorage.setItem("matchday.view", VIEW); } catch (e) { /* storage blocked */ }
+  const pv = PAGE_VIEW[PAGE];
+  try { if (pv) sessionStorage.setItem(pv.key, VIEW); else localStorage.setItem("matchday.view", VIEW); } catch (e) { /* storage blocked */ }
   document.documentElement.dataset.view = VIEW;
   dispatchEvent(new CustomEvent("viewchange", { detail: VIEW }));
 }
@@ -84,7 +97,7 @@ export function verdictChip(verdict, word) {
 // ---------------------------------------------------------------------------------------------- one metric (Scout: sentence + meaning; Analyst: exact numbers)
 export function metricLine(it) {
   const tech = [];
-  if (it.value !== null && it.value !== undefined) tech.push(`${it.technical_name}: ${n3(it.value)}`);
+  if (it.value !== null && it.value !== undefined) tech.push(`exact value ${n3(it.value)}`);            // v3.2: no raw field names on the page
   if (it.lo !== null && it.lo !== undefined) tech.push(`90% interval ${n3(it.lo)}–${n3(it.hi)}`);
   if (it.reliability !== null && it.reliability !== undefined) tech.push(`reliability ${n2(it.reliability)}${it.reliability < 0.4 ? " (below 0.4: hidden in Scout view)" : ""}`);
   else if (it.reliability_label) tech.push(`reliability: ${it.reliability_label}`);

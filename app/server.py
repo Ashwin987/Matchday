@@ -17,8 +17,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import APIRouter, FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 APP = Path(__file__).resolve().parent
@@ -107,10 +107,11 @@ def store2() -> StoreV2:
 
 
 app = FastAPI(title="Tactical platform (local, read-only)", docs_url=None, redoc_url=None, openapi_url=None)
+api = APIRouter(prefix="/api")          # v3.2: every JSON endpoint lives under /api/; every other path is a page (index.html)
 
 
 # ---------------------------------------------------------------------------------------------- findings
-@app.get("/findings")
+@api.get("/findings")
 def findings():
     S = store()
     R, M = S.results, S.models_j
@@ -188,14 +189,14 @@ def findings():
 
 
 # ---------------------------------------------------------------------------------------------- teams
-@app.get("/teams")
+@api.get("/teams")
 def teams():
     S = store()
     return js({"teams": [{k: t[k] for k in ("team_id", "team", "seasons", "current")} | {"archetypes": t["archetypes"]}
                          for t in S.teams_j["teams"]], "axis_names": S.teams_j["axis_names"]})
 
 
-@app.get("/teams/{team_id}")
+@api.get("/teams/{team_id}")
 def team(team_id: int, season: str | None = None):
     S = store()
     t = next((t for t in S.teams_j["teams"] if t["team_id"] == team_id), None)
@@ -218,7 +219,7 @@ def team(team_id: int, season: str | None = None):
 
 
 # ---------------------------------------------------------------------------------------------- players
-@app.get("/players")
+@api.get("/players")
 def players(search: str = Query("", max_length=60), limit: int = 25):
     S = store()
     key = fold(search.strip())
@@ -322,7 +323,7 @@ def player_seasons(S: Store, pid: int) -> list:
     return out
 
 
-@app.get("/players/{pid}")
+@api.get("/players/{pid}")
 def player(pid: int):
     S = store()
     if pid not in S.player_name:
@@ -337,7 +338,7 @@ def player(pid: int):
                "has_scouting": str(pid) in S.scout["cards"], "role_names": S.role_names})
 
 
-@app.get("/players/{pid}/scouting")
+@api.get("/players/{pid}/scouting")
 def scouting(pid: int):
     S = store()
     c = S.scout["cards"].get(str(pid))
@@ -347,7 +348,7 @@ def scouting(pid: int):
                "disp_band": S.scout["disp_band"]})
 
 
-@app.get("/compare")
+@api.get("/compare")
 def compare(a: int, b: int, season: str = "2025-26"):
     S = store()
     out = []
@@ -380,7 +381,7 @@ def compare(a: int, b: int, season: str = "2025-26"):
 
 
 # ---------------------------------------------------------------------------------------------- matches
-@app.get("/matches")
+@api.get("/matches")
 def matches(team: int | None = None, season: str | None = None):
     S = store()
     m = S.matches
@@ -391,7 +392,7 @@ def matches(team: int | None = None, season: str | None = None):
     return js({"matches": rec(m.sort_values(["date", "match_id"]))})
 
 
-@app.get("/matches/{mid}")
+@api.get("/matches/{mid}")
 def match(mid: int):
     S = store()
     info = S.matches[S.matches.match_id == mid]
@@ -573,7 +574,7 @@ def position_maps(pid: int, season: str, team_id: int, group: str) -> dict:
     return out
 
 
-@app.get("/players/{pid}/position")
+@api.get("/players/{pid}/position")
 def player_position(pid: int, season: str | None = None, vs: str | None = None):
     return js(position_panel(pid, season, vs))
 
@@ -582,7 +583,7 @@ def player_position(pid: int, season: str | None = None, vs: str | None = None):
 HL_DIR = APP.parent / "reports" / "highlights"
 
 
-@app.get("/highlights/{pid}")
+@api.get("/highlights/{pid}")
 def player_highlights(pid: int, season: str = "2025-26", option: str | None = None, include_penalties: bool = False):
     import highlights as hl
     try:
@@ -599,7 +600,7 @@ def player_highlights(pid: int, season: str = "2025-26", option: str | None = No
 
 
 # ---------------------------------------------------------------------------------------------- movers / models
-@app.get("/movers")
+@api.get("/movers")
 def movers():
     S = store()
     R = S.results
@@ -613,16 +614,14 @@ def movers():
                "robust": R["v3_robust"]})
 
 
-@app.get("/models")
-def models(request: Request):
-    if "application/json" not in request.headers.get("accept", "") and "text/html" in request.headers.get("accept", ""):
-        return FileResponse(WEB / "index.html")                  # v3.1: the Model Results page; the JSON API stays for Accept: application/json
+@api.get("/models")
+def models():
     S = store()
     return js({**S.models_j, "data_version": S.meta["data_version"], "data_limit": S.meta["data_limit"],
                "inputs_sha256": S.meta["inputs_sha256"]})
 
 
-@app.get("/model-cards/{name}", response_class=PlainTextResponse)
+@api.get("/model-cards/{name}", response_class=PlainTextResponse)
 def model_card(name: str):
     p = DATA / "model_cards" / name
     if not name.endswith(".md") or "/" in name or "\\" in name or not p.exists():
@@ -671,7 +670,7 @@ K_NOTE = ("k = amendment 1 (xG difference per unit of summed value, fitted with 
           "is near 0 and gives the same rankings with points about 48x smaller")
 
 
-@app.get("/value")
+@api.get("/value")
 def value(season: str = "2025-26", group: str | None = None, team_id: int | None = None, limit: int = Query(50, le=1000)):
     P = store_par()
     d = P.par[P.par.season == season]
@@ -683,7 +682,7 @@ def value(season: str = "2025-26", group: str | None = None, team_id: int | None
     return js({"season": season, "rows": rec(d[PAR_COLS]), "k_note": K_NOTE, "bk": P.bk["B"], "seasons": sorted(P.par.season.unique())})
 
 
-@app.get("/value/player/{player_id}")
+@api.get("/value/player/{player_id}")
 def value_player(player_id: int):
     P = store_par()
     d = P.par[P.par.player_id == player_id].sort_values("season")
@@ -703,7 +702,7 @@ def value_player(player_id: int):
     return js({"player_id": player_id, "rows": rows, "k_note": K_NOTE})
 
 
-@app.get("/value/departure")
+@api.get("/value/departure")
 def value_departure(player: int, season: str, team_id: int | None = None, replacement: int | None = None,
                     replacement_season: str | None = None):
     """Points lost if the player leaves: replaced by (a) replacement level, (b) average, (c) a named player in his minutes."""
@@ -733,14 +732,14 @@ def value_departure(player: int, season: str, team_id: int | None = None, replac
     return js(out)
 
 
-@app.get("/clubs")
+@api.get("/clubs")
 def clubs(season: str = "2025-26"):
     P = store_par()
     c = P.clubs[P.clubs.season == season].sort_values("rank")
     return js({"season": season, "rows": rec(c), "k_note": K_NOTE, "seasons": sorted(P.clubs.season.unique())})
 
 
-@app.get("/clubs/{team_id}")
+@api.get("/clubs/{team_id}")
 def club(team_id: int, season: str = "2025-26"):
     P = store_par()
     c = P.clubs[(P.clubs.team_id == team_id) & (P.clubs.season == season)]
@@ -751,7 +750,7 @@ def club(team_id: int, season: str = "2025-26"):
     return js({**rec(c)[0], "positions": rec(pos), "players": rec(top[PAR_COLS]), "k_note": K_NOTE})
 
 
-@app.get("/transfer-room")
+@api.get("/transfer-room")
 def transfer_room(season: str = "2025-26"):
     P = store_par()
     if season not in P.diamonds:
@@ -798,7 +797,7 @@ def store_v2x():
     return _store_v2x() if (DATA / "par_v2" / "par_v2.parquet").exists() else None
 
 
-@app.get("/rest-defence")
+@api.get("/rest-defence")
 def rest_defence(season: str = "2025-26"):
     P = store_v2x()
     if P is None:
@@ -810,7 +809,7 @@ def rest_defence(season: str = "2025-26"):
                "team_reliability": P.tsum["units"]["team_reliability"], "variance": P.tsum["variance"]})
 
 
-@app.get("/players/{pid}/transitions")
+@api.get("/players/{pid}/transitions")
 def player_transitions(pid: int):
     P = store_v2x()
     if P is None:
@@ -821,7 +820,7 @@ def player_transitions(pid: int):
                "promising_threshold": P.psum["threshold"]["chosen"]})
 
 
-@app.get("/plain-language")
+@api.get("/plain-language")
 def plain_language():
     return js(store_par().language)
 
@@ -829,23 +828,27 @@ def plain_language():
 # ---------------------------------------------------------------------------------------------- App v3 (Matchday) view models
 if (DATA / "v3" / "diamonds_pool_2025_26.parquet").exists():
     import v3 as _v3                                            # app/v3.py: story beats and plain sentences (read-only)
-    _v3.register(app, sys.modules[__name__])
+    _v3.register(api, sys.modules[__name__])
 
 
-# ---------------------------------------------------------------------------------------------- front end
-@app.get("/")
-def index():
-    return FileResponse(WEB / "index.html")                      # homepage (the router shows it when there is no hash route)
+# ---------------------------------------------------------------------------------------------- API + front end
+def git_commit() -> str:
+    import subprocess
+    try:
+        return subprocess.run(["git", "log", "-1", "--format=%h %cs"], cwd=APP.parent, capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return "unknown"
 
 
-@app.get("/hub")
-def hub_page():
-    return FileResponse(WEB / "index.html")                      # the Hub (Matchday app) at /hub
+SERVING = git_commit()
 
 
-@app.get("/about")
-def about_page():
-    return FileResponse(WEB / "index.html")                      # v3.1: About page
+@api.get("/version")
+def version():
+    return {"commit": SERVING}
+
+
+app.include_router(api)
 
 
 REPORT_DIR = APP.parent / "reports" / "technical_report"
@@ -874,12 +877,28 @@ HL_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media/highlights", StaticFiles(directory=HL_DIR), name="highlights")
 
 
+def _page():
+    return FileResponse(WEB / "index.html", media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/{rest:path}")
+def api_unknown(rest: str):
+    return JSONResponse({"detail": f"unknown API path /api/{rest}"}, status_code=404)
+
+
+@app.get("/{path:path}")
+def spa(path: str):
+    """SPA fallback (v3.2): every non-/api path is a page; the client router renders it from the path."""
+    return _page()
+
+
 def main():
     import uvicorn
     port = 8765
     if "--port" in sys.argv:
         port = int(sys.argv[sys.argv.index("--port") + 1])
     store()                                                     # load before serving
+    print(f"Serving commit {SERVING} on http://{HOST}:{port}/", flush=True)
     uvicorn.run(app, host=HOST, port=port, log_level="warning")
 
 

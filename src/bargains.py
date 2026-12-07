@@ -24,6 +24,7 @@ FILE = mc.MARKET / "market_values.csv"
 APP_OUT = ROOT / "app" / "data" / "market"
 ARCHIVE = ROOT / "app" / "data_archive" / "pre_bargains"
 TEN_M = 10_000_000
+REFERENCE_DATE = "2026-12-07"                                       # rows without a value_date: contract months counted from the values' date
 
 
 class Refused(SystemExit):
@@ -68,8 +69,18 @@ def forecasts() -> pd.DataFrame:
     return pool.set_index("player_id")
 
 
-def score(df: pd.DataFrame, body: dict) -> dict:
+def load_flags() -> dict:
+    """derived flags (src/market_flags.py): player_id -> {flags, exclude}; empty if not built"""
+    p = mc.MARKET / "market_flags.csv"
+    if not p.exists():
+        return {}
+    F = pd.read_csv(p, encoding="utf-8-sig", dtype=str, keep_default_na=False)
+    return {int(r["player_id"]): {"flags": r["flags"], "exclude": r["exclude_from_lists"] == "True"} for r in F.to_dict("records")}
+
+
+def score(df: pd.DataFrame, body: dict, flags: dict | None = None) -> dict:
     """Tiers and value for money from a validated market table (rows with a market value)."""
+    flags = load_flags() if flags is None else flags
     R = body["rules"]
     r, rdate = rate(body)
     F = forecasts()
@@ -84,10 +95,18 @@ def score(df: pd.DataFrame, body: dict) -> dict:
             cur = g(x["currency"])
             e.update({"market_value": mv, "currency": cur, "market_value_gbp": mv * (r if cur == "EUR" else 1.0), "value_source": g(x["value_source"]),
                       "value_date": g(x["value_date"])})
+        e.update({"club": g(x.get("club")), "group": g(x.get("position_group")), "age": mc._num(g(x.get("age"))) if g(x.get("age")) else None})
+        fl = flags.get(pid, {})
+        if fl:
+            e["flags"] = fl["flags"]
+            e["excluded"] = bool(fl["exclude"])
         if g(x.get("contract_expiry")):
             e["contract_expiry"] = g(x["contract_expiry"])
-            if g(x.get("value_date")):
-                m = months_between(dt.date.fromisoformat(g(x["value_date"])), dt.date.fromisoformat(e["contract_expiry"]))
+            ref = dt.date.fromisoformat(g(x["value_date"])) if g(x.get("value_date")) else dt.date.fromisoformat(REFERENCE_DATE)
+            m = months_between(ref, dt.date.fromisoformat(e["contract_expiry"]))
+            if m <= 0:                                                    # v3.2: an expired date is out of date -> unknown, not a free agent
+                e.update({"contract_months": None, "expiring": None, "contract_status": "contract date out of date"})
+            else:
                 e.update({"contract_months": m, "expiring": m <= exp_m})
         if g(x.get("weekly_wage")):
             w = mc._num(g(x["weekly_wage"]))
@@ -102,9 +121,9 @@ def score(df: pd.DataFrame, body: dict) -> dict:
             if mv:
                 e["value_for_money"] = e["par38"] / (e["market_value_gbp"] / TEN_M)
         out[pid] = e
-    tierable = [e for e in out.values() if "value_for_money" in e and e["par38"] > 0]
+    tierable = [e for e in out.values() if "value_for_money" in e and e["par38"] > 0 and not e.get("excluded")]   # v3.2: left the PL -> not ranked
     for e in out.values():
-        if "market_value_gbp" in e and "par38" in e and e["par38"] <= 0:
+        if "market_value_gbp" in e and "par38" in e and e["par38"] <= 0 and not e.get("excluded"):
             e["tier"] = "Not recommended on performance"
     if tierable:
         v = np.array([e["value_for_money"] for e in tierable])
@@ -128,6 +147,9 @@ def score(df: pd.DataFrame, body: dict) -> dict:
             tiers[e["tier"]] = tiers.get(e["tier"], 0) + 1
     return {"settings_sha256": body["settings_sha256"], "eur_to_gbp": r, "rate_date": rdate, "quartiles": {"q25": q25, "q75": q75},
             "tiers": tiers, "n_with_value": sum(1 for e in out.values() if "market_value_gbp" in e), "verdict": "DESCRIPTIVE",
+            "n_excluded_left_pl": sum(1 for e in out.values() if e.get("excluded")),
+            "sources": {"value": "Estimated value (FootballTransfers ETV)", "wage": "Estimated wage (Salary Sport)",
+                        "value_date": sorted({e["value_date"] for e in out.values() if e.get("value_date")})},
             "players": {str(k): v for k, v in out.items()}}
 
 
@@ -144,7 +166,14 @@ def run(file: Path = FILE, out: Path = APP_OUT, archive: Path = ARCHIVE, cfg: Pa
     if chk["errors"]:
         raise Refused(f"refused: the market check found {len(chk['errors'])} error(s); run python src/market_check.py check {file}")
     df = pd.read_csv(file, encoding="utf-8-sig", dtype=str, keep_default_na=False)
-    res = score(df, body)
+    flags, Fl = {}, None
+    if file == FILE:                                                       # the real market file: derived flags first (src/market_flags.py)
+        import market_flags
+        Fl = market_flags.main(quiet=True)
+        flags = {int(r["player_id"]): {"flags": r["flags"], "exclude": bool(r["exclude_from_lists"])} for r in Fl.to_dict("records")}
+    res = score(df, body, flags)
+    if Fl is not None:
+        res["flags_table"] = json.loads(Fl.to_json(orient="records", force_ascii=False))
     res["source_file"] = file.name
     res["source_file_sha256"] = sha_file(file)
     res["built_utc"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

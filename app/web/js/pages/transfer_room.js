@@ -29,7 +29,7 @@ function card(r, M) {
       basis: r.score_basis, "rank (overall / group)": `${r.rank_overall} / ${r.rank_in_group}`, minutes: Math.round(r.minutes), "turnovers pct": r.turnovers_pct == null ? "–" : Math.round(r.turnovers_pct),
       "unusualness pct": r.unusualness_pct == null ? "–" : Math.round(r.unusualness_pct), flags: (r.reliability_flags || []).join("; ") || "none",
       ...(r.played_900_next != null ? { "next season": r.played_900_next ? (r.top20_next ? "top 20% of position" : "not top 20%") : "under 900 min" } : {}) }),
-    h("p", { class: "tiny muted", style: "margin-top:8px" }, r.market && r.market.status === "entered" ? r.market.scout : "Market value: not entered (data/market/market_values_template.csv)."),
+    h("p", { class: "tiny muted", style: "margin-top:8px" }, r.market ? r.market.scout : "Value not available."),
     h("div", { style: "margin-top:8px;text-align:right" }, btn("Card"))]);
   wrap.append(h("div", { class: "flip-in" }, [front, back]));
   wrap.addEventListener("transitionend", () => { const on = wrap.classList.contains("flipped"); front.setAttribute("aria-hidden", String(on)); back.setAttribute("aria-hidden", String(!on)); });
@@ -40,19 +40,22 @@ function card(r, M) {
   return wrap;
 }
 
+// v3.2: values and wages always with their source and date ("Estimated value (FootballTransfers)", "Estimated wage (Salary Sport)");
+// no value -> "Value not available" (never 0). The strings are built on the server (app/v3.py market()).
 export function marketLine(mk) {
   if (!mk) return null;
-  if (mk.status !== "entered") return h("p", { class: "tiny muted" }, "Price not entered");
-  return h("p", { class: "small" }, [h("strong", {}, `£${(mk.market_value_gbp / 1e6).toFixed(1)}m`), h("span", { class: "tiny muted" }, ` ${mk.value_source}, ${mk.value_date}`),
-    mk.contract_expiry ? h("span", { class: `tag${mk.expiring ? " risk" : ""}`, style: "margin-left:6px" }, `contract ${mk.contract_expiry}${mk.expiring ? " · expiring" : ""}`) : null,
-    mk.annual_wage_gbp ? h("div", { class: "tiny muted" }, `Wage about £${(mk.annual_wage_gbp / 1e6).toFixed(1)}m a year (estimate, ${mk.wage_source})`) : null]);
+  return h("div", { class: "small" }, [h("div", {}, mk.status === "entered" ? h("strong", {}, mk.value_text) : h("span", { class: "muted" }, mk.value_text || "Value not available")),
+    mk.contract_text ? h("span", { class: `tag${mk.expiring ? " risk" : ""}` }, mk.contract_text) : null,
+    mk.wage_text ? h("div", { class: "tiny muted" }, mk.wage_text) : null,
+    mk.flag && mk.flag.excluded ? h("span", { class: "tag risk" }, "Left the Premier League") : null]);
 }
 
 function bargainCard(r, M) {
   const col = M.clubs[String(r.team_id)];
   return h("article", { class: "panel", style: kitStyle(col), "aria-label": `${r.player_name}, ${r.team}` }, [
     h("div", { class: "row", style: "justify-content:space-between" }, [h("strong", { class: "display", style: "font-size:18px" }, r.player_name), r.tier ? h("span", { class: `tag${r.tier === "Bargain" ? " ok" : r.tier === "Premium" ? " risk" : ""}` }, r.tier) : null]),
-    h("div", { class: "row tiny muted" }, [chip(r.team, r.team_id, col), M.group_noun[r.group], r.age != null ? `age ${r.age}` : ""]),
+    h("div", { class: "row tiny muted" }, [chip(r.team, r.team_id, col), ...[M.group_noun[r.group], r.age != null ? `age ${r.age}` : null,
+      r.club_now && r.club_now !== r.team ? `2025-26 club; now at ${r.club_now}` : null].filter(Boolean).map((x) => h("span", {}, x))]),
     marketLine(r.market), h("p", { class: "small" }, r.scout),
     analyst() ? numList({ "forecast PAR/38": r.par38, "value for money (PAR/38 per £10m)": r.value_for_money, tier: r.tier || "–" }) : null,
     h("a", { href: `#/player/${r.player_id}`, class: "small" }, "Player card →")]);
@@ -62,10 +65,14 @@ async function bargainsPanel(panel, M) {
   const B = await get("/v3/bargains");
   panel.append(h("h2", { style: "margin-top:0" }, B.title), h("div", { class: "row", style: "gap:8px" }, [verdictChip(B.verdict, B.verdict_plain), h("span", { class: "small muted" }, B.label)]));
   if (B.status !== "ready") {
-    panel.append(h("div", { class: "callout", role: "status", style: "margin-top:12px" }, [h("strong", {}, B.message), h("p", { class: "small muted" }, analyst() ? B.detail : "Prices, contracts and wages have not been entered yet. Until then, players show \"price not entered\".")]));
+    panel.append(h("div", { class: "callout", role: "status", style: "margin-top:12px" }, [h("strong", {}, B.message), h("p", { class: "small muted" }, analyst() ? B.detail : "Estimated values, contracts and wages have not been entered yet. Until then, players show \"Value not available\".")]));
     return;
   }
-  panel.append(h("p", { class: "small muted" }, analyst() ? `Tiers: ${Object.entries(B.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}; EUR→GBP ${B.eur_to_gbp} (${B.rate_date}).` : "Value for money: forecast points a season for every £10m of market value."),
+  panel.append(h("p", { class: "small" }, `Value for money: forecast league points a season for every £10m of estimated value. Sources: ${B.sources.value}; ${B.sources.wage}.`),
+    h("p", { class: "small muted" }, B.young_note),
+    h("p", { class: "small muted" }, `${B.n_no_value} of ${B.n_pool} players in the forecast pool have no estimated value, so they cannot be ranked here. `
+      + `${B.n_left_pl} players who have left the Premier League are not listed (their cards keep the flag).`),
+    ...(analyst() ? [h("p", { class: "tiny muted" }, `Tiers: ${Object.entries(B.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}; EUR→GBP ${B.eur_to_gbp} (user setting, ${B.rate_date}).`)] : []),
     h("div", { class: "dgrid" }, B.rows.map((r) => bargainCard(r, M))));
 }
 

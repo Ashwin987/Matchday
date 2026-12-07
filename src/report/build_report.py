@@ -95,6 +95,11 @@ def main(pdf=True):
     P = Prov()
     doc = Doc(P)
     doc.refs = dict(content1.REFS)
+    mr = ROOT / "app" / "content" / "model_results_v32.json"                    # v3.2: each section links back to its model card in the app
+    if mr.exists():
+        for c in json.loads(mr.read_text(encoding="utf-8"))["cards"]:
+            doc.card_links = getattr(doc, "card_links", {})
+            doc.card_links.setdefault(c["report_href"].split("#")[1], []).append((c["title"], c["card_href"]))
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
     meta = {**META, "date": dt.date.today().isoformat(), "commit": commit}
     chapters = {}

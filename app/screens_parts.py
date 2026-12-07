@@ -38,7 +38,7 @@ def main():
     try:
         for _ in range(240):
             try:
-                urllib.request.urlopen(BASE + "/v3/meta", timeout=2)
+                urllib.request.urlopen(BASE + "/api/v3/meta", timeout=2)
                 break
             except Exception:
                 time.sleep(0.5)

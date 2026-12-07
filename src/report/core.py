@@ -339,6 +339,12 @@ def cite_text(doc, keys, mode):
     return "(" + "; ".join(parts) + ")"
 
 
+def cite_narrative(doc, key, mode):
+    r = doc.refs[key]
+    lab = f"{r['short']} ({r['year']})"
+    return f'<a href="#ref-{key}">{html.escape(lab)}</a>' if mode == "html" else lab
+
+
 def inline(doc, text, mode):
     """Resolve numbers, cross-references, citations and light markup (**bold**, *italic*, `code`)."""
     P = doc.P.by_id()
@@ -361,6 +367,7 @@ def inline(doc, text, mode):
         lab, bid = doc.labels[key]
         return f'<a class="xref" href="#{bid}">{lab}</a>' if mode == "html" else lab
     t = re.sub(r"\[\[((?:fig|tab|eq|sec):[\w-]+)\]\]", ref, t)
+    t = re.sub(r"\[@@([^\]]+)\]", lambda m: cite_narrative(doc, m.group(1).strip(), mode), t)      # v3.2: narrative "Author (year)"
     t = re.sub(r"\[@([^\]]+)\]", lambda m: cite_text(doc, [k.strip().lstrip("@") for k in m.group(1).split(";")], mode), t)
     if mode == "html":
         t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
@@ -434,6 +441,7 @@ math{font-size:19px}.mx{overflow-x:auto;min-width:0;padding:2px 0}
  figure,table,.eq,.tw{break-inside:avoid}a{color:#000;text-decoration:none}.num{border:none}
  figure img{max-height:190mm;object-fit:contain}
 }
+.cardlink{font-size:13px;margin:-2px 0 8px}.cardlink a{text-decoration:none}
 """
 
 JS = r"""
@@ -462,6 +470,8 @@ def render_html(doc, meta, pdf_name=None):
         elif t in ("h2", "h3"):
             n = f'<span class="n">{b["num"]}</span>' if b.get("num") else ""
             out.append(f'<{t} id="{b["id"]}">{n}{inline(doc, b["text"], "html")}</{t}>')
+            for lab, href in getattr(doc, "card_links", {}).get(b.get("id"), []):       # v3.2: back to the app's model card
+                out.append(f'<p class="cardlink"><a href="{html.escape(href)}">Model card in the app: {html.escape(lab)} →</a></p>')
             if t == "h2" and toc:
                 toc[-1][1].append(b)
         elif t == "p":

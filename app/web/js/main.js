@@ -1,6 +1,6 @@
 import { h } from "./svg.js";
 import { get } from "./api.js";
-import { view, setView, initials, chip, colours } from "./ui.js";
+import { view, setView, enterPage, initials, chip, colours } from "./ui.js";
 
 // App v3 "Matchday" pages + every v1/v2 page (reachable from RESULTS > For analysts).
 const PAGES = {
@@ -13,7 +13,7 @@ const PAGES = {
   models: () => import("./pages/model_results.js"), about: () => import("./pages/about.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
 };
-const TITLES = { home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", cards: "Game cards", transfer: "Transfer Room", results: "Results", findings: "Findings",
+const TITLES = { notfound: "Page not found", home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", cards: "Game cards", transfer: "Transfer Room", results: "Results", findings: "Findings",
   teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", "models-v1": "Model tests (v1)",
   models: "Model results", about: "About",
   value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
@@ -68,23 +68,39 @@ if (mb && mn) {
   mn.addEventListener("keydown", (e) => { if (e.key === "Escape") { mn.classList.remove("open"); mb.setAttribute("aria-expanded", "false"); mb.focus(); } });
 }
 
-// ---------------------------------------------------------------------------------------------- router
+// ---------------------------------------------------------------------------------------------- router (v3.2: clean paths)
+// The page is chosen from location.pathname (/hub, /models, /player/123/overview?season=...). A hash route (#/models) is
+// rewritten to its clean path first, so old links and bookmarks keep working. Server: every non-/api path returns this app.
+const SERVER_PAGES = /^\/(api|web|media|report|technical_report\.pdf)(\/|$)/;      // real server documents: never routed here
+const ALIAS = { bargains: ["transfer", "tab=bargains"] };
+function cleanFromHash() {
+  if (location.hash.startsWith("#/")) {
+    history.replaceState(null, "", location.hash.slice(1) || "/");
+    return true;
+  }
+  return false;
+}
 let stop = null;
 async function route(keepScroll = false) {
-  // no hash route: "/" is the homepage, "/hub" the Hub; hash routes (#/player/...) work on either path
-  const PATHS = { "/hub": "#/hub", "/models": "#/models", "/about": "#/about" };
-  const fallback = PATHS[location.pathname.replace(/\/+$/, "")] || "#/home";
-  const [path, query = ""] = (location.hash && location.hash !== "#" ? location.hash : fallback).split("?");
-  const [, page = "home", ...rest] = path.split("/");
-  const name = PAGES[page] ? page : "home";
+  cleanFromHash();
+  const path = location.pathname.replace(/\/+$/, "") || "/";
+  let [, page = "home", ...rest] = path.split("/");
+  let query = location.search.slice(1);
+  if (ALIAS[page]) { query = [ALIAS[page][1], query].filter(Boolean).join("&"); page = ALIAS[page][0]; }
+  const name = PAGES[page] ? page : (path === "/" ? "home" : "notfound");
   const params = new URLSearchParams(query);
   document.querySelectorAll(".modes a").forEach((a) => (a.dataset.mode === MODE[name] ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-  document.title = `${TITLES[name]} · Matchday`;
+  document.title = `${TITLES[name] || "Page not found"} · Matchday`;
   document.body.dataset.page = name;
+  enterPage(name); paintSwitch();
   if (stop) { try { stop(); } catch (e) { /* ignore */ } stop = null; }
   const main = document.getElementById("main");
   const y = scrollY;
   main.replaceChildren(h("p", { class: "muted" }, "Loading…"));
+  if (name === "notfound") {
+    main.replaceChildren(h("div", {}, [h("h1", {}, "Page not found"), h("p", {}, ["There is no page at ", h("code", {}, path), ". "], h("a", { href: "/" }, "Go to the homepage"))]));
+    return;
+  }
   try {
     const mod = await PAGES[name]();
     const node = h("div");
@@ -95,6 +111,18 @@ async function route(keepScroll = false) {
     main.replaceChildren(h("p", { class: "err" }, `Could not load this page: ${e.message}`));
   }
 }
-addEventListener("hashchange", () => route(false));
+// in-app links: same-origin page paths and #/ routes navigate without a reload
+document.addEventListener("click", (e) => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest("a[href]");
+  if (!a || a.target || a.hasAttribute("download")) return;
+  const href = a.getAttribute("href");
+  if (href.startsWith("#/")) { e.preventDefault(); if (href !== location.hash) { history.pushState(null, "", href.slice(1) || "/"); route(false); } return; }
+  if (!href.startsWith("/") || href.startsWith("//") || SERVER_PAGES.test(href.split(/[?#]/)[0])) return;
+  e.preventDefault();
+  if (href !== location.pathname + location.search) { history.pushState(null, "", href); route(false); }
+});
+addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) route(false); });
+addEventListener("popstate", () => route(false));
 route();
 export { route };

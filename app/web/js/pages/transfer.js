@@ -17,7 +17,7 @@ function card(r) {
     h("p", { class: "small" }, `Risk: unusual ${pct(r.unusualness_pct)}th · turnovers ${pct(r.turnovers_pct)}th percentile`),
     h("p", { class: "small muted" }, (r.reliability_flags || []).length ? `⚑ ${r.reliability_flags.join("; ")}` : "no reliability flags"),
     ...(r.played_900_next != null ? [h("p", { class: "small" }, r.played_900_next ? `Next season: ${r.top20_next ? "top 20% of his position" : "not top 20%"}` : "Next season: under 900 minutes")] : []),
-    h("label", { class: "small muted" }, ["Market value ", h("input", { type: "text", placeholder: "enter manually", "aria-label": `Market value for ${r.player_name}` })])]);
+    h("label", { class: "small muted" }, ["Estimated value (FootballTransfers) ", h("input", { type: "text", placeholder: "enter manually", "aria-label": `Estimated value (FootballTransfers) for ${r.player_name}` })])]);
 }
 
 export async function render(el, rest, params) {

@@ -2,7 +2,8 @@ import { get } from "../api.js";
 import { h } from "../svg.js";
 import { sectionTitle } from "../ui.js";
 
-// ABOUT (/about): the project, the pipeline, data sources, principles, limitations, author, tools, citation, version.
+// ABOUT (/about): what the project is, the question, the data, what the models can and cannot tell you, author, version, credits.
+// v3.2: every value comes from /api/v3/about; a missing value is shown as a bracketed placeholder, never as None / null / undefined.
 const STEPS = [
   ["Data", "Every on-ball event of each Premier League match, from saved match pages."],
   ["Action values", "How much each pass, carry, shot or tackle changed the chance of scoring and conceding."],
@@ -11,52 +12,54 @@ const STEPS = [
   ["System fit", "Tests of whether a team's system changes a player's value (it did not prove to)."],
   ["Value to the club", "Points a player would add at each club, from minutes and whom he would replace."],
 ];
-const LINKS = [["Hub", "/hub"], ["Players", "#/player"], ["Clubs", "#/clubs"], ["Transfer Room", "#/transfer"], ["Results", "#/results"], ["Models", "/models"]];
+const LINKS = [["Hub", "/hub"], ["Players", "/player"], ["Clubs", "/clubs"], ["Transfer Room", "/transfer"], ["Bargains", "/bargains"], ["Results", "/results"],
+  ["Models", "/models"], ["Technical report", "/report"]];
+const show = (v, ph) => (v === null || v === undefined || v === "" || v === "None" || v === "null" ? ph : String(v));
 
 export async function render(el) {
   const A = await get("/v3/about");
-  const seasons = Object.entries(A.by_season).map(([s, n]) => `${s} (${n})`).join(", ");
+  const seasons = Object.entries(A.by_season || {}).map(([s, n]) => `${n} (${s})`).join(" + ");
+  const vd = show(A.value_date, "[VALUE DATE]");
   el.append(h("div", { class: "kicker" }, "About"), h("h1", {}, "About this project"));
   el.append(h("section", { class: "panel" }, [
     h("p", {}, "This project measures what Premier League players are worth to a team in league points, and what a player would be worth "
       + "at a different club. It values every on-ball action, rates each team's style, judges each player only on what matters for his position, "
       + "and turns his level per game, expected minutes and the players he would replace into points for each club."),
-    h("p", {}, [h("strong", {}, "Why it matters. "), "Transfers are judged on reputation, goals and highlight clips. A player's value depends on how much "
-      + "he would play and whom he would replace. Every claim here comes with a likely range, and every test was written down before its result was seen."])]));
+    h("p", {}, [h("strong", {}, "The question. "), "If a club signed this player, how many league points would he add, and how sure can we be? "
+      + "A second question sits underneath: does a team's system change how good a player is? We tested that before answering the first."])]));
 
   el.append(sectionTitle("How it works", "From match events to value at a club"),
     h("ol", { class: "pipeline", "aria-label": "Pipeline" }, STEPS.map(([t, d]) => h("li", {}, [h("strong", {}, t), h("span", { class: "small" }, d)]))));
 
-  el.append(sectionTitle("Explore", "Pages"), h("ul", { class: "list" }, LINKS.map(([t, href]) => h("li", {}, h("a", { href }, [h("span", {}, t), h("span", { class: "muted" }, "→")])))));
-
-  el.append(sectionTitle("Data", "Data sources"), h("section", { class: "panel" }, h("ul", {}, [
-    h("li", {}, `WhoScored match pages saved for personal, local analysis: ${seasons} — ${A.n_matches.toLocaleString("en-GB")} matches (${A.data_limit}). `
-      + "Every match was checked against the verification rules. Nothing was scraped and no access control was bypassed."),
-    h("li", {}, "Market values: Transfermarkt, entered by hand with the date of each value."),
-    h("li", {}, "Wages: public estimates (for example Capology), entered by hand and labelled as estimates."),
+  el.append(sectionTitle("Data", "Where the numbers come from"), h("section", { class: "panel" }, h("ul", {}, [
+    h("li", {}, `Match events: WhoScored match pages, collected by hand and saved for personal, local analysis — ${show(A.n_matches, "[MATCHES]")} matches: `
+      + `${seasons || "[SEASONS]"}; ${show(A.data_limit, "[DATA LIMIT]")}. Nothing was scraped and no access control was bypassed. Every match was checked `
+      + "against the verification rules."),
+    h("li", {}, `Estimated values: FootballTransfers (ETV), entered by hand; value date ${vd}.`),
+    h("li", {}, `Estimated wages: Salary Sport (gross, estimates), entered by hand; value date ${vd}.`),
+    A.rate && A.rate !== "None" ? h("li", {}, `Euro values are converted to pounds at ${A.rate.eur_to_gbp} (user setting, rate of ${A.rate.rate_date}).`) : null,
     h("li", {}, "No player photos are shown unless they are licensed; initials are used instead."),
     h("li", {}, "Data licence: [DATA SOURCE & LICENCE]"),
   ])));
 
-  el.append(sectionTitle("Principles", "How the work was done"), h("section", { class: "panel" }, h("ul", {}, [
-    h("li", {}, "Tests written down (pre-registered, with a hash) before the result was seen; failed tests are reported as failed."),
-    h("li", {}, "A more complex model is kept only if it beats the simpler one every time."),
-    h("li", {}, "Every number comes with a likely range; numbers that do not repeat reliably are hidden from the Scout view."),
-    h("li", {}, "Changes made after seeing a result are labelled “post-hoc amendment”."),
-    h("li", {}, "Players are matched by ID, never by name. The app runs locally and makes no external requests."),
-  ])));
+  el.append(sectionTitle("Read this first", "What the models can and cannot tell you"), h("div", { class: "grid2", style: "align-items:start" }, [
+    h("section", { class: "panel" }, [h("h3", { style: "margin-top:0" }, "They can tell you"), h("ul", {}, [
+      h("li", {}, "How much value a player's on-ball actions added per game, compared with regulars in his position, with a likely range."),
+      h("li", {}, "Which measures matter for his position and repeat reliably, and where he stands on them."),
+      h("li", {}, "Roughly how many minutes he would play at another club and whom he would replace."),
+      h("li", {}, "Which tests passed and which failed: every test was written down before its result was seen.")])]),
+    h("section", { class: "panel" }, [h("h3", { style: "margin-top:0" }, "They cannot tell you"), h("ul", {}, [
+      h("li", {}, "Anything about off-ball work: positioning, runs and pressing distances are not in event data."),
+      h("li", {}, "That a team's system changes a player's level: four pre-registered tests did not prove it, so his level per game is treated as the same at every club."),
+      h("li", {}, "Exact minutes after a move: the minutes rule is about as good as assuming his minutes stay the same, not a validated prediction."),
+      h("li", {}, "A player's true market price: values and wages are third-party estimates.")])])]));
 
-  el.append(sectionTitle("Limits", "Limitations"), h("section", { class: "panel" }, h("ul", {}, [
-    h("li", {}, "Event data record on-ball actions only: positioning, off-ball runs and pressing distances are invisible."),
-    h("li", {}, "One league and three seasons; the newest season has only its first rounds."),
-    h("li", {}, "The tests found no proof that a team's system changes a player's value, so a player's level per game is treated as the same at every club."),
-    h("li", {}, "Club values assume a player keeps his usual position and are not validated as forecasts of points."),
-  ])));
+  el.append(sectionTitle("Explore", "Pages"), h("ul", { class: "list" }, LINKS.map(([t, href]) => h("li", {}, h("a", { href }, [h("span", {}, t), h("span", { class: "muted" }, "→")])))));
 
-  el.append(sectionTitle("Credits", "Author, tools and citation"), h("section", { class: "panel" }, [
+  el.append(sectionTitle("Credits", "Author, version and citation"), h("section", { class: "panel" }, [
     h("p", {}, [h("strong", {}, "Author: "), "Ashwin Ramaseshan · [CONTACT]"]),
-    h("p", {}, [h("strong", {}, "Tools: "), "[Describe the tools and assistance used, including AI coding assistants]"]),
+    h("p", {}, [h("strong", {}, "Tools and assistance: "), "[TOOLS/ASSISTANCE DISCLOSURE]"]),
     h("p", {}, [h("strong", {}, "Cite as: "), "Ramaseshan, A. (2026). ", h("a", { href: "/report" }, "Technical Report: [project title]"), "."]),
-    h("p", { class: "small muted" }, `Version ${A.commit || "–"} · data ${A.data_version} · last updated ${A.updated || "–"}`),
+    h("p", { class: "small muted" }, `Version ${show(A.commit, "[VERSION]")} · data ${show(A.data_version, "[DATA VERSION]")} · last updated ${show(A.updated, "[LAST UPDATED]")}`),
   ]));
 }

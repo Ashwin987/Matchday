@@ -51,6 +51,10 @@ def relevance(doc, P):
                 rows.append([g, names.get(m, m), d["direction"], rel])
     doc.table("relrisk", "Risk metrics used per position group, with split-half reliability. Turnover cost replaces the raw turnover count.",
               ["Group", "Risk metric", "Direction", "Reliability"], rows)
+    RR = "data/positions/relevance_reliability.csv"
+    doc.p(f"Centre-back defending value (possession value from defensive actions) has split-half reliability "
+          f"{P.v(RR, 'reliability@metric=pv_defending_p90&group=CB', '.2f')}: at season level it is mostly noise, so it is not used to rank "
+          f"centre-backs; their passing value repeats ({P.v(RR, 'reliability@metric=pv_passing_p90&group=CB', '.2f')}).")
     doc.sub("Turnover cost", "rel-turnover")
     doc.p(f"Turnover cost is the danger a player's lost balls hand the opponent: the sum over his turnovers of the expected non-penalty xG the "
           f"opponent creates in the following possession, taken from the kept turnover-danger expectation ([[sec:risk]]), per 90 and per 100 touches, "

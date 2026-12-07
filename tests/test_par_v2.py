@@ -198,18 +198,18 @@ def client():
 
 @pytest.mark.skipif(not (ROOT / "app" / "data" / "par_v2" / "par_v2.parquet").exists(), reason="not exported")
 def test_app(client):
-    r = client.get("/rest-defence?season=2025-26").json()
+    r = client.get("/api/rest-defence?season=2025-26").json()
     assert len(r["rows"]) == 20 and "not observed" in r["note"]
-    t = client.get("/players/123761/transitions").json()
+    t = client.get("/api/players/123761/transitions").json()
     assert t["transitions"] and t["promising"]
-    p = client.get("/players/123761").json()
+    p = client.get("/api/players/123761").json()
     assert any(s.get("npxg_card") for s in p["seasons"])
-    v = client.get("/value/player/123761").json()
+    v = client.get("/api/value/player/123761").json()
     b = [x for x in v["rows"] if x["season"] == "2025-26"][0]
     assert b["scout"]["text"].startswith("Elite")
-    tr_ = client.get("/transfer-room").json()
+    tr_ = client.get("/api/transfer-room").json()
     assert tr_["par_version"] == "v2" and not any(x["team"] in par_v2.BIG6 for x in tr_["rows"])
-    pl = client.get("/plain-language").json()
+    pl = client.get("/api/plain-language").json()
     assert pl["version"] == "plain-language-v2" and {"above_regain5", "ended_p90", "npxg_per_shot"} <= {m["key"] for m in pl["metrics"]}
 
 

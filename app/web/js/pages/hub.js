@@ -45,7 +45,7 @@ async function simulator(el, O) {
         h("div", { class: "row", style: "margin-top:14px" }, [photoSlot({ name: S.name, initials: S.initials, photo: S.photo, col: (await meta()).clubs[String(S.team_id)], size: 48 }),
           h("div", {}, [h("strong", { class: "display", style: "font-size:20px" }, S.name), h("div", { class: "small muted" }, `now ${S.team} · ${S.group}`)]),
           h("span", { class: "gold display", style: "font-size:22px" }, "→"), chip(S.club, S.club_id, col)]),
-        S.market ? h("p", { class: "small muted", style: "margin-top:8px" }, S.market.status === "entered" ? S.market.scout : "Price not entered.") : null,
+        S.market ? h("p", { class: "small muted", style: "margin-top:8px" }, S.market.scout) : null,
         h("div", { class: "beats" }, S.beats.map(beatCard)),
         h("p", { class: "row small", style: "margin-top:12px" }, [h("a", { href: `#/player/${S.player_id}` }, `Open ${S.name}'s card →`),
           h("a", { href: `#/club/${S.club_id}` }, `Open ${S.club} →`), h("a", { href: `#/player/${S.player_id}/another` }, "All 20 clubs →")]));
