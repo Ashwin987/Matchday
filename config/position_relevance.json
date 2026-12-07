@@ -1,0 +1,4206 @@
+{
+ "rules": {
+  "name": "What matters for each position v1 (position relevance)",
+  "written": "2026-12-07",
+  "status": "written and committed BEFORE any data check of the relevance matrix (app v3.1 item 9.0)",
+  "groups": [
+   "GK",
+   "CB",
+   "FB",
+   "DM/CM",
+   "AM",
+   "W",
+   "ST"
+  ],
+  "group_rule": "a player's group is his positions v2 primary group: the group with the most minutes in his latest season (as the club-value rule)",
+  "catalogue": "positions v2.1 catalogue (data/positions_v2_1/catalogue.json: metrics + model_based) plus the metrics in 'new_metrics'",
+  "new_metrics": {
+   "turnover_cost_p90": {
+    "label": "Turnover cost per 90",
+    "unit": "expected npxG conceded per 90",
+    "source": "data/turnover_danger (baseline expectation, window a)"
+   },
+   "turnover_cost_per100": {
+    "label": "Turnover cost per 100 touches",
+    "unit": "expected npxG conceded per 100 touches",
+    "source": "data/turnover_danger + touches"
+   },
+   "turnover_cost_own_third_p90": {
+    "label": "Turnover cost in own third per 90",
+    "unit": "expected npxG conceded per 90",
+    "source": "data/turnover_danger"
+   },
+   "turnover_cost_own_half_p90": {
+    "label": "Turnover cost in own half per 90",
+    "unit": "expected npxG conceded per 90",
+    "source": "data/turnover_danger"
+   },
+   "turnover_cost_mid_third_p90": {
+    "label": "Turnover cost in middle third per 90",
+    "unit": "expected npxG conceded per 90",
+    "source": "data/turnover_danger"
+   },
+   "promising_ended_p90": {
+    "label": "Promising attacks ended per 90",
+    "unit": "per 90",
+    "source": "data/promising/player_season.parquet ended_p90"
+   },
+   "promising_above_exp_p90": {
+    "label": "Promising attacks ended vs expected per 90",
+    "unit": "per 90",
+    "source": "data/promising/player_season.parquet above_p90"
+   },
+   "gains_p90": {
+    "label": "Value gained per 90",
+    "unit": "pv-v1.2 per 90",
+    "source": "PAR ratings gains_p90"
+   },
+   "losses_size_p90": {
+    "label": "Value lost on failed actions per 90",
+    "unit": "pv-v1.2 per 90",
+    "source": "PAR ratings losses_size_p90"
+   },
+   "counters_conceded_p90": {
+    "label": "Counters conceded after his turnovers per 90",
+    "unit": "per 90",
+    "source": "PAR ratings counters_conceded_p90"
+   },
+   "unusualness": {
+    "label": "Unusual profile",
+    "unit": "distance",
+    "source": "PAR ratings unusualness"
+   }
+  },
+  "fields": {
+   "relevant": "football relevance for the group (yes/no)",
+   "direction": "higher is good / higher is bad / neutral",
+   "role": "strength / risk / context (null when not relevant)",
+   "reason": "one-line football reason"
+  },
+  "turnover_cost": {
+   "definition": "per player-season: the sum over his counted outfield turnovers (data/turnover_danger/turnovers.parquet counted = True) of the turnover-danger expectation of non-penalty xG conceded in window a (predictions exp_xg_a: the kept rule's choice, the 18-zone x type baseline, i.e. by location and type); 2024-25 and 2025-26 out-of-fold, 2026-27 rounds 1-10 descriptive",
+   "per_90": "sum / his minutes x 90 (minutes = PAR v2 unit minutes; a player with several clubs in a season: per club unit, turnovers matched by team_id)",
+   "per_100_touches": "sum / his touches (events with is_touch in data/clean/events_all.parquet, same matches) x 100",
+   "zones": "own third / middle third / own half by the turnover location (third column; own half = x < 52.5 m in the turnover team's attacking frame)",
+   "percentiles": "within the group's peers (PAR v2 peer units, >= 900 minutes) of the same season, as every other percentile in the app",
+   "replaces": "the raw turnover count in risk flags, Scout summaries and stories; the raw count stays in Analyst view as context"
+  },
+  "data_check": {
+   "sample": "development seasons 2024-25 and 2025-26",
+   "reliability": "split-half reliability: alternate matches per player-season (sorted by date), players >= 1,800 minutes, Pearson r of the halves corrected by Spearman-Brown (2r / (1 + r), r > 0) - the positions v2 method; catalogue metrics read from data/positions_v2_1/reliability.csv, new metrics computed the same way (seed 20701, 1,000 bootstrap resamples for the 90% interval of r)",
+   "spread": "between-player spread: IQR / |median| over peer units (>= 900 minutes) of the group; reported, not part of the rule",
+   "association": "Spearman correlation with PAR per 90 (PAR / minutes x 90, PAR v2) within the group over peer units, 95% percentile bootstrap interval (2,000 resamples, seed 20702); reported, not part of the rule"
+  },
+  "final_rule": {
+   "used": "a metric is USED for a group only if it is football-relevant for the group AND its reliability >= 0.4",
+   "exception": "GK goals prevented (gk_goals_prevented_p90, gk_goals_prevented_per_sot) is always used, always shown with its 90% range and the label 'noisy over one season'",
+   "noisy": "relevant but reliability < 0.4 or not estimable: listed under 'more metrics' with a 'noisy' badge; never used for strengths, flags, stories or card attributes",
+   "not_relevant": "not shown for the group",
+   "threshold": 0.4
+  },
+  "apply": {
+   "risk_profile": "a player's risks come only from his group's USED risk metrics: percentile within group peers of the same season (higher = riskier for 'higher is bad' metrics)",
+   "flag_from_pct": 85,
+   "scout_summaries": "the PAR v2 Scout summary rules re-run with (i) block ratings from the group's USED strength metrics only (good: percentile, bad: 100 - percentile; neutral metrics are not rated), (ii) the turnover test ('secure', 'high-risk creator') on the group's USED turnover-cost risk metric instead of the raw turnover count (skipped for groups with none), (iii) the 'Watch:' clause from the group's USED risk metrics only (highest percentile >= 85)",
+   "card_attributes": "the group's top 4 USED strength metrics, ordered by |Spearman association with PAR per 90| (largest first), skipping a metric whose |Pearson r| with one already chosen is > 0.85 (redundancy, as positions v2); the player's percentile in each",
+   "transfer_room_tags": "risk tags from the group's USED risk metrics with percentile >= 85; otherwise 'No big risk flag'",
+   "highlight_default": "unchanged: defenders = ball wins, goalkeepers = saves, others = value"
+  },
+  "stories": {
+   "risk_reward": "highest-PAR 2025-26 player (PAR v2) whose group's USED risk metrics include a turnover-cost metric or promising attacks ended, excluding centre-backs and goalkeepers, with turnover cost per 90 percentile >= 85 AND value gained per 90 percentile >= 90 (both within group peers, 2025-26)",
+   "club_dependency": "the 2025-26 club with the highest share of its positive PAR carried by its top player (PAR v2)",
+   "transfer_room": "the top hidden gem (2025-26, v2 rule); once market values exist (app/data/market/bargains.json), the top bargain instead"
+  },
+  "matrix": {
+   "GK": {
+    "tackles_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning the ball back in a challenge)."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (reading passes and cutting them out)."
+    },
+    "interceptions_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (interceptions adjusted for how much the opponent has the ball)."
+    },
+    "tackles_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (tackles won adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (picking up loose balls, the base of regaining possession)."
+    },
+    "recoveries_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (recoveries adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_own_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (mopping up loose balls near his own goal)."
+    },
+    "recoveries_mid_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (regaining loose balls in midfield)."
+    },
+    "recoveries_final_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (regaining the ball high up the pitch)."
+    },
+    "high_regains_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning the ball in the final third, close to goal)."
+    },
+    "shots_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (putting his body in front of shots)."
+    },
+    "xg_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (how much shot danger his blocks removed)."
+    },
+    "clearances_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (getting the ball out of danger)."
+    },
+    "clearances_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (clearances adjusted for how much the opponent has the ball)."
+    },
+    "headed_clearance_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (how many of his clearances are headers (style))."
+    },
+    "aerials_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning headers)."
+    },
+    "aerial_win_pct": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (share of headers won)."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning headers in the opponent box (set pieces, crosses))."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning more headers than the situations predict)."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning more headers than the situations predict, per duel)."
+    },
+    "ground_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning more ground duels than the situations predict)."
+    },
+    "dribbled_past_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (how often a dribbler gets past him)."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (dribbled past more than the situations predict)."
+    },
+    "fouls_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (fouls conceded (discipline, free kicks given away))."
+    },
+    "errors_shot_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a goalkeeper: mistakes that hand the opponent a shot."
+    },
+    "errors_goal_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a goalkeeper: mistakes that hand the opponent a goal (very rare)."
+    },
+    "threat_removed_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (danger his defensive actions take away)."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (total value of his defending (possession value))."
+    },
+    "prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (passes that move the ball well forward)."
+    },
+    "prog_carries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (running with the ball well forward)."
+    },
+    "passes_final_third_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: getting the ball into the final third."
+    },
+    "passes_into_box_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (passes into the penalty box)."
+    },
+    "pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (completing passes harder than average (passing vs expected))."
+    },
+    "pcoe_long_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (completing long passes harder than average)."
+    },
+    "turnovers_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: a goalkeeper's raw ball losses are mostly long kicks contested by design; turnover cost measures the danger instead."
+    },
+    "pv_passing_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value his passing adds (possession value))."
+    },
+    "pv_carrying_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value his carrying adds (possession value))."
+    },
+    "xa_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: goalkeepers do not set up chances."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (actions that lead to a shot (shot-creating actions))."
+    },
+    "crosses_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (delivery from wide)."
+    },
+    "npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: goalkeepers do not shoot."
+    },
+    "np_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (how often he shoots, penalties excluded)."
+    },
+    "xg_per_shot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (average quality of his chances)."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (finishing above or below his chances (very noisy over one season))."
+    },
+    "box_touches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (getting on the ball in the opponent box)."
+    },
+    "take_ons_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: goalkeepers do not dribble past players."
+    },
+    "take_on_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: goalkeepers do not dribble past players."
+    },
+    "pv_shooting_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value of his shooting (possession value))."
+    },
+    "pv_dribbling_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value of his dribbling (possession value))."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a goalkeeper: how many shots on target he faces (team context)."
+    },
+    "gk_psxg_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a goalkeeper: how dangerous the shots he faces are (team context)."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: goals saved beyond what the shots predicted (noisy over one season)."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: goals saved beyond expectation per shot on target (noisy over one season)."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a goalkeeper: goals prevented from a model that was not kept."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: save percentage above expected (the same numbers as goals prevented per shot on target)."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: coming for crosses and claiming or punching them."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: leaving his box to clear danger behind the defence."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: completing long distribution harder than average."
+    },
+    "gk_launch_share": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a goalkeeper: how often he kicks long (style, depends on the team)."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: distribution that moves the ball well forward."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (cutting out passes in his own half)."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (clearing the ball from his own box)."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (defending in his own box (tackles, interceptions, clearances, blocks))."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (own-box defending adjusted for opponent possession)."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (winning headers in his own box)."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value of his ball winning (tackles, interceptions, recoveries))."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (high regains adjusted for opponent possession)."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (chance quality from set pieces)."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a goalkeeper: crosses claimed or punched."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (open-play passes that lead to a shot)."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (set-piece deliveries that lead to a shot (depends on who takes them))."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a goalkeeper: goals prevented from the newer shot model (test pending)."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a goalkeeper: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a goalkeeper: danger from his lost balls per 100 touches (fair to players who see a lot of the ball)."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (danger from balls he loses in his own third)."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (danger from balls he loses in his own half)."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (danger from balls he loses in the middle third)."
+    },
+    "promising_ended_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (promising attacks that end on his lost ball or failed action)."
+    },
+    "promising_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (promising attacks he ends, compared with what his situations predict)."
+    },
+    "gains_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value his successful actions add (possession value gained))."
+    },
+    "losses_size_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (value lost on his failed actions)."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a goalkeeper is judged here (how unusual his profile is (harder to predict at a new club))."
+    }
+   },
+   "CB": {
+    "tackles_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning the ball back in a challenge."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: reading passes and cutting them out."
+    },
+    "interceptions_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: interceptions adjusted for how much the opponent has the ball."
+    },
+    "tackles_won_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: tackles won adjusted for how much the opponent has the ball."
+    },
+    "recoveries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: picking up loose balls, the base of regaining possession."
+    },
+    "recoveries_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (recoveries adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_own_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a centre-back: mopping up loose balls near his own goal."
+    },
+    "recoveries_mid_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (regaining loose balls in midfield)."
+    },
+    "recoveries_final_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (regaining the ball high up the pitch)."
+    },
+    "high_regains_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (winning the ball in the final third, close to goal)."
+    },
+    "shots_blocked_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: putting his body in front of shots."
+    },
+    "xg_blocked_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: how much shot danger his blocks removed."
+    },
+    "clearances_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: getting the ball out of danger."
+    },
+    "clearances_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: clearances adjusted for how much the opponent has the ball."
+    },
+    "headed_clearance_share": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a centre-back: how many of his clearances are headers (style)."
+    },
+    "aerials_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning headers."
+    },
+    "aerial_win_pct": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: share of headers won."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning headers in the opponent box (set pieces, crosses)."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning more headers than the situations predict."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning more headers than the situations predict, per duel."
+    },
+    "ground_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning more ground duels than the situations predict."
+    },
+    "dribbled_past_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a centre-back: how often a dribbler gets past him."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a centre-back: dribbled past more than the situations predict."
+    },
+    "fouls_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a centre-back: fouls conceded (discipline, free kicks given away)."
+    },
+    "errors_shot_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a centre-back: mistakes that hand the opponent a shot."
+    },
+    "errors_goal_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a centre-back: mistakes that hand the opponent a goal (very rare)."
+    },
+    "threat_removed_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: danger his defensive actions take away."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: total value of his defending (possession value)."
+    },
+    "prog_passes_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: passes that move the ball well forward."
+    },
+    "prog_carries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (running with the ball well forward)."
+    },
+    "passes_final_third_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: getting the ball into the final third."
+    },
+    "passes_into_box_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (passes into the penalty box)."
+    },
+    "pcoe_per100": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a centre-back: completing passes harder than average (passing vs expected)."
+    },
+    "pcoe_long_per100": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: completing long passes harder than average."
+    },
+    "turnovers_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a centre-back: raw count of balls lost (depends on how much he has the ball and where; context only)."
+    },
+    "pv_passing_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: value his passing adds (possession value)."
+    },
+    "pv_carrying_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (value his carrying adds (possession value))."
+    },
+    "xa_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: chance creation is not a centre-back's job."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (actions that lead to a shot (shot-creating actions))."
+    },
+    "crosses_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (delivery from wide)."
+    },
+    "npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: open-play shooting is not a centre-back's job (set-piece threat is listed separately)."
+    },
+    "np_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: open-play shooting is not a centre-back's job."
+    },
+    "xg_per_shot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (average quality of his chances)."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (finishing above or below his chances (very noisy over one season))."
+    },
+    "box_touches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (getting on the ball in the opponent box)."
+    },
+    "take_ons_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: centre-backs are not asked to beat players."
+    },
+    "take_on_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: centre-backs are not asked to beat players."
+    },
+    "pv_shooting_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (value of his shooting (possession value))."
+    },
+    "pv_dribbling_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (value of his dribbling (possession value))."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (how many shots on target he faces (team context))."
+    },
+    "gk_psxg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (how dangerous the shots he faces are (team context))."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (goals saved beyond what the shots predicted (noisy over one season))."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (goals saved beyond expectation per shot on target (noisy over one season))."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (goals prevented from a model that was not kept)."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (save percentage above expected (the same numbers as goals prevented per shot on target))."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (coming for crosses and claiming or punching them)."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (leaving his box to clear danger behind the defence)."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (completing long distribution harder than average)."
+    },
+    "gk_launch_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (how often he kicks long (style, depends on the team))."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (distribution that moves the ball well forward)."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: cutting out passes in his own half."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: clearing the ball from his own box."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: defending in his own box (tackles, interceptions, clearances, blocks)."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: own-box defending adjusted for opponent possession."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: winning headers in his own box."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: value of his ball winning (tackles, interceptions, recoveries)."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (high regains adjusted for opponent possession)."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a centre-back: chance quality from set pieces."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (crosses claimed or punched)."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (open-play passes that lead to a shot)."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (set-piece deliveries that lead to a shot (depends on who takes them))."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (goals prevented from the newer shot model (test pending))."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a centre-back: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (danger from his lost balls per 100 touches (fair to players who see a lot of the ball))."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a centre-back: danger from balls he loses in his own third."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (danger from balls he loses in his own half)."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (danger from balls he loses in the middle third)."
+    },
+    "promising_ended_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: centre-backs are rarely involved in promising attacks."
+    },
+    "promising_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: centre-backs are rarely involved in promising attacks."
+    },
+    "gains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a centre-back: value his successful actions add (possession value gained)."
+    },
+    "losses_size_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a centre-back: value lost on his failed actions."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a centre-back is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a centre-back: how unusual his profile is (harder to predict at a new club)."
+    }
+   },
+   "FB": {
+    "tackles_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: winning the ball back in a challenge."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: reading passes and cutting them out."
+    },
+    "interceptions_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (interceptions adjusted for how much the opponent has the ball)."
+    },
+    "tackles_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (tackles won adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: picking up loose balls, the base of regaining possession."
+    },
+    "recoveries_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: recoveries adjusted for how much the opponent has the ball."
+    },
+    "recoveries_own_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (mopping up loose balls near his own goal)."
+    },
+    "recoveries_mid_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (regaining loose balls in midfield)."
+    },
+    "recoveries_final_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (regaining the ball high up the pitch)."
+    },
+    "high_regains_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (winning the ball in the final third, close to goal)."
+    },
+    "shots_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (putting his body in front of shots)."
+    },
+    "xg_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how much shot danger his blocks removed)."
+    },
+    "clearances_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a full-back: getting the ball out of danger."
+    },
+    "clearances_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (clearances adjusted for how much the opponent has the ball)."
+    },
+    "headed_clearance_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how many of his clearances are headers (style))."
+    },
+    "aerials_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: winning headers."
+    },
+    "aerial_win_pct": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (share of headers won)."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (winning headers in the opponent box (set pieces, crosses))."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: winning more headers than the situations predict."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (winning more headers than the situations predict, per duel)."
+    },
+    "ground_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: winning more ground duels than the situations predict."
+    },
+    "dribbled_past_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a full-back: how often a dribbler gets past him."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a full-back: dribbled past more than the situations predict."
+    },
+    "fouls_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: fouls conceded (discipline, free kicks given away)."
+    },
+    "errors_shot_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a full-back: mistakes that hand the opponent a shot."
+    },
+    "errors_goal_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (mistakes that hand the opponent a goal (very rare))."
+    },
+    "threat_removed_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (danger his defensive actions take away)."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (total value of his defending (possession value))."
+    },
+    "prog_passes_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: passes that move the ball well forward."
+    },
+    "prog_carries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: running with the ball well forward."
+    },
+    "passes_final_third_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: getting the ball into the final third."
+    },
+    "passes_into_box_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: passes into the penalty box."
+    },
+    "pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (completing passes harder than average (passing vs expected))."
+    },
+    "pcoe_long_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (completing long passes harder than average)."
+    },
+    "turnovers_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: raw count of balls lost (depends on how much he has the ball and where; context only)."
+    },
+    "pv_passing_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: value his passing adds (possession value)."
+    },
+    "pv_carrying_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: value his carrying adds (possession value)."
+    },
+    "xa_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: quality of the chances he sets up (expected assists)."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: actions that lead to a shot (shot-creating actions)."
+    },
+    "crosses_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: delivery from wide."
+    },
+    "npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a full-back: quality of his own chances, penalties excluded."
+    },
+    "np_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how often he shoots, penalties excluded)."
+    },
+    "xg_per_shot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (average quality of his chances)."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (finishing above or below his chances (very noisy over one season))."
+    },
+    "box_touches_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: getting on the ball in the opponent box."
+    },
+    "take_ons_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a full-back: trying to beat a player."
+    },
+    "take_on_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (share of take-ons that beat the player)."
+    },
+    "pv_shooting_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (value of his shooting (possession value))."
+    },
+    "pv_dribbling_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (value of his dribbling (possession value))."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how many shots on target he faces (team context))."
+    },
+    "gk_psxg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how dangerous the shots he faces are (team context))."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (goals saved beyond what the shots predicted (noisy over one season))."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (goals saved beyond expectation per shot on target (noisy over one season))."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (goals prevented from a model that was not kept)."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (save percentage above expected (the same numbers as goals prevented per shot on target))."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (coming for crosses and claiming or punching them)."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (leaving his box to clear danger behind the defence)."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (completing long distribution harder than average)."
+    },
+    "gk_launch_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (how often he kicks long (style, depends on the team))."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (distribution that moves the ball well forward)."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (cutting out passes in his own half)."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (clearing the ball from his own box)."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a full-back: defending in his own box (tackles, interceptions, clearances, blocks)."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (own-box defending adjusted for opponent possession)."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (winning headers in his own box)."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (value of his ball winning (tackles, interceptions, recoveries))."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (high regains adjusted for opponent possession)."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (chance quality from set pieces)."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (crosses claimed or punched)."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: open-play passes that lead to a shot."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (set-piece deliveries that lead to a shot (depends on who takes them))."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (goals prevented from the newer shot model (test pending))."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: danger from his lost balls per 100 touches (fair to players who see a lot of the ball)."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (danger from balls he loses in his own third)."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a full-back: danger from balls he loses in his own half."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (danger from balls he loses in the middle third)."
+    },
+    "promising_ended_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: promising attacks that end on his lost ball or failed action."
+    },
+    "promising_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: promising attacks he ends, compared with what his situations predict."
+    },
+    "gains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a full-back: value his successful actions add (possession value gained)."
+    },
+    "losses_size_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a full-back: value lost on his failed actions."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a full-back is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a full-back: how unusual his profile is (harder to predict at a new club)."
+    }
+   },
+   "DM/CM": {
+    "tackles_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: winning the ball back in a challenge."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: reading passes and cutting them out."
+    },
+    "interceptions_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: interceptions adjusted for how much the opponent has the ball."
+    },
+    "tackles_won_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: tackles won adjusted for how much the opponent has the ball."
+    },
+    "recoveries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: picking up loose balls, the base of regaining possession."
+    },
+    "recoveries_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: recoveries adjusted for how much the opponent has the ball."
+    },
+    "recoveries_own_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (mopping up loose balls near his own goal)."
+    },
+    "recoveries_mid_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: regaining loose balls in midfield."
+    },
+    "recoveries_final_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (regaining the ball high up the pitch)."
+    },
+    "high_regains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: winning the ball in the final third, close to goal."
+    },
+    "shots_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (putting his body in front of shots)."
+    },
+    "xg_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how much shot danger his blocks removed)."
+    },
+    "clearances_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (getting the ball out of danger)."
+    },
+    "clearances_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (clearances adjusted for how much the opponent has the ball)."
+    },
+    "headed_clearance_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how many of his clearances are headers (style))."
+    },
+    "aerials_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a central midfielder: winning headers."
+    },
+    "aerial_win_pct": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a central midfielder: share of headers won."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (winning headers in the opponent box (set pieces, crosses))."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (winning more headers than the situations predict)."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (winning more headers than the situations predict, per duel)."
+    },
+    "ground_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: winning more ground duels than the situations predict."
+    },
+    "dribbled_past_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a central midfielder: how often a dribbler gets past him."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (dribbled past more than the situations predict)."
+    },
+    "fouls_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: fouls conceded (discipline, free kicks given away)."
+    },
+    "errors_shot_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a central midfielder: mistakes that hand the opponent a shot."
+    },
+    "errors_goal_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (mistakes that hand the opponent a goal (very rare))."
+    },
+    "threat_removed_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (danger his defensive actions take away)."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (total value of his defending (possession value))."
+    },
+    "prog_passes_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: passes that move the ball well forward."
+    },
+    "prog_carries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: running with the ball well forward."
+    },
+    "passes_final_third_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: getting the ball into the final third."
+    },
+    "passes_into_box_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: passes into the penalty box."
+    },
+    "pcoe_per100": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: completing passes harder than average (passing vs expected)."
+    },
+    "pcoe_long_per100": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: completing long passes harder than average."
+    },
+    "turnovers_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: raw count of balls lost (depends on how much he has the ball and where; context only)."
+    },
+    "pv_passing_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: value his passing adds (possession value)."
+    },
+    "pv_carrying_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: value his carrying adds (possession value)."
+    },
+    "xa_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: quality of the chances he sets up (expected assists)."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: actions that lead to a shot (shot-creating actions)."
+    },
+    "crosses_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (delivery from wide)."
+    },
+    "npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a central midfielder: quality of his own chances, penalties excluded."
+    },
+    "np_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how often he shoots, penalties excluded)."
+    },
+    "xg_per_shot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (average quality of his chances)."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (finishing above or below his chances (very noisy over one season))."
+    },
+    "box_touches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (getting on the ball in the opponent box)."
+    },
+    "take_ons_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (trying to beat a player)."
+    },
+    "take_on_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (share of take-ons that beat the player)."
+    },
+    "pv_shooting_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (value of his shooting (possession value))."
+    },
+    "pv_dribbling_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (value of his dribbling (possession value))."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how many shots on target he faces (team context))."
+    },
+    "gk_psxg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how dangerous the shots he faces are (team context))."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (goals saved beyond what the shots predicted (noisy over one season))."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (goals saved beyond expectation per shot on target (noisy over one season))."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (goals prevented from a model that was not kept)."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (save percentage above expected (the same numbers as goals prevented per shot on target))."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (coming for crosses and claiming or punching them)."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (leaving his box to clear danger behind the defence)."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (completing long distribution harder than average)."
+    },
+    "gk_launch_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (how often he kicks long (style, depends on the team))."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (distribution that moves the ball well forward)."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (cutting out passes in his own half)."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (clearing the ball from his own box)."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (defending in his own box (tackles, interceptions, clearances, blocks))."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (own-box defending adjusted for opponent possession)."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (winning headers in his own box)."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: value of his ball winning (tackles, interceptions, recoveries)."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (high regains adjusted for opponent possession)."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (chance quality from set pieces)."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (crosses claimed or punched)."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: open-play passes that lead to a shot."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (set-piece deliveries that lead to a shot (depends on who takes them))."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (goals prevented from the newer shot model (test pending))."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: danger from his lost balls per 100 touches (fair to players who see a lot of the ball)."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a central midfielder: danger from balls he loses in his own third."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (danger from balls he loses in his own half)."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a central midfielder: danger from balls he loses in the middle third."
+    },
+    "promising_ended_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: promising attacks that end on his lost ball or failed action."
+    },
+    "promising_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: promising attacks he ends, compared with what his situations predict."
+    },
+    "gains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a central midfielder: value his successful actions add (possession value gained)."
+    },
+    "losses_size_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a central midfielder: value lost on his failed actions."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a central midfielder is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a central midfielder: how unusual his profile is (harder to predict at a new club)."
+    }
+   },
+   "AM": {
+    "tackles_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (winning the ball back in a challenge)."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (reading passes and cutting them out)."
+    },
+    "interceptions_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (interceptions adjusted for how much the opponent has the ball)."
+    },
+    "tackles_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (tackles won adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (picking up loose balls, the base of regaining possession)."
+    },
+    "recoveries_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (recoveries adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_own_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (mopping up loose balls near his own goal)."
+    },
+    "recoveries_mid_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (regaining loose balls in midfield)."
+    },
+    "recoveries_final_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: regaining the ball high up the pitch."
+    },
+    "high_regains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: winning the ball in the final third, close to goal."
+    },
+    "shots_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (putting his body in front of shots)."
+    },
+    "xg_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how much shot danger his blocks removed)."
+    },
+    "clearances_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: clearing the ball is not an attacking midfielder's job."
+    },
+    "clearances_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (clearances adjusted for how much the opponent has the ball)."
+    },
+    "headed_clearance_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how many of his clearances are headers (style))."
+    },
+    "aerials_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: headers are not an attacking midfielder's job."
+    },
+    "aerial_win_pct": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (share of headers won)."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (winning headers in the opponent box (set pieces, crosses))."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (winning more headers than the situations predict)."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (winning more headers than the situations predict, per duel)."
+    },
+    "ground_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (winning more ground duels than the situations predict)."
+    },
+    "dribbled_past_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how often a dribbler gets past him)."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (dribbled past more than the situations predict)."
+    },
+    "fouls_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: fouls conceded (discipline, free kicks given away)."
+    },
+    "errors_shot_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (mistakes that hand the opponent a shot)."
+    },
+    "errors_goal_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (mistakes that hand the opponent a goal (very rare))."
+    },
+    "threat_removed_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (danger his defensive actions take away)."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (total value of his defending (possession value))."
+    },
+    "prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (passes that move the ball well forward)."
+    },
+    "prog_carries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: running with the ball well forward."
+    },
+    "passes_final_third_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: getting the ball into the final third."
+    },
+    "passes_into_box_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: passes into the penalty box."
+    },
+    "pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (completing passes harder than average (passing vs expected))."
+    },
+    "pcoe_long_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (completing long passes harder than average)."
+    },
+    "turnovers_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: raw count of balls lost (depends on how much he has the ball and where; context only)."
+    },
+    "pv_passing_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: value his passing adds (possession value)."
+    },
+    "pv_carrying_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: value his carrying adds (possession value)."
+    },
+    "xa_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: quality of the chances he sets up (expected assists)."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: actions that lead to a shot (shot-creating actions)."
+    },
+    "crosses_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (delivery from wide)."
+    },
+    "npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: quality of his own chances, penalties excluded."
+    },
+    "np_shots_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: how often he shoots, penalties excluded."
+    },
+    "xg_per_shot": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: average quality of his chances."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: finishing above or below his chances (very noisy over one season)."
+    },
+    "box_touches_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: getting on the ball in the opponent box."
+    },
+    "take_ons_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: trying to beat a player."
+    },
+    "take_on_success": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: share of take-ons that beat the player."
+    },
+    "pv_shooting_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: value of his shooting (possession value)."
+    },
+    "pv_dribbling_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: value of his dribbling (possession value)."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how many shots on target he faces (team context))."
+    },
+    "gk_psxg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how dangerous the shots he faces are (team context))."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (goals saved beyond what the shots predicted (noisy over one season))."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (goals saved beyond expectation per shot on target (noisy over one season))."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (goals prevented from a model that was not kept)."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (save percentage above expected (the same numbers as goals prevented per shot on target))."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (coming for crosses and claiming or punching them)."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (leaving his box to clear danger behind the defence)."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (completing long distribution harder than average)."
+    },
+    "gk_launch_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (how often he kicks long (style, depends on the team))."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (distribution that moves the ball well forward)."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (cutting out passes in his own half)."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (clearing the ball from his own box)."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (defending in his own box (tackles, interceptions, clearances, blocks))."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (own-box defending adjusted for opponent possession)."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (winning headers in his own box)."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (value of his ball winning (tackles, interceptions, recoveries))."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: high regains adjusted for opponent possession."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (chance quality from set pieces)."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (crosses claimed or punched)."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: open-play passes that lead to a shot."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: set-piece deliveries that lead to a shot (depends on who takes them)."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (goals prevented from the newer shot model (test pending))."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a attacking midfielder: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a attacking midfielder: danger from his lost balls per 100 touches (fair to players who see a lot of the ball)."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (danger from balls he loses in his own third)."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (danger from balls he loses in his own half)."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (danger from balls he loses in the middle third)."
+    },
+    "promising_ended_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: promising attacks that end on his lost ball or failed action."
+    },
+    "promising_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a attacking midfielder: promising attacks he ends, compared with what his situations predict."
+    },
+    "gains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a attacking midfielder: value his successful actions add (possession value gained)."
+    },
+    "losses_size_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: value lost on his failed actions."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a attacking midfielder is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a attacking midfielder: how unusual his profile is (harder to predict at a new club)."
+    }
+   },
+   "W": {
+    "tackles_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a winger: winning the ball back in a challenge."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (reading passes and cutting them out)."
+    },
+    "interceptions_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (interceptions adjusted for how much the opponent has the ball)."
+    },
+    "tackles_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (tackles won adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (picking up loose balls, the base of regaining possession)."
+    },
+    "recoveries_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (recoveries adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_own_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (mopping up loose balls near his own goal)."
+    },
+    "recoveries_mid_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (regaining loose balls in midfield)."
+    },
+    "recoveries_final_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: regaining the ball high up the pitch."
+    },
+    "high_regains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: winning the ball in the final third, close to goal."
+    },
+    "shots_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (putting his body in front of shots)."
+    },
+    "xg_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how much shot danger his blocks removed)."
+    },
+    "clearances_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: clearing the ball is not a winger's job."
+    },
+    "clearances_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (clearances adjusted for how much the opponent has the ball)."
+    },
+    "headed_clearance_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how many of his clearances are headers (style))."
+    },
+    "aerials_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (winning headers)."
+    },
+    "aerial_win_pct": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (share of headers won)."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (winning headers in the opponent box (set pieces, crosses))."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (winning more headers than the situations predict)."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (winning more headers than the situations predict, per duel)."
+    },
+    "ground_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (winning more ground duels than the situations predict)."
+    },
+    "dribbled_past_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how often a dribbler gets past him)."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (dribbled past more than the situations predict)."
+    },
+    "fouls_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a winger: fouls conceded (discipline, free kicks given away)."
+    },
+    "errors_shot_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (mistakes that hand the opponent a shot)."
+    },
+    "errors_goal_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (mistakes that hand the opponent a goal (very rare))."
+    },
+    "threat_removed_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (danger his defensive actions take away)."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (total value of his defending (possession value))."
+    },
+    "prog_passes_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a winger: passes that move the ball well forward."
+    },
+    "prog_carries_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: running with the ball well forward."
+    },
+    "passes_final_third_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (getting the ball into the final third)."
+    },
+    "passes_into_box_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: passes into the penalty box."
+    },
+    "pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (completing passes harder than average (passing vs expected))."
+    },
+    "pcoe_long_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (completing long passes harder than average)."
+    },
+    "turnovers_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a winger: raw count of balls lost (depends on how much he has the ball and where; context only)."
+    },
+    "pv_passing_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: value his passing adds (possession value)."
+    },
+    "pv_carrying_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: value his carrying adds (possession value)."
+    },
+    "xa_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: quality of the chances he sets up (expected assists)."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: actions that lead to a shot (shot-creating actions)."
+    },
+    "crosses_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: delivery from wide."
+    },
+    "npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: quality of his own chances, penalties excluded."
+    },
+    "np_shots_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: how often he shoots, penalties excluded."
+    },
+    "xg_per_shot": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "context",
+     "reason": "Context for a winger: average quality of his chances."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a winger: finishing above or below his chances (very noisy over one season)."
+    },
+    "box_touches_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: getting on the ball in the opponent box."
+    },
+    "take_ons_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: trying to beat a player."
+    },
+    "take_on_success": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: share of take-ons that beat the player."
+    },
+    "pv_shooting_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: value of his shooting (possession value)."
+    },
+    "pv_dribbling_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: value of his dribbling (possession value)."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how many shots on target he faces (team context))."
+    },
+    "gk_psxg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how dangerous the shots he faces are (team context))."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (goals saved beyond what the shots predicted (noisy over one season))."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (goals saved beyond expectation per shot on target (noisy over one season))."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (goals prevented from a model that was not kept)."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (save percentage above expected (the same numbers as goals prevented per shot on target))."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (coming for crosses and claiming or punching them)."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (leaving his box to clear danger behind the defence)."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (completing long distribution harder than average)."
+    },
+    "gk_launch_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (how often he kicks long (style, depends on the team))."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (distribution that moves the ball well forward)."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (cutting out passes in his own half)."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (clearing the ball from his own box)."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (defending in his own box (tackles, interceptions, clearances, blocks))."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (own-box defending adjusted for opponent possession)."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (winning headers in his own box)."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: value of his ball winning (tackles, interceptions, recoveries)."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: high regains adjusted for opponent possession."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (chance quality from set pieces)."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (crosses claimed or punched)."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: open-play passes that lead to a shot."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a winger: set-piece deliveries that lead to a shot (depends on who takes them)."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (goals prevented from the newer shot model (test pending))."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a winger: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a winger: danger from his lost balls per 100 touches (fair to players who see a lot of the ball)."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (danger from balls he loses in his own third)."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (danger from balls he loses in his own half)."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (danger from balls he loses in the middle third)."
+    },
+    "promising_ended_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a winger: promising attacks that end on his lost ball or failed action."
+    },
+    "promising_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a winger: promising attacks he ends, compared with what his situations predict."
+    },
+    "gains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a winger: value his successful actions add (possession value gained)."
+    },
+    "losses_size_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a winger: value lost on his failed actions."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a winger is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a winger: how unusual his profile is (harder to predict at a new club)."
+    }
+   },
+   "ST": {
+    "tackles_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: tackling is not a striker's job (pressing is measured by high regains)."
+    },
+    "tackle_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how often his tackles beat the dribbler (noisy share))."
+    },
+    "interceptions_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (reading passes and cutting them out)."
+    },
+    "interceptions_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (interceptions adjusted for how much the opponent has the ball)."
+    },
+    "tackles_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (tackles won adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (picking up loose balls, the base of regaining possession)."
+    },
+    "recoveries_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (recoveries adjusted for how much the opponent has the ball)."
+    },
+    "recoveries_own_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (mopping up loose balls near his own goal)."
+    },
+    "recoveries_mid_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (regaining loose balls in midfield)."
+    },
+    "recoveries_final_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: regaining the ball high up the pitch."
+    },
+    "high_regains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: winning the ball in the final third, close to goal."
+    },
+    "shots_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (putting his body in front of shots)."
+    },
+    "xg_blocked_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how much shot danger his blocks removed)."
+    },
+    "clearances_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (getting the ball out of danger)."
+    },
+    "clearances_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (clearances adjusted for how much the opponent has the ball)."
+    },
+    "headed_clearance_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how many of his clearances are headers (style))."
+    },
+    "aerials_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: winning headers."
+    },
+    "aerial_win_pct": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (share of headers won)."
+    },
+    "aerial_win_pct_own_box": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (share of headers won in his own box)."
+    },
+    "aerials_opp_box_won_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: winning headers in the opponent box (set pieces, crosses)."
+    },
+    "aerial_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (winning more headers than the situations predict)."
+    },
+    "aerial_above_exp_per_duel": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: winning more headers than the situations predict, per duel."
+    },
+    "ground_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (winning more ground duels than the situations predict)."
+    },
+    "dribbled_past_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how often a dribbler gets past him)."
+    },
+    "dribbled_past_above_exp_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (dribbled past more than the situations predict)."
+    },
+    "fouls_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a striker: fouls conceded (discipline, free kicks given away)."
+    },
+    "errors_shot_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (mistakes that hand the opponent a shot)."
+    },
+    "errors_goal_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (mistakes that hand the opponent a goal (very rare))."
+    },
+    "threat_removed_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (danger his defensive actions take away)."
+    },
+    "attack_started_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (attacks his defensive actions start)."
+    },
+    "pv_defending_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (total value of his defending (possession value))."
+    },
+    "prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: a striker's passing is judged by link-up (passing vs expected), not progression."
+    },
+    "prog_carries_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (running with the ball well forward)."
+    },
+    "passes_final_third_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (getting the ball into the final third)."
+    },
+    "passes_into_box_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (passes into the penalty box)."
+    },
+    "pcoe_per100": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: completing passes harder than average (passing vs expected)."
+    },
+    "pcoe_long_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (completing long passes harder than average)."
+    },
+    "turnovers_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a striker: raw count of balls lost (depends on how much he has the ball and where; context only)."
+    },
+    "pv_passing_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (value his passing adds (possession value))."
+    },
+    "pv_carrying_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (value his carrying adds (possession value))."
+    },
+    "xa_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: quality of the chances he sets up (expected assists)."
+    },
+    "key_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (passes that lead to a shot)."
+    },
+    "sca_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: actions that lead to a shot (shot-creating actions)."
+    },
+    "crosses_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (delivery from wide)."
+    },
+    "npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: quality of his own chances, penalties excluded."
+    },
+    "np_shots_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: how often he shoots, penalties excluded."
+    },
+    "xg_per_shot": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: average quality of his chances."
+    },
+    "goals_minus_xg_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a striker: finishing above or below his chances (very noisy over one season)."
+    },
+    "box_touches_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: getting on the ball in the opponent box."
+    },
+    "take_ons_p90": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a striker: trying to beat a player."
+    },
+    "take_on_success": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (share of take-ons that beat the player)."
+    },
+    "pv_shooting_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: value of his shooting (possession value)."
+    },
+    "pv_dribbling_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (value of his dribbling (possession value))."
+    },
+    "gk_sot_faced_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how many shots on target he faces (team context))."
+    },
+    "gk_psxg_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how dangerous the shots he faces are (team context))."
+    },
+    "gk_goals_prevented_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (goals saved beyond what the shots predicted (noisy over one season))."
+    },
+    "gk_goals_prevented_per_sot": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (goals saved beyond expectation per shot on target (noisy over one season))."
+    },
+    "gk_goals_prevented_model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (goals prevented from a model that was not kept)."
+    },
+    "gk_save_pct_vs_exp": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (save percentage above expected (the same numbers as goals prevented per shot on target))."
+    },
+    "gk_cross_claim_rate": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (coming for crosses and claiming or punching them)."
+    },
+    "gk_sweeper_outside_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (leaving his box to clear danger behind the defence)."
+    },
+    "gk_long_pcoe_per100": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (completing long distribution harder than average)."
+    },
+    "gk_launch_share": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (how often he kicks long (style, depends on the team))."
+    },
+    "gk_prog_passes_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (distribution that moves the ball well forward)."
+    },
+    "interceptions_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (cutting out passes in his own half)."
+    },
+    "interceptions_own_half_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (own-half interceptions adjusted for opponent possession)."
+    },
+    "clearances_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (clearing the ball from his own box)."
+    },
+    "clearances_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (own-box clearances adjusted for opponent possession)."
+    },
+    "recoveries_own_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (own-third recoveries adjusted for opponent possession)."
+    },
+    "def_actions_own_box_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (defending in his own box (tackles, interceptions, clearances, blocks))."
+    },
+    "def_actions_own_box_padj": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (own-box defending adjusted for opponent possession)."
+    },
+    "dribbled_past_per_takeon": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (share of take-ons against him that beat him)."
+    },
+    "dribbled_past_padj": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (dribbled past, adjusted for opponent possession)."
+    },
+    "aerials_own_box_won_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (winning headers in his own box)."
+    },
+    "aerials_own_box_won_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (own-box headers won adjusted for opponent possession)."
+    },
+    "ball_winning_value_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (value of his ball winning (tackles, interceptions, recoveries))."
+    },
+    "ball_winning_value_padj": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (ball-winning value adjusted for opponent possession)."
+    },
+    "high_regains_padj": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: high regains adjusted for opponent possession."
+    },
+    "set_piece_npxg_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: chance quality from set pieces."
+    },
+    "gk_claims_punches_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (crosses claimed or punched)."
+    },
+    "set_piece_shots_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (shots from set pieces)."
+    },
+    "key_passes_open_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: open-play passes that lead to a shot."
+    },
+    "key_passes_setpiece_p90": {
+     "relevant": false,
+     "direction": "neutral",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (set-piece deliveries that lead to a shot (depends on who takes them))."
+    },
+    "aerial_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (headers won above expected (newer duel model, test pending))."
+    },
+    "ground_above_exp_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (ground duels won above expected (newer duel model, test pending))."
+    },
+    "gk_goals_prevented_v2model_p90": {
+     "relevant": false,
+     "direction": "higher is good",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (goals prevented from the newer shot model (test pending))."
+    },
+    "turnover_cost_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a striker: how much danger his lost balls hand the opponent, by where and how he loses it (expected non-penalty xG conceded per 90)."
+    },
+    "turnover_cost_per100": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (danger from his lost balls per 100 touches (fair to players who see a lot of the ball))."
+    },
+    "turnover_cost_own_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (danger from balls he loses in his own third)."
+    },
+    "turnover_cost_own_half_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (danger from balls he loses in his own half)."
+    },
+    "turnover_cost_mid_third_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (danger from balls he loses in the middle third)."
+    },
+    "promising_ended_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a striker: promising attacks that end on his lost ball or failed action."
+    },
+    "promising_above_exp_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "risk",
+     "reason": "Risk for a striker: promising attacks he ends, compared with what his situations predict."
+    },
+    "gains_p90": {
+     "relevant": true,
+     "direction": "higher is good",
+     "role": "strength",
+     "reason": "Strength for a striker: value his successful actions add (possession value gained)."
+    },
+    "losses_size_p90": {
+     "relevant": true,
+     "direction": "higher is bad",
+     "role": "context",
+     "reason": "Context for a striker: value lost on his failed actions."
+    },
+    "counters_conceded_p90": {
+     "relevant": false,
+     "direction": "higher is bad",
+     "role": null,
+     "reason": "Not relevant: not part of how a striker is judged here (counter-attacks after his turnovers)."
+    },
+    "unusualness": {
+     "relevant": true,
+     "direction": "neutral",
+     "role": "context",
+     "reason": "Context for a striker: how unusual his profile is (harder to predict at a new club)."
+    }
+   }
+  }
+ },
+ "settings_sha256": "f0b42c1063aa37def92b63e716361f10dc15f50055db4bfe8520da6a07e1051e"
+}
