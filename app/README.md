@@ -136,3 +136,13 @@ Movers · Models.
 - PCOE 2026-27 comes from the stored xpass-v1 test predictions (labelled "test season"); there is no 2026-27 player-table PCOE.
 - xDuel v2 and PSxG v2 values exist for the development seasons only (out-of-fold) and are not used in panels until the
   fresh-data test runs.
+
+## Club-specific transfer value (Part 1)
+
+The per-90 forecast never changes by club. `python src/club_value.py all` computes, for every 2025-26 pool player at every 2026-27 club:
+expected minutes (minutes model, club-grouped CV; the baseline was kept), whose minutes he takes (only players he outranks, lowest first),
+the club's points per goal (PAR Poisson model, bootstrap, shrunk toward b) and the club value with a 90% interval. Rules:
+`config/club_value.json` (committed first) and `config/club_value_amendment1.json` (labelled amendment). Outputs: `data/club_value/`,
+copied read-only to `app/data/club_value/`. The simulator shows four beats (level, minutes, what he adds, watch out for); the departure
+tool adds "next in the squad"; club pages list the players who would add the most points. Club value is DESCRIPTIVE. The mover check
+found the minutes rule less accurate than "same share as before"; the app says so next to every minutes estimate.

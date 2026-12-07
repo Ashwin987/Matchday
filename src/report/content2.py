@@ -565,3 +565,5 @@ def ch9(doc, P):
           f"the 2025-26 list.")
     doc.fig("dcards", "reports/visuals/par/diamonds_cards_2025-26.png",
             "Diamonds 2025-26 as game-style cards: overall rating, forecast PAR per 38, risk tags and the role they play like. Data: PAR v1 diamonds list.")
+    import content4
+    content4.club_value(doc, P)

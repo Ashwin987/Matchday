@@ -257,8 +257,12 @@ def test_departure_sentences(client):
     picks = d.head(25).player_id.tolist() + d.tail(10).player_id.tolist()
     for pid in picks:
         D = client.get("/v3/departure", params={"player": pid, "season": "2025-26", "replacement": 367185 if pid != 367185 else 123761}).json()
-        assert len(D["sentences"]) == 3
+        # replacement, average, next in the squad (club-value Part 1: the club's real depth chart), named
+        assert [x["mode"] for x in D["sentences"]] == ["replacement", "average", "next", "named"]
         for s in D["sentences"]:
+            if s["mode"] == "next" and "lo90" not in s["analyst"]:
+                assert "no next player in line" in s["scout"]
+                continue
             _check_departure(s)
         assert D["sentences"][0]["analyst"]["points"] == D["vs_replacement"]["points"]
 

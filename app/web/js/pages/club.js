@@ -58,12 +58,18 @@ export async function render(el, [tid], params) {
     h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, `Most-used XI (${C.formation})`), board(C, M),
       h("p", { class: "tiny muted", style: "margin-top:8px" }, "Most minutes per position slot this season; gold badge = points above a fringe player. Select a player to open his page.")]),
     await ifLeft(C)]));
-  // where to strengthen
-  el.append(sectionTitle("Where to strengthen", "Three weakest positions"), h("div", { class: "grid3" }, C.strengthen.map((w) => h("section", { class: "panel" }, [
+  // where to strengthen: best club value (Part 1), then hidden gems with their club value
+  const CV = C.club_value || {};
+  const pts = (x) => (x ? `${sg(x.club_points)} pts${A ? ` [${n1(x.club_points_lo90)}, ${n1(x.club_points_hi90)}]` : ""}` : "");
+  const pchip = (d, extra) => h("a", { class: "chip", href: `#/player/${d.player_id}`, style: "margin:4px 6px 0 0" }, [h("span", { class: "photo", style: "width:20px;height:20px;font-size:9px", "aria-hidden": "true" }, d.initials), `${d.name} · ${d.team}${extra ? ` · ${extra}` : ""}`]);
+  el.append(sectionTitle("Where to strengthen", "Three weakest positions"),
+    CV.available ? h("p", { class: "small muted" }, [verdictChip("DESCRIPTIVE", CV.verdict_plain), " ", CV.copy, " ", CV.note, A && CV.ppg ? ` Club points per goal ${CV.ppg.ppg.toFixed(3)} [${CV.ppg.ppg_lo90.toFixed(3)}, ${CV.ppg.ppg_hi90.toFixed(3)}].` : ""]) : null,
+    h("div", { class: "grid3" }, C.strengthen.map((w) => h("section", { class: "panel" }, [
     h("h3", {}, w.noun.charAt(0).toUpperCase() + w.noun.slice(1)), h("p", {}, w.scout), A ? h("p", { class: "tiny muted" }, `positional strength ${sg(w.points_per38, 2)} points per 38 vs a league-average group`) : null,
-    h("div", { class: "kicker", style: "margin-top:8px" }, "Diamonds (outside the big six)"),
-    ...(w.diamonds.length ? w.diamonds.map((d) => h("a", { class: "chip", href: `#/player/${d.player_id}`, style: "margin:4px 6px 0 0" }, [h("span", { class: "photo", style: "width:20px;height:20px;font-size:9px", "aria-hidden": "true" }, d.initials),
-      `${d.name} · ${d.team} · ${d.age}${A ? ` · ${sg(d.score_par38)}` : ""}`])) : [h("p", { class: "small muted" }, "No diamond in this position.")])]))));
+    CV.available ? h("div", { class: "kicker", style: "margin-top:8px" }, `Most points added to ${C.team}`) : null,
+    ...(CV.available ? (w.best_value.length ? w.best_value.map((d) => pchip(d, `${pts(d)} · ${d.label}`)) : [h("p", { class: "small muted" }, "Nobody would add points here.")]) : []),
+    h("div", { class: "kicker", style: "margin-top:8px" }, "Hidden gems (by performance)"),
+    ...(w.diamonds.length ? w.diamonds.map((d) => pchip(d, `${d.age}${A ? ` · gem score ${sg(d.score_par38)}` : ""}${d.club_value ? ` · ${pts(d.club_value)} here` : ""}`)) : [h("p", { class: "small muted" }, "No hidden gem in this position.")])]))));
   // rest defence
   if (C.rest_defence) {
     const R = C.rest_defence;

@@ -74,6 +74,16 @@ class V3:
         self.clubs = {c["team_id"]: c for c in json.loads((APP / "content" / "clubs.json").read_text(encoding="utf-8"))["clubs"]}
         self.scout = srv.store().scout
         self.sim_clubs = sorted({(c["team_id"], c["team"]) for c in next(iter(self.scout["cards"].values()))["clubs"]}, key=lambda x: x[1])
+        cv = APP / "data" / "club_value"
+        self.cv = None
+        if (cv / "club_value.parquet").exists():                       # Part 1: club-specific transfer value (src/club_value.py export)
+            T = pd.read_parquet(cv / "club_value.parquet")
+            self.cv = T.set_index(["player_id", "team_id"]).sort_index()
+            self.cv_minutes = json.loads((cv / "minutes.json").read_text(encoding="utf-8"))
+            self.cv_ppg = json.loads((cv / "ppg.json").read_text(encoding="utf-8"))
+            self.cv_ppg_club = {c["team_id"]: c for c in self.cv_ppg["clubs"]}
+            self.cv_meta = json.loads((cv / "meta.json").read_text(encoding="utf-8"))
+            self.cv_cfg = json.loads((ROOT / "config" / "club_value.json").read_text(encoding="utf-8"))["rules"]
 
 
 @lru_cache(maxsize=1)
@@ -125,10 +135,11 @@ def level_beat(pid: int) -> dict:
         why = "goalkeepers have no move forecast" if g == "GK" else "he has no earlier seasons for the move model"
         scout = (f"No move forecast ({why}): his own record, pulled toward the position average, is worth {n1(par38)} points a season "
                  f"more than a fringe {noun}. The same at every club.")
-    return {"id": "level", "title": "His level comes with him", "scout": scout, "flag": None if ok else "no M0 forecast",
+    return {"id": "level", "title": "His level per game comes with him", "scout": scout, "flag": None if ok else "no M0 forecast",
             "analyst": {"forecast_p90": fc, "forecast_lo90": fnum(x.m0_lo90) if ok else None, "forecast_hi90": fnum(x.m0_hi90) if ok else None,
                         "replacement_v2_p90": float(rep), "k_x_b": V.kb, "par38": par38, "par38_lo90": lo, "par38_hi90": hi,
                         "basis": x.score_basis, "group": g, "minutes_2025_26": float(x.minutes),
+                        "why_same_everywhere": "system fit was tested with 4 pre-registered designs and not proven: the per-90 forecast is not changed by club",
                         "model": "M0 shrinkage forecast (PAR pipeline, pv-v1.2, fitted on 2025-26); PAR v2 replacement level; k amendment 1"}}
 
 
@@ -188,15 +199,115 @@ def risk_beat(pid: int) -> dict:
                         "flag_from_pct": cut, "flagged": r["percentile"] >= cut, "exploratory": r.get("exploratory", False)}}
 
 
+CLUB_VALUE_COPY = ("Quality per game travels with a player; his value to a club depends on how much he'd play, who he'd replace, and how many points a "
+                   "goal is worth to that club.")
+
+
+def mins(x) -> str:
+    return f"{int(round(float(x) / 10.0) * 10):,}"
+
+
+def names(xs: list) -> str:
+    return join_words([f"{t['name']} ({mins(t['minutes'])})" for t in xs])
+
+
+def join_words(xs: list) -> str:
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def cv_row(pid: int, tid: int):
+    V = v3()
+    if V.cv is None or (pid, tid) not in V.cv.index:
+        return None
+    r = V.cv.loc[(pid, tid)]
+    d = r.to_dict()
+    d["takes"], d["depth"] = json.loads(r.takes), json.loads(r.depth)
+    return d
+
+
+def minutes_summary() -> dict:
+    V = v3()
+    M = V.cv_minutes
+    mc = M["mover_check"]
+    return {"kept": M["kept"], "folds_hgb_better": M["folds_hgb_better"], "cv_mean": M["cv_mean"], "cv": M["cv"], "keep_rule": M["keep_rule"],
+            "mover_check": {"n": mc["n"], "mae_rule": mc["mae_pipeline"], "mae_same_share": mc["mae_baseline_same_share"],
+                            "difference": mc["difference"], "ci95": mc["difference_ci95"], "registered": mc["registered"], "label": mc["label"]},
+            "scout": (f"Minutes are a rough guide: on {mc['n']} past transfers our minutes rule was "
+                      f"{'less' if mc['difference'] > 0 else 'more'} accurate than assuming a player keeps his old share of minutes."),
+            "cv_line": (f"Minutes model: {M['kept']} kept (HistGradientBoosting beat it in {M['folds_hgb_better']} of 5 club-grouped folds; "
+                        f"keep rule: all 5). Mean MAE {M['cv_mean']['mae_hgb']:.3f} vs {M['cv_mean']['mae_baseline']:.3f} (share of the group's minutes)."),
+            "mover_line": (f"Mover check ({mc['label']}): MAE {mc['mae_pipeline']:.3f} for the rule vs {mc['mae_baseline_same_share']:.3f} for 'same share "
+                           f"as before', difference {mc['difference']:+.3f}, 95% [{mc['difference_ci95'][0]:+.3f}, {mc['difference_ci95'][1]:+.3f}]."),
+            "amendment": "amendment 1 (playing time carried across clubs, one-slot cap)"}
+
+
+def minutes_beat(pid: int, club: int) -> dict:
+    V = v3()
+    r = cv_row(pid, club)
+    team = dict(V.sim_clubs).get(club)
+    if r is None:
+        return {"id": "minutes", "title": "How much he'd play", "scout": "No minutes estimate for this club.", "analyst": {}}
+    noun = GROUP_NOUN[r["group"]]
+    ms = minutes_summary()
+    assume = f"Assumes he plays his usual position ({noun})."
+    rng = f"likely between {mins(r['minutes_lo90'])} and {mins(r['minutes_hi90'])}"
+    if r["is_current"]:
+        scout = f"This is his current club: about {mins(r['minutes'])} minutes a season as a {r['label']}, {rng}."
+    elif r["n_group"] == 1:
+        scout = (f"{team} have not used a {noun} in {r['squad_season']} so far, so in his usual position there are no minutes to take: "
+                 f"{r['label']}.")
+    elif r["outranks"] == 0:
+        scout = (f"{r['label'].capitalize()}: every {noun} in {team}'s squad rates higher on our forecast, so he would not take anyone's minutes.")
+    else:
+        scout = (f"{r['label'].capitalize()}: about {mins(r['minutes'])} minutes a season, {rng}. "
+                 f"He would take minutes from {names(r['takes'])}.")
+    return {"id": "minutes", "title": "How much he'd play", "scout": f"{scout} {assume}", "label": r["label"], "caveat": ms["scout"],
+            "analyst": {"slotted_as": r["group"], "label": r["label"], "minutes": r["minutes"], "minutes_lo90": r["minutes_lo90"],
+                        "minutes_hi90": r["minutes_hi90"], "model_minutes": r["model_minutes"], "outranked_minutes": r["outranked_minutes"],
+                        "rank_in_group": r["rank"], "players_in_group": r["n_group"], "club_slots": r["slots"], "available_minutes": r["available_minutes"],
+                        "squad_season": r["squad_season"], "takes": r["takes"], "depth_chart": r["depth"], "is_current": bool(r["is_current"]),
+                        "labels": V.cv_cfg["step1_1_minutes"]["d_hypothetical"]["labels"]["basis"], "cv": ms["cv_line"], "mover_check": ms["mover_line"],
+                        "rule": V.cv_cfg["step1_2_replaces"]["rule"], "version": ms["amendment"]}}
+
+
+def adds_beat(pid: int, club: int, par38: float | None = None) -> dict:
+    V = v3()
+    r = cv_row(pid, club)
+    team = dict(V.sim_clubs).get(club)
+    title = f"What he adds to {team}"
+    if r is None:
+        return {"id": "adds", "title": title, "scout": "No club value for this club.", "analyst": {}}
+    pc = V.cv_ppg_club[club]
+    pts, lo, hi = r["club_points"], r["club_points_lo90"], r["club_points_hi90"]
+    if r["is_current"]:
+        scout = f"This is his current club, so a move here adds nothing new; see his page for what he is worth to {team} now."
+    elif pts <= 0:
+        scout = f"No extra points: he would not replace anyone in {team}'s squad in his usual position."
+    else:
+        scout = f"About {n1(pts)} extra league points a season for {team}, {likely(lo, hi)}."
+    return {"id": "adds", "title": title, "scout": scout, "copy": CLUB_VALUE_COPY, "verdict": "DESCRIPTIVE", "verdict_plain": verdict_word("DESCRIPTIVE"),
+            "label": "Description: model-derived, not yet validated as a forecast of points",
+            "analyst": {"club_points": pts, "club_points_lo90": lo, "club_points_hi90": hi, "upgrade_goals": r["upgrade_goals"],
+                        "club_points_per_goal": pc["ppg"], "club_points_per_goal_lo90": pc["ppg_lo90"], "club_points_per_goal_hi90": pc["ppg_hi90"],
+                        "league_points_per_goal_b": V.cv_ppg["b"], "poisson_factor": pc["f"], "shrinkage_weight": pc["w"], "ppg_flag": pc["flag"],
+                        "forecast_p90": r["forecast_p90"], "takes": r["takes"], "vs_replacement_par38_context": par38,
+                        "formula": V.cv_cfg["step1_4_club_value"]["rule"], "version": "club-value v1, amendment 1"}}
+
+
 def simulate(player: int, club: int) -> dict:
     V = v3()
     x = V.pool[V.pool.player_id == player]
     if x.empty:
         raise HTTPException(404, "the simulator needs a 2025-26 unit with 900+ minutes")
     x = x.iloc[0]
-    beats = [level_beat(player), job_beat(player, club), risk_beat(player)]
+    lv = level_beat(player)
+    if V.cv is not None:
+        beats = [lv, minutes_beat(player, club), adds_beat(player, club, lv["analyst"]["par38"]), risk_beat(player)]
+    else:
+        beats = [lv, job_beat(player, club), risk_beat(player)]
     return {"player_id": int(player), "name": x.player_name, "team": x.team, "team_id": int(x.team_id), "group": x.group, "club_id": int(club),
-            "club": dict(V.sim_clubs)[club], "beats": beats, "photo": photo_url(player), "initials": initials(x.player_name)}
+            "club": dict(V.sim_clubs)[club], "beats": beats, "photo": photo_url(player), "initials": initials(x.player_name),
+            "copy": CLUB_VALUE_COPY, "job": job_beat(player, club) if V.cv is not None else None}
 
 
 # ---------------------------------------------------------------------------------------------- departure
@@ -215,11 +326,46 @@ def departure_sentence(d: dict, mode: str, noun: str) -> dict:
             "analyst": {"points": pts, "lo90": lo, "hi90": hi, "minutes": d["minutes"], "who": who}}
 
 
+def depth_chart(player: int, season: str, team_id: int) -> dict:
+    """the club's real depth chart in his group that season: group-mates ranked by shrunk season value/90 (900 pseudo-minutes toward the
+    group-season mean); 'next' = the highest-ranked group-mate ranked below him (config/club_value.json step1_5_app.departure_next)."""
+    P = srv.store_par().par
+    me = P[(P.player_id == player) & (P.season == season) & (P.team_id == team_id)].sort_values("minutes").iloc[-1]
+    G = P[(P.season == season) & (P.group == me.group)]
+    gm = G.rating_value.sum() / G.minutes.sum() * 90
+    d = G[G.team_id == team_id].copy()
+    d["v"] = (d.rating_value + 10 * gm) / (d.minutes + 900) * 90
+    d = d.sort_values("v", ascending=False)
+    mine = float(d[d.player_id == player].v.iloc[0])
+    below = d[(d.player_id != player) & (d.v < mine)]
+    chart = [{"player_id": int(r.player_id), "name": r.player_name, "value_p90_shrunk": float(r.v), "minutes": float(r.minutes)} for r in d.itertuples()]
+    return {"group": me.group, "chart": chart, "next": None if below.empty else int(below.iloc[0].player_id),
+            "rank": int((d.v > mine).sum() + 1)}
+
+
 def departure(player: int, season: str, team_id: int | None = None, replacement: int | None = None, replacement_season: str | None = None) -> dict:
     d = srv.value_departure(player=player, season=season, team_id=team_id, replacement=replacement, replacement_season=replacement_season)
     P = srv.store_par().par
-    g = P[(P.player_id == player) & (P.season == season)].sort_values("minutes").iloc[-1].group
+    row = P[(P.player_id == player) & (P.season == season)]
+    if team_id is not None:
+        row = row[row.team_id == team_id]
+    row = row.sort_values("minutes").iloc[-1]
+    g = row.group
     out = {**d, "group": g, "sentences": [departure_sentence(d, "replacement", GROUP_NOUN[g]), departure_sentence(d, "average", GROUP_NOUN[g])]}
+    dc = depth_chart(player, season, int(row.team_id))
+    out["depth_chart"] = dc
+    if dc["next"] is not None:
+        dn = srv.value_departure(player=player, season=season, team_id=int(row.team_id), replacement=dc["next"], replacement_season=season)
+        o = dn["vs_named"]
+        s_ = departure_sentence({**dn, "vs_named": o}, "named", GROUP_NOUN[g])
+        s_["mode"] = "next"
+        s_["scout"] = s_["scout"].replace(f"If {o['named']} ({o['named_team']}, {o['named_season']})", f"If {o['named']}, next in {d['team']}'s squad,")
+        s_["analyst"]["depth_chart"] = dc["chart"]
+        out["vs_next"] = o
+    else:
+        s_ = {"mode": "next", "sign": "unclear", "scout": f"No {GROUP_NOUN[g]} ranks below him in {d['team']}'s squad this season, so there is no next player in line.",
+              "analyst": {"depth_chart": dc["chart"]}}
+    out["sentences"].append(s_)
     if "vs_named" in d:
         out["sentences"].append(departure_sentence(d, "named", GROUP_NOUN[g]))
     return out
@@ -540,13 +686,30 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
     D = P.diamonds["2025-26"]
     D = D[D.diamond & ~D.team.isin(V.cfg["big_six"]) & (D.team_id != team_id)]
     strengthen = []
+    CV = V.cv.reset_index() if V.cv is not None else None
+    in_cv = CV is not None and (CV.team_id == team_id).any()
+
+    def cvv(pid):
+        r = cv_row(int(pid), team_id) if in_cv else None
+        return None if r is None else {"club_points": r["club_points"], "club_points_lo90": r["club_points_lo90"], "club_points_hi90": r["club_points_hi90"],
+                                       "minutes": r["minutes"], "label": r["label"]}
+
     for w in weak.itertuples():
         m = D[D.group == w.group].sort_values("score_par38", ascending=False).head(2)
+        best = []
+        if in_cv:
+            b = CV[(CV.team_id == team_id) & (CV.group == w.group) & ~CV.is_current].sort_values("club_points", ascending=False).head(3)
+            names_ = V.pool.set_index("player_id")
+            best = [{"player_id": int(x.player_id), "name": names_.player_name.get(x.player_id), "team": names_.team.get(x.player_id),
+                     "initials": initials(names_.player_name.get(x.player_id)), "club_points": float(x.club_points), "club_points_lo90": float(x.club_points_lo90),
+                     "club_points_hi90": float(x.club_points_hi90), "minutes": float(x.minutes), "label": x.label} for x in b.itertuples()]
         strengthen.append({"group": w.group, "noun": GROUP_NOUN[w.group], "points_per38": float(w.points_per38),
                            "scout": f"{GROUP_PLURAL[w.group].capitalize()}: {n1(abs(w.points_per38))} points a season "
                                     f"{'below' if w.points_per38 < 0 else 'above'} a league-average group.",
+                           "best_value": best,
                            "diamonds": [{"player_id": int(x.player_id), "name": x.player_name, "team": x.team, "age": int(x.age),
-                                         "score_par38": float(x.score_par38), "initials": initials(x.player_name)} for x in m.itertuples()]})
+                                         "score_par38": float(x.score_par38), "initials": initials(x.player_name), "club_value": cvv(x.player_id)}
+                                        for x in m.itertuples()]})
     # rest defence (descriptive, moderate reliability)
     X = srv.store_v2x()
     rest = None
@@ -576,6 +739,9 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
             "sentence": sentence, "sentence_analyst": {"style": style, **cp, "need": need, "weak": rec(weak)},
             "table": {"rank": int(c["rank"]), "points": float(c.points), "gd": float(c.gd), "npxgd": fnum(c.npxgd), "matches": int(c.matches)},
             "xi": xi, "formation": V.cfg["club_xi"]["formation"], "mvp": cp, "strengthen": strengthen, "rest_defence": rest,
+            "club_value": {"available": bool(in_cv), "squad_season": "2026-27", "copy": CLUB_VALUE_COPY, "verdict_plain": verdict_word("DESCRIPTIVE"),
+                           "ppg": V.cv_ppg_club.get(team_id) if V.cv is not None else None,
+                           "note": "Club value uses the current squad (2026-27, rounds 1-10) whatever season is shown above."},
             "analyst": {"archetype": c.archetype, "axes": {f"axis{i}": {"z": fnum(c[f"axis{i}_z"]), "phrase": c[f"axis{i}_phrase"]} for i in range(1, 6)},
                         "axis_names": S0.teams_j["axis_names"], "par_sum": cp.get("par_sum"), "positions": rec(pos)}}
 
@@ -632,7 +798,7 @@ def sim_options() -> dict:
     return {"players": [{"player_id": int(r.player_id), "name": r.player_name, "team": r.team, "group": r.group, "key": srv.fold(r.player_name),
                          "has_card": str(int(r.player_id)) in V.scout["cards"], "forecast": bool(r.m0_ok) and r.group != "GK"}
                         for r in pl.itertuples()],
-            "clubs": [{"team_id": t, "team": n} for t, n in V.sim_clubs], "rule": V.cfg["simulator"]}
+            "clubs": [{"team_id": t, "team": n} for t, n in V.sim_clubs], "rule": V.cfg["simulator"], "copy": CLUB_VALUE_COPY}
 
 
 # ---------------------------------------------------------------------------------------------- homepage

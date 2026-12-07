@@ -39,13 +39,14 @@ async function departureTool(P) {
       const s = D.sentences.find((x) => x.mode === (mode === "player" ? "named" : mode));
       if (!s) { out.replaceChildren(h("p", { class: "muted" }, "Pick a player above.")); return; }
       out.replaceChildren(h("p", { class: `callout${s.sign === "lose" ? "" : " risk"}`, style: "font-size:16px" }, s.scout),
-        analyst() ? numList({ points: s.analyst.points, lo90: s.analyst.lo90, hi90: s.analyst.hi90, minutes: s.analyst.minutes, k_note: D.k_note }) : "");
+        analyst() ? numList({ points: s.analyst.points, lo90: s.analyst.lo90, hi90: s.analyst.hi90, minutes: s.analyst.minutes, k_note: D.k_note }) : "",
+        mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value/90 shrunk toward the group mean, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${t.value_p90_shrunk.toFixed(3)}`).join(" > ")) : "");
     } catch (e) { out.replaceChildren(h("p", { class: "err" }, e.message)); }
   };
   const pickWrap = h("div", { hidden: true, style: "max-width:420px" }, combobox({ label: "Replacement player", items: others, placeholder: "Type a player",
     describe: (x) => `${x.team} · ${x.group}`, onPick: (x) => { named = x; run(); } }));
   const radios = h("fieldset", { class: "radios" }, [h("legend", {}, "Who plays his minutes instead?"),
-    ...[["replacement", "A fringe player"], ["average", "An average regular"], ["player", "Pick a player"]].map(([v, t]) =>
+    ...[["replacement", "A fringe player"], ["average", "An average regular"], ["next", "Next in the squad"], ["player", "Pick a player"]].map(([v, t]) =>
       h("label", {}, [h("input", { type: "radio", name: "dep", value: v, checked: v === mode, onchange: () => { mode = v; pickWrap.hidden = v !== "player"; run(); } }), t]))]);
   box.append(h("h2", { id: "dep-h", style: "margin-top:0" }, `What he's worth to ${P.team}`), radios, pickWrap, out);
   run();

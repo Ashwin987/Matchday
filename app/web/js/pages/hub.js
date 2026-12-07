@@ -3,16 +3,30 @@ import { h } from "../svg.js";
 import { analyst, chip, combobox, kitStyle, meta, num, numList, photoSlot, sectionTitle, verdictChip, n1, n3, sg, fold } from "../ui.js";
 
 // HUB: transfer simulator, story cards, "most valuable to their club", Transfer Room and Clubs strips, RESULTS teaser.
+const SKIP = ["thresholds", "note", "takes", "depth_chart", "labels", "rule", "formula", "cv", "mover_check", "why_same_everywhere"];
 function beatCard(b, i) {
   const A = analyst();
-  const lvl = b.id === "level" ? b.analyst : null;
-  const big = lvl ? h("div", { class: "big", "aria-hidden": "true" }, [num(lvl.par38, 1, ""), h("span", { class: "small muted", style: "font-family:var(--font-body);font-size:13px" }, " pts / season")]) : null;
-  const flagged = b.id === "risk" && b.analyst && b.analyst.flagged;
+  const a = b.analyst || {};
+  const unit = (t) => h("span", { class: "small muted", style: "font-family:var(--font-body);font-size:13px" }, t);
+  let big = null;
+  if (b.id === "level") big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.par38, 1, ""), unit(" pts / season vs a fringe player")]);
+  else if (b.id === "minutes" && b.label) big = h("div", { class: "big", "aria-hidden": "true" }, [h("span", { class: "gold" }, b.label.charAt(0).toUpperCase() + b.label.slice(1)),
+    a.minutes != null ? unit(` ${Math.round(a.minutes / 10) * 10} min`) : null]);
+  else if (b.id === "adds" && a.club_points != null) big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.club_points, 1, "+"), unit(" pts / season")]);
+  const flagged = b.id === "risk" && a.flagged;
   return h("article", { class: `beat${flagged ? " flagged" : ""}`, "aria-labelledby": `beat-${b.id}` }, [
     h("span", { class: "n", "aria-hidden": "true" }, String(i + 1)), h("h3", { id: `beat-${b.id}` }, b.title), big,
     h("p", {}, b.scout), b.flag ? h("span", { class: "tag risk" }, b.flag) : null,
-    A && b.analyst ? numList(Object.fromEntries(Object.entries(b.analyst).filter(([k]) => !["thresholds", "note"].includes(k)))) : null,
-    A && b.analyst && b.analyst.note ? h("p", { class: "tiny muted" }, b.analyst.note) : null]);
+    b.id === "level" ? h("p", { class: "tiny muted" }, "Forecast per 90 is the same at every club: when we tested whether a team's system changes a player's value, no design proved it.") : null,
+    b.id === "minutes" && b.caveat ? h("p", { class: "tiny muted" }, b.caveat) : null,
+    b.id === "adds" && b.verdict ? h("div", { class: "row", style: "gap:6px" }, [verdictChip(b.verdict, b.verdict_plain), h("span", { class: "tiny muted" }, A ? b.label : "not yet checked against real results")]) : null,
+    A && b.id === "minutes" && a.slotted_as ? h("p", { class: "small" }, h("strong", {}, `Slotted as: ${a.slotted_as}`)) : null,
+    A && Object.keys(a).length ? numList(Object.fromEntries(Object.entries(a).filter(([k]) => !SKIP.includes(k)))) : null,
+    A && a.takes && a.takes.length ? h("p", { class: "tiny muted" }, "Takes minutes from: " + a.takes.map((t) => `${t.name} ${Math.round(t.minutes)} min (value/90 ${t.value_p90.toFixed(3)})`).join("; ")) : null,
+    A && a.depth_chart ? h("p", { class: "tiny muted" }, "Depth chart (value/90, expected minutes): " + (a.depth_chart.length ? a.depth_chart.map((t) => `${t.name} ${t.value_p90.toFixed(3)} / ${Math.round(t.minutes)}`).join("; ") : "nobody in this group")) : null,
+    A && a.cv ? h("p", { class: "tiny muted" }, a.cv) : null, A && a.mover_check ? h("p", { class: "tiny muted" }, a.mover_check) : null,
+    A && a.formula ? h("p", { class: "tiny muted" }, a.formula) : null,
+    A && a.note ? h("p", { class: "tiny muted" }, a.note) : null]);
 }
 
 async function simulator(el, O) {
@@ -38,7 +52,8 @@ async function simulator(el, O) {
   const cs = h("select", { id: "sim-club", onchange: (e) => { club = +e.target.value; run(); } },
     O.clubs.map((c) => h("option", { value: c.team_id, selected: c.team_id === club }, c.team)));
   box.append(h("div", { class: "kicker" }, "Transfer simulator"), h("h1", { id: "sim-h" }, "What if he moved?"),
-    h("p", { class: "muted" }, "Pick any player and any club: three things our data can say about the move."),
+    h("p", { class: "muted" }, "Pick any player and any club: what our data can say about the move."),
+    h("p", { class: "small" }, O.copy || ""),
     h("div", { class: "sim-pick" }, [pick, h("span", { class: "arrow", "aria-hidden": "true" }, "→"),
       h("div", { class: "field" }, [h("label", { for: "sim-club" }, h("span", {}, "Club")), cs])]),
     analyst() ? h("p", { class: "tiny muted" }, `Rules: ${O.rule.par38}. Mismatch words: < ${O.rule.mismatch_words.close_below} close, >= ${O.rule.mismatch_words.very_different_from} very different (${O.rule.mismatch_words.basis}). Displacement band ±${O.rule.displacement_band}.`) : "",
