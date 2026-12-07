@@ -57,7 +57,7 @@ def ch5(doc, P):
     doc.table("xg_high", "High-xG check for the current model (development, out-of-fold): goals against the sum of predicted probabilities, with the "
               "90% interval of goals simulated from the predictions (outcome randomness only).", ["xG bin", "Shots", "Goals", "Predicted", "Lower 90%", "Upper 90%"], rows)
     doc.p(f"The high-xG check ([[tab:xg_high]], [[fig:xg_cal]]) shows the main limitation: in the {binlab['0.4-0.6']} and {binlab['0.6-0.8']} bins the "
-          f"model predicts more goals than occur, and the shortfall is outside the simulation interval in the lower bin. Isotonic and Platt recalibration reduced the over-prediction "
+          f"model predicts more goals than occur, and in both bins the shortfall is outside the simulation interval. Isotonic and Platt recalibration reduced the over-prediction "
           "but failed the all-folds log-loss condition, so they were not adopted on development data; instead a Platt-calibrated boosting challenger "
           "is registered against the current model for fresh data.")
     doc.fig("xg_cal", "reports/visuals/xg/calibration.png",
@@ -242,7 +242,8 @@ def ch6(doc, P):
     doc.table("opp_share", "How much of the style signal the opponent explains (smoothed states, development): variance of the own-style state and of "
               "the opponent's induced effect as shares of the metric's variance, and the opponent's share of their sum.",
               ["Metric", "Own share", "Opponent share", "Opponent / (own + opponent)"], rows)
-    doc.p("On every axis the filter has the lowest test error ([[tab:style_test]], [[fig:style_val]]); the recorded verdict is SUCCESS. The opponent "
+    doc.p("On every axis the filter beats the season, last-five and league averages on the test season ([[tab:style_test]], [[fig:style_val]]; on "
+          "axis 4 a variant without the game-state terms is marginally better, Appendix C); the recorded verdict is SUCCESS. The opponent "
           "matters: for defensive height and space conceded deep the opponent explains about half or more of the combined style signal "
           "([[tab:opp_share]]), so a team's in-match style is partly a property of the fixture. A descriptive manager-change check compared rating "
           "jumps after the development seasons' changes with random windows (data/context/style_ratings_v1/manager_change_jumps.csv); it makes no claim "
@@ -357,7 +358,10 @@ def ch8(doc, P):
     ic = "data/system_fit/identification_check.csv"
     doc.p(f"M0 was kept for every outcome ([[tab:sf1]]), so the registered verdict is FAILURE. An identification check refitted M1 with own-team "
           f"style replaced by its opponent-induced component: of {P.agg(ic, None, 'count', fmt='d')} role-by-axis terms, "
-          f"{P.agg(ic, None, 'count', where='same_sign=True', fmt='d')} kept their sign, and every interval included zero in both fits.")
+          f"{P.agg(ic, None, 'count', where='same_sign=True', fmt='d')} kept their sign; "
+          f"{P.agg(ic, None, 'count', where='q:lo95_main > 0 or hi95_main < 0', fmt='d')} intervals in the main fit and "
+          f"{P.agg(ic, None, 'count', where='q:lo95_oppinduced > 0 or hi95_oppinduced < 0', fmt='d')} in the opponent-induced fit excluded zero, "
+          f"about what chance produces across this many terms, so the check gives no consistent role-by-style pattern.")
     doc.sec("The mover test", "movers")
     rows = []
     for m in ("M0 (kept)", "B1", "B2", "B3"):
@@ -370,8 +374,8 @@ def ch8(doc, P):
     doc.p(f"Players who changed club between consecutive seasons with enough minutes on both sides (n = {n}) were forecast from their pre-move "
           f"data by the kept model M0, which has no team terms, and by three baselines ([[tab:movers]], [[fig:movers]]). M0 had the lowest RMSE of every "
           f"method; the registered success condition required the 95% interval of its difference to the best baseline to lie below zero. The difference "
-          f"was {diff} with interval [{lo}, {hi}], so the verdict is {R('movers/results/primary/verdict', 's')}. Secondary outcomes show the same "
-          f"ordering. The exploratory M1 forecast was worse than M0 (difference {R('movers/results/exploratory_M1/y1_rating_p90/M1_minus_M0/diff', '+.4f')}, "
+          f"was {diff} with interval [{lo}, {hi}], so the verdict is {R('movers/results/primary/verdict', 's')}. For the secondary outcomes M0 "
+          f"also had the lowest pooled RMSE except for carries, where the B3 baseline was lower (Appendix C). The exploratory M1 forecast was worse than M0 (difference {R('movers/results/exploratory_M1/y1_rating_p90/M1_minus_M0/diff', '+.4f')}, "
           f"interval [{R('movers/results/exploratory_M1/y1_rating_p90/M1_minus_M0/ci95/0', '+.4f')}, {R('movers/results/exploratory_M1/y1_rating_p90/M1_minus_M0/ci95/1', '+.4f')}]).")
     doc.fig("movers", "reports/visuals/movers/mover_rmse_by_method.png",
             "Mover test: RMSE of post-move value forecasts by method with bootstrap intervals. Data: per-mover forecasts and outcomes (pre-registered test).")

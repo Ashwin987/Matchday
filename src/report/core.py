@@ -122,6 +122,14 @@ def agg_value(obj, col, func, where="", path=None):
     if path is not None:
         obj = pd.DataFrame(get_field(obj, path)) if path else pd.DataFrame(obj)
     d = obj
+    if where.startswith("q:"):                                     # pandas query on numeric-converted columns
+        d = d.copy()
+        for c in d.columns:
+            conv = pd.to_numeric(d[c], errors="coerce")
+            if conv.notna().all():
+                d[c] = conv
+        d = d.query(where[2:])
+        where = ""
     for cond in filter(None, where.split("&")):
         if "!=" in cond:
             k, v = cond.split("!=", 1)
@@ -194,7 +202,7 @@ class Prov:
     def agg(self, rel, col, func, where="", fmt=".3f", path=None):
         """An aggregate over rows of a saved table (csv/parquet, or a JSON list at `path`): func in count/mean/std/min/max/sum/len."""
         val = agg_value(self.load(rel), col, func, where, path)
-        n = Num(f"N{len(self.items) + 1}", val, fmt_value(val, fmt), rel, f"{func}({col}){' where ' + where if where else ''}{' in ' + path if path else ''}")
+        n = Num(f"N{len(self.items) + 1}", val, fmt_value(val, fmt), rel, f"{func}({col or 'rows'}){' where ' + where if where else ''}{' in ' + path if path else ''}")
         n.fmt, n.scale, n.kind, n.col, n.func, n.where, n.path = fmt, 1.0, "agg", col, func, where, path
         self.items.append(n)
         return n
@@ -384,7 +392,7 @@ CSS = r"""
 :root{--paper:#fbfaf7;--ink:#1b1b1f;--muted:#55565e;--rule:#d9d6cf;--accent:#8a5a00;--link:#1f4e9c;--code:#f1efe9;--toc:#f4f2ec;--hl:#fff6dd}
 :root[data-theme=dark]{--paper:#0B1020;--ink:#F2F5FA;--muted:#9AA6C2;--rule:#263457;--accent:#F5B83D;--link:#8FB4FF;--code:#17213F;--toc:#111933;--hl:#1F2B4F}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.62 Georgia,"Times New Roman",serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.62 Georgia,"Times New Roman",serif;font-variant-numeric:lining-nums}
 a{color:var(--link)}code{font:14px Consolas,ui-monospace,monospace;background:var(--code);padding:1px 4px;border-radius:3px}
 .bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 18px;background:var(--toc);border-bottom:1px solid var(--rule);font:14px "Segoe UI",system-ui,sans-serif}
 .bar .t{font-weight:600}.bar button,.bar a.b{font:inherit;border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:6px;padding:5px 11px;cursor:pointer;text-decoration:none}
@@ -397,7 +405,7 @@ h1,h2,h3{font-family:"Segoe UI",system-ui,sans-serif;line-height:1.25}
 h1.chapter{font-size:30px;margin:64px 0 14px;padding-top:10px;border-top:3px solid var(--ink)}
 h1.chapter .n{color:var(--accent);margin-right:12px}h2{font-size:22px;margin:34px 0 8px}h3{font-size:18px;margin:24px 0 6px}
 h2 .n,h3 .n{color:var(--accent);margin-right:8px}
-p{margin:10px 0;text-align:justify;hyphens:auto}
+p{margin:10px 0;text-align:justify;hyphens:auto;overflow-wrap:anywhere}li,figcaption,.tcap,.titlepage .meta{overflow-wrap:anywhere}
 .titlepage{min-height:72vh;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--rule);padding-bottom:40px}
 .titlepage h1{font-size:40px;margin:0 0 18px}.titlepage .meta{font:15px/1.8 "Segoe UI",system-ui,sans-serif;color:var(--muted)}
 .abstract{background:var(--hl);border-left:4px solid var(--accent);padding:12px 18px;margin:18px 0}
@@ -408,13 +416,14 @@ table{border-collapse:collapse;width:100%;font:13.5px/1.4 "Segoe UI",system-ui,s
 th,td{border-bottom:1px solid var(--rule);padding:5px 8px;text-align:left;vertical-align:top}th{border-bottom:2px solid var(--ink);font-weight:600}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
 .tnote{font:12.5px "Segoe UI",system-ui,sans-serif;color:var(--muted)}
-.eq{display:grid;grid-template-columns:1fr auto;align-items:center;margin:16px 0;break-inside:avoid}.eq .no{font:14px "Segoe UI",sans-serif;color:var(--muted)}
-math{font-size:19px}
+.eq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:16px 0;break-inside:avoid}.eq .no{font:14px "Segoe UI",sans-serif;color:var(--muted)}
+math{font-size:19px}.mx{overflow-x:auto;min-width:0;padding:2px 0}
+.bar{flex-wrap:wrap}
 .num{border-bottom:1px dotted var(--muted)}
 .refs li{margin:6px 0;font-size:15px}
 .cn{background:#ffe4b3;color:#5a3a00;padding:0 4px;border-radius:3px;font:600 12px "Segoe UI",sans-serif}
 .verdict{font:600 12px "Segoe UI",sans-serif;padding:1px 6px;border:1px solid currentColor;border-radius:4px}
-@media (max-width:900px){.wrap{grid-template-columns:1fr}nav.toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule)}main{padding:18px 16px 60px}p{text-align:left}h1.chapter{font-size:25px}}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav.toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule)}main{padding:18px 16px 60px}p{text-align:left}h1.chapter{font-size:25px}}
 @media print{
  @page{size:A4;margin:20mm 18mm 20mm 18mm}
  :root,:root[data-theme=dark]{--paper:#fff;--ink:#000;--muted:#333;--rule:#bbb;--accent:#000;--link:#000;--code:#f2f2f2;--toc:#fff;--hl:#f5f5f5}
@@ -461,8 +470,9 @@ def render_html(doc, meta, pdf_name=None):
         elif t == "ul":
             out.append("<ul>" + "".join(f"<li>{inline(doc, i, 'html')}</li>" for i in b["items"]) + "</ul>")
         elif t == "table":
-            head = "".join(f'<th class="{"r" if i else ""}">{inline(doc, str(c), "html")}</th>' for i, c in enumerate(b["head"]))
-            rows = "".join("<tr>" + "".join(f'<td class="{"r" if i else ""}">{inline(doc, str(c), "html")}</td>' for i, c in enumerate(r)) + "</tr>" for r in b["rows"])
+            cl = lambda i: ' class="r"' if i else ""  # noqa: E731
+            head = "".join(f'<th{cl(i)}>{inline(doc, str(c), "html")}</th>' for i, c in enumerate(b["head"]))
+            rows = "".join("<tr>" + "".join(f'<td{cl(i)}>{inline(doc, str(c), "html")}</td>' for i, c in enumerate(r)) + "</tr>" for r in b["rows"])
             note = f'<div class="tnote">{inline(doc, b["note"], "html")}</div>' if b.get("note") else ""
             out.append(f'<div class="tw" id="{b["id"]}"><div class="tcap"><b>Table {b["num"]}.</b> {inline(doc, b["caption"], "html")}</div>'
                        f'<table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table>{note}</div>')
@@ -473,7 +483,7 @@ def render_html(doc, meta, pdf_name=None):
             out.append(f'<figure id="{b["id"]}"><img alt="{alt}" src="data:image/png;base64,{base64.b64encode(data).decode()}">'
                        f'<figcaption><b>Figure {b["num"]}.</b> {inline(doc, b["caption"], "html")}</figcaption></figure>')
         elif t == "eq":
-            out.append(f'<div class="eq" id="{b["id"]}">{b["mathml"]}<span class="no">({b["num"]})</span></div>')
+            out.append(f'<div class="eq" id="{b["id"]}"><div class="mx">{b["mathml"]}</div><span class="no">({b["num"]})</span></div>')
         elif t == "refs":
             items = "".join(f'<li id="ref-{k}">{html.escape(doc.refs[k]["full"])}</li>' for k in doc.refs)
             out.append(f'<ol class="refs">{items}</ol>')

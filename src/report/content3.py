@@ -129,8 +129,9 @@ def appendices(doc, P, meta):
     rows = []
     for y, d in sec.items():
         for w in d:
-            rows.append([y, w, R(f"movers/results/secondary/{y}/{w}/n", "d")] + [R(f"movers/results/secondary/{y}/{w}/rmse/{m}", ".4f") for m in ("M0 (kept)", "B1", "B2")])
-    doc.table("movers_full", "Mover test, every outcome and window: RMSE of the kept model and two baselines.", ["Outcome", "Window", "n", "M0 (kept)", "B1", "B2"], rows)
+            rows.append([y, w, R(f"movers/results/secondary/{y}/{w}/n", "d")] + [R(f"movers/results/secondary/{y}/{w}/rmse/{m}", ".4f")
+                                                                                   if m in d[w]["rmse"] else "" for m in ("M0 (kept)", "B1", "B2", "B3")])
+    doc.table("movers_full", "Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.", ["Outcome", "Window", "n", "M0 (kept)", "B1", "B2", "B3"], rows)
     doc.p("[[tab:cal_full]], [[tab:style_full]] and [[tab:movers_full]] give the full versions of results summarised in the chapters.")
     # D
     doc.ch("Reproducibility", "app-d", appendix=True)
