@@ -126,6 +126,7 @@ async function landing(el) {
   const V = await get("/value?season=2025-26&limit=24");
   el.append(h("div", { class: "kicker" }, "Players"), h("h1", {}, "Find a player"),
     h("p", { class: "muted" }, "Use the search at the top (accent-insensitive: try 'odegaard'), or start from the most valuable players of 2025-26."),
+    h("p", {}, h("a", { href: "#/cards", class: "btn-gold", style: "display:inline-block;padding:8px 14px;border-radius:10px" }, "Browse game cards for every player →")),
     sectionTitle("2025-26", "Most valuable to their club"),
     h("div", { class: "tiles" }, V.rows.map((r) => h("a", { class: "tile", href: `#/player/${r.player_id}`, style: kitStyle(M.clubs[String(r.team_id)]) }, [
       h("div", { class: "band", "aria-hidden": "true" }), h("div", { class: "in row" }, [photoSlot({ name: r.player_name, initials: null, photo: null, col: M.clubs[String(r.team_id)], size: 38 }),

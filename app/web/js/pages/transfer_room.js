@@ -79,9 +79,11 @@ export async function render(el, _r, params) {
     location.hash = t === "bargains" ? "#/transfer?tab=bargains" : `#/transfer?season=${encodeURIComponent(season)}`;
     if (kb) setTimeout(() => { const b = document.getElementById(`tab-${t}`); if (b) b.focus(); }, 300);
   }, "Transfer Room lists");
+  const inner = h("div", { class: "tabbody" });
+  panel.append(inner);
   el.append(h("div", { class: "kicker" }, "Transfer Room"), h("h1", {}, tab === "bargains" ? "Bargains" : "Hidden gems"), tl, panel);
-  if (tab === "bargains") { await bargainsPanel(panel, M); return; }
-  await gemsPanel(panel, season, params, M);
+  if (tab === "bargains") { await bargainsPanel(inner, M); return; }
+  await gemsPanel(inner, season, params, M);
 }
 
 async function gemsPanel(el, season, params, M) {

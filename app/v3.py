@@ -63,8 +63,12 @@ def fnum(v):
 
 
 def photo_url(pid: int, root: Path = IMG):
-    """A photo is shown only if app/web/img/players/<player_id>.jpg exists (none are shipped); otherwise None -> initials."""
-    return f"/web/img/players/{int(pid)}.jpg" if (root / f"{int(pid)}.jpg").exists() else None
+    """A photo is shown only if app/web/img/players/<player_id>.(jpg|png|webp) exists (none are shipped; only licensed images may be
+    added, see app/web/img/players/README.md); otherwise None -> initials on the club's kit colours."""
+    for ext in (".jpg", ".png", ".webp"):
+        if (root / f"{int(pid)}{ext}").exists():
+            return f"/web/img/players/{int(pid)}{ext}"
+    return None
 
 
 def initials(name: str) -> str:
@@ -886,6 +890,7 @@ def results() -> dict:
             h = {"hash": hashlib.sha256((ROOT / sref).read_bytes()).hexdigest(), "label": f"settings sha256 ({sref})", "model": sref}
         out.append({**f, "why": V.results["why"].get(f["id"], ""), "registration": h})
     links = [{"href": "/report", "label": "Technical report (methods, every result, provenance of every number)"},
+             {"href": "#/cards", "label": "Game cards: every player with a 900-minute season"},
              {"href": "#/findings", "label": "Findings and system-fit results (charts)"}, {"href": "#/teams", "label": "Teams: style over the season"},
              {"href": "#/matches", "label": "Matches: actions and possession replays"}, {"href": "#/movers", "label": "Movers: the mover test"},
              {"href": "#/models", "label": "Models: validation and model cards"}, {"href": "#/value", "label": "Value to the club (PAR tables)"},
@@ -918,6 +923,37 @@ def sim_options() -> dict:
                          "has_card": str(int(r.player_id)) in V.scout["cards"], "forecast": bool(r.m0_ok) and r.group != "GK"}
                         for r in pl.itertuples()],
             "clubs": [{"team_id": t, "team": n} for t, n in V.sim_clubs], "rule": V.cfg["simulator"], "copy": CLUB_VALUE_COPY}
+
+
+# ---------------------------------------------------------------------------------------------- game cards (every 900-minute player)
+def _card_data():
+    import sys
+    if str(ROOT / "src") not in sys.path:
+        sys.path.insert(0, str(ROOT / "src"))
+    import card_data
+    return card_data
+
+
+def card_view(pid: int) -> dict:
+    cd = _card_data()
+    try:
+        c = cd.card(pid, market_file=MARKET_DIR / "bargains.json")
+    except KeyError:
+        raise HTTPException(404, "no 900-minute unit for this player")
+    c.pop("photo_file", None)
+    c["photo"] = photo_url(pid)
+    c["market_info"] = market(pid)
+    c["ovr_scout"] = f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}."
+    return c
+
+
+def cards(team_id: int | None = None) -> dict:
+    cd = _card_data()
+    E = cd.eligible()
+    teams = E.drop_duplicates("team_id")[["team_id", "team"]].sort_values("team")
+    sel = E if team_id is None else E[E.team_id == team_id]
+    return {"n": int(len(E)), "teams": [{"team_id": int(t), "team": n, "n": int((E.team_id == t).sum())} for t, n in zip(teams.team_id, teams.team)],
+            "team_id": team_id, "cards": [card_view(int(p)) for p in sel.player_id], "rule": cd.__doc__.strip().splitlines()[0]}
 
 
 # ---------------------------------------------------------------------------------------------- homepage
@@ -1012,6 +1048,14 @@ def register(app, server_module):
     @app.get("/v3/transfer")
     def _transfer(season: str = "2025-26"):
         return js(transfer(season))
+
+    @app.get("/v3/cards")
+    def _cards(team_id: int | None = None):
+        return js(cards(team_id))
+
+    @app.get("/v3/card/{pid}")
+    def _card(pid: int):
+        return js(card_view(pid))
 
     @app.get("/v3/bargains")
     def _bargains():

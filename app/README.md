@@ -159,3 +159,10 @@ entered. Prices are entered by hand, never downloaded:
 3. Set `user_settings.eur_to_gbp` and `rate_date` in `config/bargains.json` (these two fields are outside the settings hash).
 4. `python src/bargains.py` computes value for money and tiers (Bargain / Fair price / Premium / Not recommended on performance) and writes
    `app/data/market/bargains.json` (previous copy archived with hashes). Until then the Bargains tab shows "Waiting for market values".
+
+## Game cards for every player (Part 3)
+
+Every player with a 900-minute unit has a game card (latest full season with 900 minutes; 2026-27 rounds 1-10 only if none): `#/cards`
+in the app, and `python src/viz/game_card.py` renders 1080x1350 PNGs to `reports/cards/<season>/<player_id>.png` with an index at
+`reports/cards/index.html` and the photo checklist `data/market/photo_checklist.csv`. No photos are fetched: see
+`app/web/img/players/README.md` for adding licensed images by player_id. Browser checks for Parts 1-3: `python app/screens_parts.py`.

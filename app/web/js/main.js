@@ -5,17 +5,17 @@ import { view, setView, initials, chip, colours } from "./ui.js";
 // App v3 "Matchday" pages + every v1/v2 page (reachable from RESULTS > For analysts).
 const PAGES = {
   home: () => import("./pages/home.js"), hub: () => import("./pages/hub.js"), player: () => import("./pages/player.js"), clubs: () => import("./pages/clubs.js"),
-  club: () => import("./pages/club.js"), transfer: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
+  club: () => import("./pages/club.js"), cards: () => import("./pages/cards.js"), transfer: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
   // v1 / v2 pages (unchanged)
   findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), players: () => import("./pages/players.js"),
   scouting: () => import("./pages/scouting.js"), compare: () => import("./pages/compare.js"), matches: () => import("./pages/matches.js"),
   movers: () => import("./pages/movers.js"), models: () => import("./pages/models.js"), value: () => import("./pages/value.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
 };
-const TITLES = { home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", transfer: "Transfer Room", results: "Results", findings: "Findings",
+const TITLES = { home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", cards: "Game cards", transfer: "Transfer Room", results: "Results", findings: "Findings",
   teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", models: "Models",
   value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
-const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", teams: "results",
+const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", cards: "players", teams: "results",
   transfer: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", models: "results", value: "results" };
 
 // ---------------------------------------------------------------------------------------------- view switch

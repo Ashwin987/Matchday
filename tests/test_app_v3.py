@@ -103,7 +103,8 @@ def test_clubs_content():
 
 def test_no_photos_or_logos_shipped():
     img = APP / "web" / "img"
-    assert not img.exists() or not [p for p in img.rglob("*") if p.is_file()]
+    # only the licensing README (Part 3) may sit there; no image files are shipped
+    assert not img.exists() or [p.relative_to(img).as_posix() for p in img.rglob("*") if p.is_file()] in ([], ["players/README.md"])
 
 
 # ---------------------------------------------------------------------------------------------- PhotoSlot

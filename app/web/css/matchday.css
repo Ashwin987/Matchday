@@ -339,3 +339,10 @@ body[data-page="home"] .foot { display: none; }
   .tilt-l, .tilt-r { margin: 0; transform: none; width: min(300px, 100%); }
   .cta { padding: 22px 18px; }
 }
+
+/* game cards gallery (every player with a 900-minute season) */
+.cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; margin-top: 16px; justify-items: center; }
+.cardgrid .gamecard { max-width: 340px; }
+@media (max-width: 480px) { .cardgrid { grid-template-columns: minmax(0, 1fr); } }
+/* club "where to strengthen" suggestion chips wrap on narrow screens */
+.grid3 .panel .chip { white-space: normal; max-width: 100%; height: auto; overflow-wrap: anywhere; }
