@@ -1,0 +1,233 @@
+{
+ "rules": {
+  "version": "game-state-v1",
+  "data_version": "pl-2024-27-v1",
+  "seasons": {
+   "development": [
+    "2024-25",
+    "2025-26"
+   ],
+   "partial": {
+    "2026-27": "rounds 1-10 only (the 100 saved matches); no later match is used"
+   }
+  },
+  "scope": "additive only: new files under data/game_state/ and data/teams_v4/; PAR, OVR, club value, bargains, cards, summaries and every frozen output are not changed",
+  "game_state": {
+   "perspective": "every event is labelled from each team's perspective (two rows per event)",
+   "score_before_event": "goals scored before the event; a goal counts from the next event onward (the goal event itself carries the pre-goal state)",
+   "goal_events": "type == 'Goal'; is_own_goal == True credits the goal to the OTHER team; penalties count as goals; shoot-outs do not exist in league data",
+   "state_buckets": [
+    {
+     "name": "leading_2plus",
+     "display": "leading",
+     "gd_min": 2,
+     "gd_max": null
+    },
+    {
+     "name": "leading_1",
+     "display": "leading",
+     "gd_min": 1,
+     "gd_max": 1
+    },
+    {
+     "name": "drawing",
+     "display": "drawing",
+     "gd_min": 0,
+     "gd_max": 0
+    },
+    {
+     "name": "trailing_1",
+     "display": "trailing",
+     "gd_min": -1,
+     "gd_max": -1
+    },
+    {
+     "name": "trailing_2plus",
+     "display": "trailing",
+     "gd_min": null,
+     "gd_max": -2
+    }
+   ],
+   "display_states": [
+    "leading",
+    "drawing",
+    "trailing"
+   ],
+   "display_labels": {
+    "leading": "winning",
+    "drawing": "drawing",
+    "trailing": "losing"
+   },
+   "minute_buckets": [
+    {
+     "name": "0-15",
+     "period": 1,
+     "minute_from": 0,
+     "minute_to": 14
+    },
+    {
+     "name": "16-30",
+     "period": 1,
+     "minute_from": 15,
+     "minute_to": 29
+    },
+    {
+     "name": "31-45+",
+     "period": 1,
+     "minute_from": 30,
+     "minute_to": null,
+     "note": "includes first-half stoppage time"
+    },
+    {
+     "name": "46-60",
+     "period": 2,
+     "minute_from": 45,
+     "minute_to": 59
+    },
+    {
+     "name": "61-75",
+     "period": 2,
+     "minute_from": 60,
+     "minute_to": 74
+    },
+    {
+     "name": "76-90+",
+     "period": 2,
+     "minute_from": 75,
+     "minute_to": null,
+     "note": "includes second-half stoppage time"
+    }
+   ],
+   "minute_rule": "bucket from (period, minute) as recorded (WhoScored minute, 0-based; second half starts at 45)",
+   "man_advantage": "players on the pitch per team = 11 minus dismissals so far (card_type 'Red' or 'SecondYellow' on a player of that team, counted from the next event); man_advantage = own players - opponent players",
+   "time": "clock seconds t = minute*60 + second within each period; time in a state runs from the event that starts it to the next state change or the period's last event; per-90 rates use these minutes",
+   "validation": "the reconstructed final score must equal matches_all home_score/away_score for every one of the 860 matches; mismatches are listed with the reason and the logic is fixed, source data are never edited",
+   "hand_checks": "5 matches checked minute by minute in tests/test_v4.py, including one own goal, one red card and one stoppage-time goal"
+  },
+  "xg": {
+   "model": "xg-v1.2 (data/model/xg_v1.2/xg_shot_predictions.parquet)",
+   "npxg": "xG of shots excluding penalties (eval_status 'penalty: training rate')",
+   "xg_incl_penalties": "secondary column: npxG + 0.834 per penalty (the xg-v1.2 penalty rate), labelled 'incl. penalties'",
+   "big_chance": "a non-penalty shot with xg-v1.2 >= 0.3",
+   "own_goals": "not shots: they count for the score only"
+  },
+  "metrics": {
+   "per90_in_state": [
+    "shots",
+    "npxg_for",
+    "npxg_against",
+    "shots_against",
+    "big_chances_for",
+    "big_chances_against",
+    "crosses",
+    "xg_incl_pen_for",
+    "xg_incl_pen_against"
+   ],
+   "ratios": {
+    "npxg_per_shot": "npxG for / non-penalty shots for (weight: shots)",
+    "npxg_share": "npxG for / (npxG for + npxG against)",
+    "possession_share": "own passes / (own + opponent passes), as context_layer v1",
+    "field_tilt": "own final-third touches / (own + opponent final-third touches), as context_layer v1",
+    "ppda": "opponent passes in their own 60% / own defensive actions in that zone (lower = more intense pressing), as context_layer v1",
+    "press_height_m": "mean x (m from own goal) of pressing actions, as context_layer v1",
+    "block_height_m": "mean x (m from own goal) of defensive actions, as context_layer v1",
+    "directness": "forward distance / total distance of possessions, as context_layer v1",
+    "avg_pass_length_m": "mean length of open-play passes (xpass_passes, set_piece == 'none')",
+    "value_per_possession": "sum of pv-v1.2 rating_value of the team's actions / number of team possessions starting in the cell"
+   },
+   "display_small_multiples": [
+    "shots",
+    "npxg_for",
+    "npxg_per_shot",
+    "npxg_against",
+    "possession_share",
+    "block_height_m",
+    "directness"
+   ],
+   "per90_min_minutes_display": 90
+  },
+  "regression_part_b": {
+   "rows": "team x match x state bucket x minute bucket cells (cells under 1 minute dropped)",
+   "model": "metric ~ C(state) + C(minute_bucket) + home + man_advantage + opponent_strength + C(team_season) (team fixed effects), weighted least squares",
+   "state_coding": "main model: display states (leading, drawing, trailing), drawing = reference; supplementary model: the five buckets, drawing = reference",
+   "weights": "minutes in the cell; per-shot metrics (npxg_per_shot) weighted by shots in the cell",
+   "man_advantage": "minute-weighted mean of own players minus opponent players in the cell",
+   "opponent_strength": "the opponent's team-season npxG share over all its matches that season, centred on 0.5",
+   "team_specific": "a second fit adds C(team_season):C(state) interactions to give each team-season's trailing-minus-drawing and leading-minus-drawing changes",
+   "effect_scale": "the coefficient, and the coefficient as a % of the league drawing mean of the metric",
+   "bootstrap": {
+    "unit": "match",
+    "resamples": 1000,
+    "interval": "90% (5th-95th percentile)",
+    "seed": 20261208
+   },
+   "why_within_team": "better teams lead more often, so raw leading vs trailing averages compare different teams; team fixed effects make the comparison within each team"
+  },
+  "game_management_b3": {
+   "conceded_leading_by_1": "npxG conceded per 90 while leading by exactly 1, vs the expectation for the same opponents and minute buckets (league per-90 npxG conceded by any team leading by 1 in that minute bucket, times the opponent's attacking factor = its season npxG per 90 / league npxG per 90)",
+   "points_from_losing": "points won in matches in which the team trailed at any point",
+   "points_dropped_from_winning": "points dropped (3 minus points won) in matches in which the team led at any point"
+  },
+  "style_display": {
+   "axes_source": "style-ratings-v1 factor axes (data/context/style_axes_loadings.parquet, frozen); not refitted",
+   "map_axes": [
+    "axis1",
+    "axis2"
+   ],
+   "map_axes_reason": "the two axes explaining the most variance (23.9% and 19.6%)",
+   "axis_naming_rule": "each pole is named from the descriptors with |loading| >= 0.5 on that axis, by sign, through the theme dictionary below; the name is 'positive pole <-> negative pole'",
+   "theme_dictionary": {
+    "passes_per_possession": "possession",
+    "seconds_per_possession": "possession",
+    "settled_share": "possession",
+    "possession_share": "possession",
+    "long_ball_share": "direct",
+    "transition_share": "direct",
+    "progression_speed_ms": "direct",
+    "directness": "direct",
+    "press_height_m": "high press",
+    "press_share_att_third": "high press",
+    "block_height_m": "high block",
+    "block_height_mix_m": "high block",
+    "recv_share_behind_block": "high block",
+    "field_tilt": "territory",
+    "block_share_own_third": "deep block",
+    "recv_share_def_third": "space conceded deep",
+    "recv_mean_x_m": "space conceded deep",
+    "attacks_left_share": "left-sided",
+    "attacks_right_share": "right-sided",
+    "clearance_height_m": "high block"
+   },
+   "clusters": {
+    "source": "style-ratings-v1 archetypes (Gaussian mixture fitted on development team-seasons, frozen; 2026-27 assigned, never refitted)",
+    "fit_clarity": "the team-season's posterior probability of its cluster (0-1)",
+    "naming_rule": "from the cluster centre (standardised axis means): axis1 >= +0.25 'possession', <= -0.25 'direct'; axis2 >= +0.25 'high', <= -0.25 'deep'; axis5 >= +0.25 'vertical', <= -0.25 'patient'; the name joins the non-empty words in the order axis1, axis2, axis5 plus 'side' (e.g. 'Possession, high side'); a cluster with no word is 'Balanced side'",
+    "description_rule": "one sentence from the same thresholds; typical numbers vs league are team-season means minus league means"
+   },
+   "kalman": "style-ratings-v1 filter and smoother with the frozen hyperparameters (settings sha256 760f30fc...); band = 90% (a +/- 1.645 sd)"
+  },
+  "manager_changes": {
+   "events": "the 15 events in data/system_fit_v2/manager_events.csv (>= 5 matches each side, interim spells merged)",
+   "window": "up to 10 matches either side of the change",
+   "style": "pre-match Kalman ratings (a_mean, a_sd) averaged over the window; 90% range = mean +/- 1.645 * sd of the window mean (sd = sqrt(mean a_sd^2 / n))",
+   "plain_words_threshold": "a shift is described if |after - before| >= 0.25 development SD of the metric",
+   "headline": "worded exactly as the earlier tests: style often changed (style-ratings-v1 jump check) but player output (system-fit v2 event study) did not change beyond what placebo dates produce"
+  },
+  "player_view_f": {
+   "min_minutes": 900,
+   "metrics": [
+    "shots_p90",
+    "npxg_p90",
+    "npxg_per_shot",
+    "xa_p90",
+    "turnover_cost_p90",
+    "risky_passes_p90",
+    "value_gained_p90"
+   ],
+   "adjustment": "per state cell (display state x minute bucket) values reweighted to the league-average share of team-minutes in each cell, with the fallback rule of the pre-registration",
+   "intervals": "bootstrap by match, 1000 resamples, 90%",
+   "status": "exploratory; Analyst view only; changes no PAR, OVR, card, summary or bargain"
+  }
+ },
+ "settings_sha256": "e73605af7eb8229e688e8e4563c76ccaf8e9b81025b1eed5e13b5254fb8746b5"
+}

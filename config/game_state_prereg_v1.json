@@ -1,0 +1,55 @@
+{
+ "registration": {
+  "test": "score-adjusted team ratings vs raw (v4 Part E)",
+  "registered_before_results": "written and committed before any game-state value, adjustment or CV result was computed",
+  "config_rules_reference": "config/game_state_v1.json [rules]",
+  "adjustment_method": {
+   "cells": "display state (leading, drawing, trailing) x minute bucket (6) = 18 cells",
+   "league_weights": "W_c = league share of team-minutes in cell c, computed on the training matches only",
+   "pooled_value": "for a set S of a team's matches, component sums are pooled per cell; v_c = the metric computed from the cell's pooled components (per-90 metrics: count / minutes * 90; ratio metrics: ratio of pooled sums)",
+   "adjusted": "adjusted = sum_c W_c * v_hat_c",
+   "fallback": "v_hat_c = v_c if the team has >= 45 minutes in c; else, if it has >= 45 minutes in the state, its state value plus the league offset of the cell (league v_c minus league v_state); else its overall raw value plus the league offset (league v_c minus league overall)",
+   "raw": "raw = the metric from all pooled components of S (no reweighting)",
+   "style_axes": "the axis descriptors are adjusted in natural units, then transformed and scored with the frozen style-ratings-v1 transforms and factor-score weights",
+   "npxg_share": "adjusted npxG for and against per 90 are reweighted separately; share = for / (for + against)"
+  },
+  "metrics": {
+   "primary": "npxg_share",
+   "secondary": [
+    "axis1",
+    "axis2",
+    "axis3",
+    "axis4",
+    "axis5"
+   ],
+   "also_reported_not_tested": [
+    "shots_p90",
+    "npxg_for_p90",
+    "npxg_against_p90"
+   ]
+  },
+  "cv_design": {
+   "data": "2024-25 + 2025-26 matches only (760); no 2026-27 match",
+   "folds": "5 folds of whole matches (both teams' rows of a match in the same fold), assigned by a seeded random permutation of match_id",
+   "seed": 20261208,
+   "predictor": "for team i in target match m: its pooled rating (raw or adjusted) over its EARLIER matches of the same season that lie in the training folds; rows with fewer than 5 such matches are not scored; the opponent's rating is built the same way",
+   "model": "OLS: target ~ rating_team + rating_opponent + home, fitted on training-fold rows (whose predictors are built the same way from earlier training-fold matches), evaluated on the held-out fold",
+   "league_weights": "W_c from training-fold matches only",
+   "score": "RMSE on the held-out fold, raw and adjusted, fold by fold"
+  },
+  "targets": {
+   "primary": "next-match npxG share of the team (npxG for / (for + against); matches with zero total npxG excluded)",
+   "secondary": "next-match raw style score on each axis (axis1-axis5, style-ratings-v1 team-match scores)"
+  },
+  "keep_rule": "Passed if the adjusted RMSE is lower than the raw RMSE in all 5 folds on the primary target; otherwise Failed. If Failed, adjusted ratings are shown only as 'exploratory' and raw stays the default. Secondary targets are reported fold by fold and do not change the verdict.",
+  "held_out_test": {
+   "status": "registered, NOT run",
+   "data": "2026-27 rounds 11 onward, at least 50 matches, scored once when available",
+   "design": "weights from all 760 development matches; predictors from each team's earlier 2026-27 matches (rounds 1-10 included); same OLS form fitted on development rows",
+   "rule": "Passed if adjusted RMSE < raw RMSE on the held-out matches, with the 90% match-bootstrap interval of the RMSE difference reported",
+   "guard": "not created now; it will be added when the data exist, and it scores once"
+  },
+  "config_rules_sha256": "e73605af7eb8229e688e8e4563c76ccaf8e9b81025b1eed5e13b5254fb8746b5"
+ },
+ "settings_sha256": "18758d7ac0dda656af989e9a486a1f6fd2f4f39c39e72adfc83a4e6162b69ca9"
+}
