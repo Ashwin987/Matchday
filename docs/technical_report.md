@@ -1211,6 +1211,9 @@ Table 35 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 08bdbd0 | 2026-12-07 | App v3.1: homepage routing, report fixes, Model Results, About, position relevance, club-value fixes |
 | a121b2e | 2026-12-07 | App v3.2: /models and /about pages fixed (API under /api), technical Model Results, market data (FootballTransfers ETV + Salary Sport, 2026-12-07), moved-player flags, bargains, citations |
 | e5837c6 | 2026-12-07 | App v3.3: full position profiles, position-based compare and players table, PAR panels follow selector, club-specific values, bargains with wages, age filter and current club |
+| 9351459 | 2026-12-07 | Technical report rebuilt after App v3.3 (shows commit e5837c6) |
+| 03dd798 | 2026-12-07 | v3.4: retire v2 ratings, small-pool rule, final audit |
+| a52688d | 2026-12-07 | v3.4: PV card wording (pv-v1 passed; v1.1/v1.2 pending), final test run |
 
 Table 36 is generated from the repository at build time.
 
@@ -1350,4 +1353,4 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Discussion | 1 | app/data/ |
 | 11 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 501 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 510 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

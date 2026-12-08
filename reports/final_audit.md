@@ -1,7 +1,7 @@
 # Final audit: App v3.4 and technical report
 
 Date: 2026-12-07 (deadline 2026-12-08). Repository: C:\UCLA\tactical-platform, branch master, local commits only (no remote).
-Audited commit: {{COMMIT_V34}} ("v3.4: retire v2 ratings, small-pool rule, final audit"); the report was rebuilt at {{COMMIT_REPORT}}.
+Audited commit: 03dd798, followed by a52688d (PV card wording, after the browser pass) ("v3.4: retire v2 ratings, small-pool rule, final audit"); the report was rebuilt at a52688d (the final code commit; the report shows it) and committed in "Report rebuilt at final commit".
 
 ## Summary
 
@@ -16,9 +16,9 @@ Audited commit: {{COMMIT_V34}} ("v3.4: retire v2 ratings, small-pool rule, final
 | M4 Numbers check | PASS | 20 provenance tests pass; all 10 hand spot-checks match their source files. |
 | M5 Wording audit | PASS after fixes | 0 None / null / NaN / undefined; 0 unsourced "market value". Fixed 5 wording problems, the most important being that System fit v3 H-A/H-B were described as passing "on matches never seen". |
 | M6 Security and data rights | PASS | No secrets in the tree or the git history. The app binds to 127.0.0.1 only. 0 external requests. No images tracked. Data folders git-ignored. All three data sources named. |
-| M7 Report | {{M7_RESULT}} | {{M7_LINE}} |
-| M8 Browser pass | {{M8_RESULT}} | {{M8_LINE}} |
-| M9 Reproducibility | PASS | README "How to run" written; requirements.txt completed; fresh start via run.ps1 confirmed ({{M9_LINE}}). |
+| M7 Report | PASS (1 note) | Rebuilt last, showing commit a52688d. 0 [CITATION NEEDED]. The PDF opens (63 pages). Every HTML table-of-contents link and every app↔report link resolves. The PDF itself has no clickable contents or bookmarks. |
+| M8 Browser pass | PASS | Run on commit a52688d after restarting with run.ps1. 344 loads (43 pages × 2 widths × 2 views × direct + reload): 0 console errors, 0 external requests, 0 JSON on page paths, 170 full-page screenshots. |
+| M9 Reproducibility | PASS | README "How to run" written; requirements.txt completed; fresh start via run.ps1 confirmed (run.ps1 printed "Serving commit: a52688d …"; /api/version agrees). |
 
 ### Open issues, most severe first
 
@@ -37,7 +37,8 @@ Audited commit: {{COMMIT_V34}} ("v3.4: retire v2 ratings, small-pool rule, final
    Until then, the current xG v1.2 and PV v1.2 are used on the strength of their predecessors' tests (v1 / v1.1). The wording now says so.
 4. **The system_fit/test_scored.json guard differs from its first manifest** because the mover test was appended to it (two separate tests, each scored once). Explained, not a re-score. A reviewer will see it in any hash check.
 5. **17 input-snapshot files were rebuilt after their snapshot was taken,** all before this session (detail in M2). None is a registered model output.
-6. **Analyst view shows some file paths and formula symbols** (e.g. `Source: data/par_v2/par_v2.json`, `upgrade_goals`). This is deliberate provenance, not a raw-key leak; Scout view shows none of it.
+6. **The PDF report has no clickable contents or bookmarks,** and page 2 is blank. The HTML report at /report has a working contents list. Low severity.
+7. **Analyst view shows some file paths and formula symbols** (e.g. `Source: data/par_v2/par_v2.json`, `upgrade_goals`). This is deliberate provenance, not a raw-key leak; Scout view shows none of it.
 
 ### Placeholders (not filled in; the author will)
 
@@ -184,7 +185,16 @@ Full hashes for every row are in reports/final_audit/hashes.csv.
 
 **Before vs after this task (v3.4):** a full sha256 snapshot of the tracked and data trees was taken before any v3.4 change and again at the end.
 
-{{HASH_DIFF}}
+The snapshot covers config/, data/, app/data/, app/data_archive/, app/content/, docs/ and reports/: 9,673 files before and 9,851 after.
+
+| Change | Files | What |
+|---|---|---|
+| Changed in config/, data/, app/data/, app/data_archive/ | **0** | no frozen file, setting or model output changed |
+| Changed elsewhere | 6 | the rebuilt report (reports/technical_report/ html, pdf, provenance.json, provenance_full.csv; docs/technical_report.md) and app/content/model_results_v32.json (gems card wording only; all 303 numbers identical) |
+| New | 178 | reports/app_screens/final/ (170 screenshots + checks.json + texts.json) and reports/final_audit* |
+| Removed | 0 | nothing deleted |
+
+**Hash mismatches introduced by v3.4: none.**
 
 ---
 
@@ -331,13 +341,57 @@ Mismatches found: **none**.
 
 ## M7. Technical report
 
-{{M7_DETAIL}}
+`python src/report/build_report.py` was run after the last code commit (a52688d) and took 1 min 57 s. Its outputs:
+- reports/technical_report/technical_report.html (8.7 MB, self-contained);
+- technical_report.pdf (7.1 MB);
+- docs/technical_report.md;
+- provenance.json.
+
+| Check | Result |
+|---|---|
+| Commit shown | a52688d (HTML, Markdown, PDF page 57, commit log appendix) |
+| [CITATION NEEDED] | 0 (HTML and Markdown) |
+| PDF opens | yes: pypdf reads all 63 pages; text extracts from the abstract onwards |
+| Page count | 63 (A4) |
+| Contents links (HTML) | 196 internal links, 0 broken (every `href="#…"` has a matching id) |
+| Contents links (PDF) | **none**: the PDF has no clickable contents page and no bookmarks (reportlab build). Page 2 is blank apart from the running header. Readers should navigate the PDF by page number or use the HTML at /report. Not changed this close to the deadline. |
+| App → report links | 36 links to /report#… (18 distinct anchors) in app JS, server and content; all 18 anchors exist in the report |
+| Report → app links | 17 "Model card in the app" links to /models#m-<card>; all 17 card ids exist in app/content/model_results_v32.json, and /models renders `id="m-<card>"` |
+| External resources | none: no http(s) src/href in the HTML |
+| Served | /report 200, /technical_report.pdf 200 |
 
 ---
 
 ## M8. Browser pass
 
-{{M8_DETAIL}}
+Restarted with `app
+un.ps1`, which printed "Serving commit: a52688d 2026-12-07 v3.4: PV card wording (pv-v1 passed; v1.1/v1.2 pending), final test run". Then `python app/screens_final.py` (headless Chromium, its own server on 127.0.0.1:8770, every non-local request blocked and counted).
+
+**Pages:**
+- /, /hub, /player (players table);
+- /clubs and /club/162 (Crystal Palace);
+- /transfer-room;
+- /bargains: All ages, Under 25, 31+, each with wages on and off;
+- /results, /models, /about, /report;
+- the two retired routes;
+- player pages for Bruno Fernandes, Adam Wharton, David Raya, Marcos Senesi and Mohamed Salah (no 2026-27 minutes), each on all 5 tabs (overview, highlights, at another club, compare, details).
+
+Each page was loaded at 1440 and 390 px, in Scout and Analyst views, by direct URL and by reload.
+
+| Check | Result |
+|---|---|
+| Loads checked | 344 |
+| Console errors / page errors | 0 |
+| External requests | 0 |
+| JSON on a page path | 0 |
+| None / null / NaN / undefined | 0 |
+| Raw metric keys | 0 |
+| v2 area-rating labels | 0 |
+| Heading visible | all 344 |
+| Retired routes | /players/430774 → /player/430774/overview?season=2025-26; /compare?a=430774&b=332325 → /player/430774/compare?season=2025-26&with=332325 |
+| Screenshots | 170 full-page PNGs (direct loads) in reports/app_screens/final/ |
+
+Results: reports/app_screens/final/checks.json. Page text used by M5: texts.json.
 
 ---
 
@@ -352,7 +406,10 @@ Mismatches found: **none**.
 
   It contains no secrets.
 - **requirements.txt** listed only 4 of the packages the code imports. It now lists all of them, with the versions the audit ran with: fastapi, uvicorn, httpx, scipy, scikit-learn, statsmodels, pillow, reportlab, pytest, plus optional playwright and imageio.
-- **Fresh start:** {{M9_DETAIL}}
+- **Fresh start:** `powershell -ExecutionPolicy Bypass -File app
+un.ps1`, run as the README says, stopped the old server and printed "Serving commit: a52688d 2026-12-07 v3.4: PV card wording …". It then served the app on 127.0.0.1:8765, where /, /hub, /player, /about, /models, /report, /technical_report.pdf and the APIs returned 200, and /api/version reported `a52688d`.
+
+A truly fresh clone has no data/ or app/data/, because they are git-ignored. The README says to copy them from the project owner's machine, and nothing in the README downloads anything.
 
 ---
 
