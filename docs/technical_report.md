@@ -1448,6 +1448,7 @@ Table 44 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 74bf63f | 2026-12-08 | v4: game state, team behaviour by state (shots + xG), Teams & styles (clusters, manager changes), score-adjusted ratings (CV test), exploratory player game-state view |
 | 1d5f5ba | 2026-12-08 | Report rebuilt at final commit |
 | 1b1c953 | 2026-12-08 | v4.1 post-hoc rules: robust-only rule, FDR for player movers, block-bootstrap manager ranges (written before computing) |
+| 741a491 | 2026-12-08 | v4.1: robust-only game-state findings, FDR-corrected player movers, block-bootstrap manager ranges, committed hash-update record |
 
 Table 45 is generated from the repository at build time.
 
@@ -1588,4 +1589,4 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
 | 11 Discussion | 1 | app/data/ |
 | 12 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 528 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 531 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
