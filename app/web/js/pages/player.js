@@ -1,7 +1,7 @@
 import { get } from "../api.js";
 import * as F from "../format.js";
 import { h, legend } from "../svg.js";
-import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, view } from "../ui.js";
+import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, verdictChip, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
 import { marketLine } from "./transfer_room.js";
@@ -106,6 +106,24 @@ async function overview(el, P, M) {
   const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s) : sectionCard(s)));
   if (secs.length) el.append(...nn(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs)));
   if (!analyst()) el.append(...nn(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges.")));
+  if (analyst()) { try { el.append(...nn(gameStatePanel(await get(`/v4/player-gs/${P.player_id}?season=${encodeURIComponent(P.season)}`)))); } catch (e) { /* no v4 data */ } }
+}
+
+// v4 Part F (exploratory, Analyst view only): his numbers by his team's game state, raw vs game-state-adjusted per 90.
+function gameStatePanel(G) {
+  const u = (G.units || [])[0];
+  const box = h("section", { class: "panel", style: "margin-top:16px", "aria-label": "Game-state view" }, [
+    h("div", { class: "row" }, [h("h2", { style: "margin:0" }, "Game-state view"), verdictChip("EXPLORATORY", "Exploratory")])]);
+  if (!u) { box.append(h("p", { class: "small muted" }, `Shown for players with ${G.min_minutes}+ minutes for one club in the season.`)); return box; }
+  const fx = (v, k) => (v === null || v === undefined ? "–" : Number(v).toFixed(k === "risky_passes_p90" || k === "shots_p90" ? 2 : 3));
+  const keys = Object.keys(G.labels);
+  box.append(h("p", { class: "small" }, `${u.team}, ${u.season}: ${Math.round(u.minutes).toLocaleString("en-GB")} minutes, of which winning ${Math.round(u.minutes_leading)} (${Math.round(100 * u.share_leading)}%), drawing ${Math.round(u.minutes_drawing)} (${Math.round(100 * u.share_drawing)}%), losing ${Math.round(u.minutes_trailing)} (${Math.round(100 * u.share_trailing)}%). Small minutes in a state mean noisy numbers.`),
+    h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["", "Winning", "Drawing", "Losing", "Raw per 90 (90% range)", "Game-state-adjusted (90% range)"].map((x) => h("th", { style: "text-align:left" }, x)))),
+      h("tbody", {}, keys.map((k) => h("tr", {}, [h("td", {}, G.labels[k]), h("td", {}, fx(u[`${k}_leading`], k)), h("td", {}, fx(u[`${k}_drawing`], k)), h("td", {}, fx(u[`${k}_trailing`], k)),
+        h("td", {}, `${fx(u[`${k}_raw`], k)} (${fx(u[`${k}_raw_lo90`], k)} to ${fx(u[`${k}_raw_hi90`], k)})`),
+        h("td", {}, `${fx(u[`${k}_adj`], k)} (${fx(u[`${k}_adj_lo90`], k)} to ${fx(u[`${k}_adj_hi90`], k)})`)])))]),
+    h("p", { class: "tiny muted" }, "Adjusted = his per-90 numbers in each state and 15-minute window, reweighted to the league-average time spent winning, drawing and losing. Exploratory: no test; PAR, OVR, cards and summaries do not use it."));
+  return box;
 }
 
 async function details(el, P) {

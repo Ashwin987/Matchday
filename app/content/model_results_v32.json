@@ -1560,6 +1560,99 @@
     "amendments": []
    },
    "formula": "Value for money = PAR<sub>38</sub> / (estimated value in £m / 10)"
+  },
+  {
+   "id": "game_state",
+   "title": "Game state and team behaviour",
+   "report_href": "/report#gs-within",
+   "card_href": "/models#m-game_state",
+   "verdict": "Exploratory",
+   "verdict_line": "Descriptive: how teams change when winning, drawing or losing; no pass mark.",
+   "summary": {
+    "measures": "Shots, xG and style when a team is winning, drawing or losing",
+    "method": "Score before every event; within-team regression (state + minute + home + man advantage + opponent strength + team fixed effects), match bootstrap",
+    "data": "860 matches, every event; reconstructed scores match 860 of them",
+    "metric": "Losing: shots 8%, npxG 6% vs drawing",
+    "validation": "Descriptive (no test)",
+    "verdict": "Exploratory"
+   },
+   "what": {
+    "scout": "Whether a team is winning, drawing or losing changes how it plays. We label every moment of every match with the score and compare each team with itself.",
+    "analyst": "State from the score before each event (own goals credited to the other team), minute bucket and man advantage; per-90 rates in each state; weighted least squares within team-season with 1,000 match-bootstrap resamples."
+   },
+   "how": "Each team is compared with itself (team fixed effects), because better teams lead more often; minute, home, red cards and opponent strength are held fixed.",
+   "why": "Shots and npxG are shown side by side so that more volume is not mistaken for better chances.",
+   "results": {
+    "text": "When a team goes behind it takes 8% more shots but its npxG rises only 6%, because npxG per shot changes by -2%. When it goes ahead, shots change by -32% and npxG by -21% while npxG per shot changes by +12%. Share of team-minutes: drawing 0.453, leading by 1 0.186, by 2+ 0.087.",
+    "metrics": [],
+    "chart": null
+   },
+   "players": {
+    "scout": [
+     "Look at a club's Teams & styles page to see how it changes when it falls behind."
+    ],
+    "analyst": [
+     "Ranges are 90% match-bootstrap intervals."
+    ],
+    "read": "A big change when losing can mean a plan B, or simply more time against deep blocks.",
+    "not_say": "The score is not randomly assigned: these are associations, not causes. Without the opponent-strength, home and red-card terms the 'more shots when losing' effect disappears."
+   },
+   "limits": {
+    "text": "Thin cells in the 2+ goal states; substitutions are not modelled; ratio measures are noisy in short cells (a stratified check is in the report).",
+    "pending": [],
+    "amendments": []
+   },
+   "formula": "y<sub>cell</sub> = β<sub>state</sub> + β<sub>minute</sub> + β<sub>home</sub> + β<sub>man</sub> + β<sub>opp</sub> + α<sub>team-season</sub> + ε, weights = minutes"
+  },
+  {
+   "id": "score_adjusted",
+   "title": "Score-adjusted team ratings",
+   "report_href": "/report#gs-adjusted",
+   "card_href": "/models#m-score_adjusted",
+   "verdict": "Failed",
+   "verdict_line": "Failed: adjusted ratings beat raw ratings in 1 of 5 folds (all 5 needed); shown only as exploratory.",
+   "summary": {
+    "measures": "Team style and npxG share reweighted to league-average time winning, drawing and losing",
+    "method": "Reweighting over 18 state × minute cells, with a registered fallback",
+    "data": "2024-25 + 2025-26, match-grouped 5-fold CV",
+    "metric": "Next-match npxG share RMSE, adjusted better in 1 of 5 folds",
+    "validation": "Pre-registered (sha256 18758d7ac0dd); held-out test on 2026-27 rounds 11+ pending",
+    "verdict": "Failed"
+   },
+   "what": {
+    "scout": "Teams that lead a lot look passive and teams that trail a lot look adventurous. This rating asks what a team would look like with league-average game states.",
+    "analyst": "adjusted = Σ<sub>c</sub> W<sub>c</sub> v̂<sub>c</sub>, W<sub>c</sub> = league share of minutes in cell c; v̂<sub>c</sub> falls back to the state, then the overall value, plus league offsets, under 45 minutes."
+   },
+   "how": "Registered before results: predictors use only earlier training-fold matches of the same season; OLS on team and opponent rating and home; RMSE per held-out fold.",
+   "why": "If adjusting for game state does not predict better, raw ratings stay the default.",
+   "results": {
+    "text": "Primary (next-match npxG share RMSE) fold 0: raw 0.1671, adjusted 0.1678; fold 1: raw 0.1727, adjusted 0.1727; fold 2: raw 0.1710, adjusted 0.1723; fold 3: raw 0.1715, adjusted 0.1722; fold 4: raw 0.1702, adjusted 0.1714. Secondary: adjusted better on the possession and defensive-height axes in 4 and 4 of 5 folds.",
+    "metrics": [
+     {
+      "name": "RMSE",
+      "definition": "root mean squared error: typical error size, big errors count more; lower is better"
+     }
+    ],
+    "chart": null
+   },
+   "players": {
+    "scout": [
+     "Adjusted numbers appear only behind a 'Score-adjusted (exploratory)' switch on the Teams & styles pages."
+    ],
+    "analyst": [
+     "Raw is the default."
+    ],
+    "read": "Frequent leaders (Arsenal, Liverpool 2024-25) sit higher up the pitch once adjusted.",
+    "not_say": "The adjustment did not pass its test; do not rank teams by it."
+   },
+   "limits": {
+    "text": "The held-out test on 2026-27 rounds 11+ (50+ matches) is registered but not run.",
+    "pending": [
+     "Held-out test: 2026-27 rounds 11+, at least 50 matches"
+    ],
+    "amendments": []
+   },
+   "formula": "Keep if RMSE<sub>adjusted</sub> < RMSE<sub>raw</sub> in all 5 folds (primary target: next-match npxG share)"
   }
  ],
  "how_we_test": {
@@ -1705,6 +1798,36 @@
    "plain": "How much danger a player's lost balls hand the opponent, by where and how he loses the ball.",
    "technical": "Σ expected npxG conceded after his turnovers, per 90 or per 100 touches.",
    "good": "Lower is better; compare within a position."
+  },
+  {
+   "term": "Game state",
+   "plain": "Whether a team is winning, drawing or losing at that moment.",
+   "technical": "Goal difference before the event (own goals to the other team), from each team's view; buckets: +2 or more, +1, 0, −1, −2 or less.",
+   "good": "Compare a team with itself across states."
+  },
+  {
+   "term": "npxG per shot",
+   "plain": "Average quality of a team's chances.",
+   "technical": "Non-penalty xG / non-penalty shots (xg-v1.2).",
+   "good": "Higher = better chances; about 0.10 in this league."
+  },
+  {
+   "term": "npxG share",
+   "plain": "Share of the match's chance quality a team created.",
+   "technical": "npxG for / (npxG for + npxG against).",
+   "good": "0.5 = even; above 0.5 = the better side."
+  },
+  {
+   "term": "Big chance",
+   "plain": "A shot with a high chance of scoring.",
+   "technical": "Non-penalty shot with xg-v1.2 ≥ 0.3.",
+   "good": "More is better for attacks, worse for defences."
+  },
+  {
+   "term": "Score-adjusted",
+   "plain": "What a team's numbers would look like with league-average time winning, drawing and losing.",
+   "technical": "Σ<sub>c</sub> W<sub>c</sub> v̂<sub>c</sub> over 18 state × minute cells (registered fallback under 45 minutes).",
+   "good": "Exploratory here: it failed its pre-registered test."
   },
   {
    "term": "PAR / PAA",
@@ -4451,6 +4574,258 @@
    "src": "app/data/market/bargains.json",
    "field": "players/68659/tier",
    "fmt": "s",
+   "scale": 1.0
+  },
+  {
+   "id": "N304",
+   "text": "8",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "regression/shots_p90|trailing/pct",
+   "fmt": ".0f",
+   "scale": 1.0
+  },
+  {
+   "id": "N305",
+   "text": "6",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "regression/npxg_for_p90|trailing/pct",
+   "fmt": ".0f",
+   "scale": 1.0
+  },
+  {
+   "id": "N306",
+   "text": "-32",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "regression/shots_p90|leading/pct",
+   "fmt": ".0f",
+   "scale": 1.0
+  },
+  {
+   "id": "N307",
+   "text": "-21",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "regression/npxg_for_p90|leading/pct",
+   "fmt": ".0f",
+   "scale": 1.0
+  },
+  {
+   "id": "N308",
+   "text": "-2",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "regression/npxg_per_shot|trailing/pct",
+   "fmt": ".0f",
+   "scale": 1.0
+  },
+  {
+   "id": "N309",
+   "text": "12",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "regression/npxg_per_shot|leading/pct",
+   "fmt": ".0f",
+   "scale": 1.0
+  },
+  {
+   "id": "N310",
+   "text": "860",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "matches",
+   "fmt": "int",
+   "scale": 1.0
+  },
+  {
+   "id": "N311",
+   "text": "860",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "score_matches",
+   "fmt": "int",
+   "scale": 1.0
+  },
+  {
+   "id": "N312",
+   "text": "0.453",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "share/drawing",
+   "fmt": ".3f",
+   "scale": 1.0
+  },
+  {
+   "id": "N313",
+   "text": "0.186",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "share/leading_1",
+   "fmt": ".3f",
+   "scale": 1.0
+  },
+  {
+   "id": "N314",
+   "text": "0.087",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "share/leading_2plus",
+   "fmt": ".3f",
+   "scale": 1.0
+  },
+  {
+   "id": "N315",
+   "text": "Failed",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/verdict",
+   "fmt": "s",
+   "scale": 1.0
+  },
+  {
+   "id": "N316",
+   "text": "Failed",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/verdict",
+   "fmt": "s",
+   "scale": 1.0
+  },
+  {
+   "id": "N317",
+   "text": "1",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/folds_better",
+   "fmt": "int",
+   "scale": 1.0
+  },
+  {
+   "id": "N318",
+   "text": "1",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/folds_better",
+   "fmt": "int",
+   "scale": 1.0
+  },
+  {
+   "id": "N319",
+   "text": "18758d7ac0dd",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "prereg_settings_sha256",
+   "fmt": "sha12",
+   "scale": 1.0
+  },
+  {
+   "id": "N320",
+   "text": "0.1671",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/0/rmse_raw",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N321",
+   "text": "0.1678",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/0/rmse_adjusted",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N322",
+   "text": "0.1727",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/1/rmse_raw",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N323",
+   "text": "0.1727",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/1/rmse_adjusted",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N324",
+   "text": "0.1710",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/2/rmse_raw",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N325",
+   "text": "0.1723",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/2/rmse_adjusted",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N326",
+   "text": "0.1715",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/3/rmse_raw",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N327",
+   "text": "0.1722",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/3/rmse_adjusted",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N328",
+   "text": "0.1702",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/4/rmse_raw",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N329",
+   "text": "0.1714",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/primary/4/rmse_adjusted",
+   "fmt": ".4f",
+   "scale": 1.0
+  },
+  {
+   "id": "N330",
+   "text": "4",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/secondary/axis1/folds_adjusted_better",
+   "fmt": "int",
+   "scale": 1.0
+  },
+  {
+   "id": "N331",
+   "text": "4",
+   "kind": "read",
+   "src": "data/teams_v4/v4_numbers.json",
+   "field": "cv/secondary/axis2/folds_adjusted_better",
+   "fmt": "int",
    "scale": 1.0
   }
  ]

@@ -5,7 +5,7 @@ import { view, setView, enterPage, initials, chip, colours } from "./ui.js";
 // App v3 "Matchday" pages + every v1/v2 page (reachable from RESULTS > For analysts).
 const PAGES = {
   home: () => import("./pages/home.js"), hub: () => import("./pages/hub.js"), player: () => import("./pages/player.js"), clubs: () => import("./pages/clubs.js"),
-  club: () => import("./pages/club.js"), cards: () => import("./pages/cards.js"), transfer: () => import("./pages/transfer_room.js"), bargains: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
+  club: () => import("./pages/club.js"), styles: () => import("./pages/styles.js"), cards: () => import("./pages/cards.js"), transfer: () => import("./pages/transfer_room.js"), bargains: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
   // v1 / v2 pages (unchanged)
   findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), 
   scouting: () => import("./pages/scouting.js"), matches: () => import("./pages/matches.js"),
@@ -13,11 +13,11 @@ const PAGES = {
   models: () => import("./pages/model_results.js"), about: () => import("./pages/about.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
 };
-const TITLES = { notfound: "Page not found", home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", cards: "Game cards", transfer: "Transfer Room", bargains: "Bargains", results: "Results", findings: "Findings",
+const TITLES = { notfound: "Page not found", home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", styles: "Teams & styles", cards: "Game cards", transfer: "Transfer Room", bargains: "Bargains", results: "Results", findings: "Findings",
   teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", "models-v1": "Model tests (v1)",
   models: "Model results", about: "About",
   value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
-const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", cards: "players", teams: "results",
+const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", styles: "styles", cards: "players", teams: "styles",
   transfer: "transfer", bargains: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", "models-v1": "results", value: "results",
   models: "models", about: "about" };
 
@@ -75,6 +75,9 @@ const SERVER_PAGES = /^\/(api|web|media|report|technical_report\.pdf)(\/|$)/;   
 const ALIAS = { bargains: ["transfer", "tab=bargains"], "transfer-room": ["transfer", ""] };
 // v3.4 (L1): the old v2 player pages are retired. /players[/id] -> /player[/id]; the v2 compare -> the new Compare tab.
 function retired(path, params) {
+  // v4: the old /teams page is replaced by Teams & styles (/styles); /teams/<id> opens the new team page
+  const tm = path.match(/^\/teams(?:\/(\d+))?$/);
+  if (tm) return tm[1] ? `/styles/team/${tm[1]}${params.get("season") ? `?season=${params.get("season")}` : ""}` : "/styles";
   const m = path.match(/^\/players(?:\/(\d+))?(?:\/(highlights))?$/);
   if (m) return m[1] ? `/player/${m[1]}/${m[2] || "overview"}${params.get("season") ? `?season=${params.get("season")}` : ""}` : "/player";
   if (path === "/compare") {

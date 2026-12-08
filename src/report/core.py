@@ -557,7 +557,23 @@ def render_pdf(doc, meta, path):
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.platypus import (Image, KeepTogether, LongTable, PageBreak, Paragraph, SimpleDocTemplate, Spacer, TableStyle)
+    from reportlab.platypus.tableofcontents import TableOfContents
     ss = getSampleStyleSheet()
+    nbm = [0]
+
+    def plain(x):                                                  # heading text without markup (bookmarks and contents)
+        return html.unescape(re.sub(r"<[^>]+>", "", x)).strip()
+
+    def heading(text, style, level):
+        """A heading paragraph that becomes a PDF bookmark (outline entry) and a linked contents entry."""
+        nbm[0] += 1
+        para = Paragraph(text, style)
+        para._bm = (level, plain(text), f"bm{nbm[0]}")
+        return para
+
+    def pagebreak():                                               # never two page breaks in a row (no blank pages)
+        if story and not isinstance(story[-1], PageBreak):
+            story.append(PageBreak())
     body = ParagraphStyle("b", parent=ss["BodyText"], fontName="Times-Roman", fontSize=10.2, leading=13.6, alignment=TA_JUSTIFY, spaceAfter=5)
     h1 = ParagraphStyle("h1", parent=ss["Heading1"], fontName="Helvetica-Bold", fontSize=17, spaceBefore=4, spaceAfter=10)
     h2 = ParagraphStyle("h2", parent=ss["Heading2"], fontName="Helvetica-Bold", fontSize=12.5, spaceBefore=10, spaceAfter=4)
@@ -567,16 +583,24 @@ def render_pdf(doc, meta, path):
     eqs = ParagraphStyle("eq", parent=body, fontName="Courier", fontSize=8.8, leading=11, alignment=0, leftIndent=12)
     W = A4[0] - 36 * mm
     story = []
+    toc = TableOfContents(dotsMinLevel=0)
+    toc.levelStyles = [ParagraphStyle("toc0", parent=body, fontName="Helvetica-Bold", fontSize=10, leading=13, alignment=0, spaceBefore=4,
+                                      leftIndent=0, firstLineIndent=0, textColor=colors.HexColor("#1f4e9c")),
+                       ParagraphStyle("toc1", parent=body, fontName="Helvetica", fontSize=8.8, leading=11, alignment=0, spaceAfter=0,
+                                      leftIndent=14, firstLineIndent=0, textColor=colors.HexColor("#1f4e9c"))]
     for b in doc.blocks:
         t = b["t"]
         if t == "front":
             story.extend([Paragraph(inline(doc, x, "pdf"), body if i else h1) for i, x in enumerate(b["pdf"])])
-            story.append(PageBreak())
+            pagebreak()
+            story += [Paragraph("Contents", h1), toc]
+            pagebreak()
         elif t == "h1":
             pre = f"Appendix {b['num']}. " if b.get("appendix") else (f"{b['num']} " if b.get("num") else "")
-            story += [PageBreak(), Paragraph(pre + inline(doc, b["text"], "pdf"), h1)]
+            pagebreak()
+            story.append(heading(pre + inline(doc, b["text"], "pdf"), h1, 0))
         elif t == "h2":
-            story.append(Paragraph(((b["num"] + " ") if b.get("num") else "") + inline(doc, b["text"], "pdf"), h2))
+            story.append(heading(((b["num"] + " ") if b.get("num") else "") + inline(doc, b["text"], "pdf"), h2, 1))
         elif t == "h3":
             story.append(Paragraph(((b["num"] + " ") if b.get("num") else "") + inline(doc, b["text"], "pdf"), h3))
         elif t == "p":
@@ -622,7 +646,16 @@ def render_pdf(doc, meta, path):
         c.drawString(18 * mm, 10 * mm, meta["title"][:90])
         c.drawRightString(A4[0] - 18 * mm, 10 * mm, f"{d.page}")
         c.restoreState()
-    sd = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=18 * mm,
-                           title=meta["title"], author=meta["author"])
-    sd.build(story, onFirstPage=footer, onLaterPages=footer)
+    class Template(SimpleDocTemplate):
+        def afterFlowable(self, f):
+            bm = getattr(f, "_bm", None)
+            if bm:
+                level, text, key = bm
+                self.canv.bookmarkPage(key)
+                self.canv.addOutlineEntry(text, key, level=level, closed=level > 0)
+                self.notify("TOCEntry", (level, html.escape(text), self.page, key))
+
+    sd = Template(str(path), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=18 * mm, bottomMargin=18 * mm,
+                  title=meta["title"], author=meta["author"])
+    sd.multiBuild(story, onFirstPage=footer, onLaterPages=footer)
     return sd.page

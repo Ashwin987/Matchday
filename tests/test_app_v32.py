@@ -21,7 +21,7 @@ FLAGS = ROOT / "data" / "market" / "market_flags.csv"
 BARG = APP / "data" / "market" / "bargains.json"
 market = pytest.mark.skipif(not (CSV.exists() and BARG.exists()), reason="market values not entered")
 ORDER = ["xg", "xpass", "pv", "psxg_xduel", "style", "roles", "positions", "relevance", "risk", "turnover_danger", "transitions", "promising",
-         "m0", "system_fit", "par", "club_value", "gems"]
+         "m0", "system_fit", "par", "club_value", "gems", "game_state", "score_adjusted"]   # v4: two cards added
 PAGES = ["/", "/hub", "/models", "/about", "/report", "/cards", "/bargains", "/transfer", "/results", "/clubs", "/player", "/player/123761",
          "/player/123761/details?season=2025-26", "/club/32", "/transfer?tab=bargains", "/no/such/page"]
 FIREFOX = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"

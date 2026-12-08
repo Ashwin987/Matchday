@@ -113,7 +113,7 @@ def ch1(doc, P):
     doc.sec("Structure of the report")
     doc.p("Chapter 2 reviews related work. Chapter 3 describes the data and Chapter 4 the general methodology. Chapters 5 to 7 present the action models, "
           "the team-context layer and the player measures. Chapter 8 reports the system-fit designs and Chapter 9 the conversion to league points. "
-          "Chapter 10 discusses validity and limitations and Chapter 11 concludes. The appendices list every pre-registration, the commit history, "
+          "Chapter 10 reports game state and team style. Chapter 11 discusses validity and limitations and Chapter 12 concludes. The appendices list every pre-registration, the commit history, "
           "full tables, reproduction steps, a glossary and the provenance of every number.")
 
 
@@ -211,7 +211,7 @@ def ch3(doc, P):
           f"with cross-validation. The **test** season is 2026-27 rounds {xp('data_at_registration/rounds_saved', 's')}, saved before any model existed "
           f"and scored once per model with a guard against rescoring. **Fresh data** are 2026-27 matches from the next round onwards: none had been saved "
           f"when the confirmatory tests were registered ({xp('data_at_registration/matches_from_round_11_saved', 'int')} at registration), and the "
-          f"registered tests run once when enough such matches exist (Chapter 11).")
+          f"registered tests run once when enough such matches exist (Chapter 12).")
     doc.sec("Data rights and publication")
     doc.p("The source's terms restrict reuse of its data. The repository therefore ignores data/ in version control, the app binds to the local "
           "machine only, and this report publishes aggregate model results, not the event data. A public version of this work would need either a "

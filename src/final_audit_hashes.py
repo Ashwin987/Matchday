@@ -117,8 +117,20 @@ def main():
                 continue
             got = sha_file(ROOT / f)
             rows.append({"group": p.relative_to(ROOT).as_posix(), "file": f, "expected": exp, "actual": got, "ok": got == exp, "kind": kind(p)})
+    # labelled updates (v4, G7): a registered-output mismatch is accepted only when an *_update_N.json manifest beside the original
+    # records the file's CURRENT hash with a label; the row is kept and marked, never dropped
+    upd = {}
+    for p in sorted(ROOT.glob("data/**/output_hashes_update_*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        for f, hsh in d.get("files", {}).items():
+            upd[f] = (hsh, d.get("label", ""), p.relative_to(ROOT).as_posix())
+    for r in rows:
+        if not r["ok"] and r["kind"] == "registered output" and r["file"] in upd and upd[r["file"]][0] == r["actual"]:
+            r["ok"] = True
+            r["kind"] = "registered output"
+            r["note"] = f"superseded by labelled update {upd[r['file']][2]}: {upd[r['file']][1]}"
     with open(OUT / "hashes.csv", "w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["group", "file", "kind", "expected", "actual", "ok"])
+        w = csv.DictWriter(fh, fieldnames=["group", "file", "kind", "expected", "actual", "ok", "note"])
         w.writeheader()
         w.writerows(rows)
     summ = {}

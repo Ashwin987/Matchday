@@ -681,6 +681,51 @@ def build():
     c.limits("Chosen on performance first; estimated values and wages are third-party estimates.", [], [])
     cards.append(c)
 
+    # ------------------------------------------------------------------------------------------ v4: game state (descriptive) and score-adjusted ratings
+    GS = "data/teams_v4/v4_numbers.json"
+    c = Card("game_state", "Game state and team behaviour", "gs-within", "Exploratory",
+             "Descriptive: how teams change when winning, drawing or losing; no pass mark.")
+    sh_t, np_t = v(GS, "regression/shots_p90|trailing/pct", ".0f"), v(GS, "regression/npxg_for_p90|trailing/pct", ".0f")
+    sh_l, np_l = v(GS, "regression/shots_p90|leading/pct", ".0f"), v(GS, "regression/npxg_for_p90|leading/pct", ".0f")
+    qp_t, qp_l = v(GS, "regression/npxg_per_shot|trailing/pct", ".0f"), v(GS, "regression/npxg_per_shot|leading/pct", ".0f")
+    c.summary("Shots, xG and style when a team is winning, drawing or losing",
+              "Score before every event; within-team regression (state + minute + home + man advantage + opponent strength + team fixed effects), match bootstrap",
+              f"{t(v(GS, 'matches', 'int'))} matches, every event; reconstructed scores match {t(v(GS, 'score_matches', 'int'))} of them",
+              f"Losing: shots {t(sh_t)}%, npxG {t(np_t)}% vs drawing", "Descriptive (no test)")
+    c.what("Whether a team is winning, drawing or losing changes how it plays. We label every moment of every match with the score and compare each team with itself.",
+           "State from the score before each event (own goals credited to the other team), minute bucket and man advantage; per-90 rates in each state; "
+           "weighted least squares within team-season with 1,000 match-bootstrap resamples.")
+    c.how("Each team is compared with itself (team fixed effects), because better teams lead more often; minute, home, red cards and opponent strength are held fixed.",
+          "y<sub>cell</sub> = β<sub>state</sub> + β<sub>minute</sub> + β<sub>home</sub> + β<sub>man</sub> + β<sub>opp</sub> + α<sub>team-season</sub> + ε, weights = minutes")
+    c.why("Shots and npxG are shown side by side so that more volume is not mistaken for better chances.")
+    c.results(f"When a team goes behind it takes {t(sh_t)}% more shots but its npxG rises only {t(np_t)}%, because npxG per shot changes by {t(qp_t)}%. "
+              f"When it goes ahead, shots change by {t(sh_l)}% and npxG by {t(np_l)}% while npxG per shot changes by +{t(qp_l)}%. "
+              f"Share of team-minutes: drawing {t(v(GS, 'share/drawing', '.3f'))}, leading by 1 {t(v(GS, 'share/leading_1', '.3f'))}, by 2+ {t(v(GS, 'share/leading_2plus', '.3f'))}.",
+              m())
+    c.players(["Look at a club's Teams & styles page to see how it changes when it falls behind."], ["Ranges are 90% match-bootstrap intervals."],
+              "A big change when losing can mean a plan B, or simply more time against deep blocks.",
+              "The score is not randomly assigned: these are associations, not causes. Without the opponent-strength, home and red-card terms the 'more shots when losing' effect disappears.")
+    c.limits("Thin cells in the 2+ goal states; substitutions are not modelled; ratio measures are noisy in short cells (a stratified check is in the report).", [], [])
+    cards.append(c)
+    c = Card("score_adjusted", "Score-adjusted team ratings", "gs-adjusted", v(GS, "cv/verdict", "s").value,
+             f"{v(GS, 'cv/verdict', 's').value}: adjusted ratings beat raw ratings in {v(GS, 'cv/folds_better', 'int').value} of 5 folds (all 5 needed); shown only as exploratory.")
+    c.summary("Team style and npxG share reweighted to league-average time winning, drawing and losing", "Reweighting over 18 state × minute cells, with a registered fallback",
+              "2024-25 + 2025-26, match-grouped 5-fold CV", f"Next-match npxG share RMSE, adjusted better in {t(v(GS, 'cv/folds_better', 'int'))} of 5 folds",
+              f"Pre-registered (sha256 {t(v(GS, 'prereg_settings_sha256', 'sha12'))}); held-out test on 2026-27 rounds 11+ pending")
+    c.what("Teams that lead a lot look passive and teams that trail a lot look adventurous. This rating asks what a team would look like with league-average game states.",
+           "adjusted = Σ<sub>c</sub> W<sub>c</sub> v̂<sub>c</sub>, W<sub>c</sub> = league share of minutes in cell c; v̂<sub>c</sub> falls back to the state, then the overall value, plus league offsets, under 45 minutes.")
+    c.how("Registered before results: predictors use only earlier training-fold matches of the same season; OLS on team and opponent rating and home; RMSE per held-out fold.",
+          "Keep if RMSE<sub>adjusted</sub> < RMSE<sub>raw</sub> in all 5 folds (primary target: next-match npxG share)")
+    c.why("If adjusting for game state does not predict better, raw ratings stay the default.")
+    fold_txt = "; ".join(f"fold {k}: raw {t(v(GS, f'cv/primary/{k}/rmse_raw', '.4f'))}, adjusted {t(v(GS, f'cv/primary/{k}/rmse_adjusted', '.4f'))}" for k in range(5))
+    c.results(f"Primary (next-match npxG share RMSE) {fold_txt}. Secondary: adjusted better on the possession and defensive-height axes in "
+              f"{t(v(GS, 'cv/secondary/axis1/folds_adjusted_better', 'int'))} and {t(v(GS, 'cv/secondary/axis2/folds_adjusted_better', 'int'))} of 5 folds.",
+              m("RMSE"))
+    c.players(["Adjusted numbers appear only behind a 'Score-adjusted (exploratory)' switch on the Teams & styles pages."], ["Raw is the default."],
+              "Frequent leaders (Arsenal, Liverpool 2024-25) sit higher up the pitch once adjusted.", "The adjustment did not pass its test; do not rank teams by it.")
+    c.limits("The held-out test on 2026-27 rounds 11+ (50+ matches) is registered but not run.", ["Held-out test: 2026-27 rounds 11+, at least 50 matches"], [])
+    cards.append(c)
+
     how_we_test = {
         "plain": ["Before a test, we write down what counts as success and save it with a fingerprint (pre-registration), so the pass mark cannot "
                   "move after we see the result.",
@@ -716,6 +761,11 @@ def build():
         ("Keep rule", "A new model is used only if it beats the simpler one every time.", "Lower loss in all 5 folds and ECE ≤ baseline ECE + 0.002.", "All folds better; otherwise the simpler model stays."),
         ("Per 90", "A count scaled to a full match, so players with different minutes compare fairly.", "count / minutes × 90.", "Only meaningful with enough minutes (we use 900+)."),
         ("Turnover cost", "How much danger a player's lost balls hand the opponent, by where and how he loses the ball.", "Σ expected npxG conceded after his turnovers, per 90 or per 100 touches.", "Lower is better; compare within a position."),
+        ("Game state", "Whether a team is winning, drawing or losing at that moment.", "Goal difference before the event (own goals to the other team), from each team's view; buckets: +2 or more, +1, 0, −1, −2 or less.", "Compare a team with itself across states."),
+        ("npxG per shot", "Average quality of a team's chances.", "Non-penalty xG / non-penalty shots (xg-v1.2).", "Higher = better chances; about 0.10 in this league."),
+        ("npxG share", "Share of the match's chance quality a team created.", "npxG for / (npxG for + npxG against).", "0.5 = even; above 0.5 = the better side."),
+        ("Big chance", "A shot with a high chance of scoring.", "Non-penalty shot with xg-v1.2 ≥ 0.3.", "More is better for attacks, worse for defences."),
+        ("Score-adjusted", "What a team's numbers would look like with league-average time winning, drawing and losing.", "Σ<sub>c</sub> W<sub>c</sub> v̂<sub>c</sub> over 18 state × minute cells (registered fallback under 45 minutes).", "Exploratory here: it failed its pre-registered test."),
         ("PAR / PAA", "League points over a fringe player (PAR) or an average regular (PAA).", "(v<sub>90</sub> − r<sub>90</sub>) × minutes/90 × k × b.", "Higher is better; a season total."),
     ]
     limitations = {"formation_gaps": FORMATION_GAPS}

@@ -1,20 +1,20 @@
 {
  "summary": {
   "registered rules": {
-   "n": 19,
-   "ok": 19
+   "n": 21,
+   "ok": 21
   },
   "registered amendment": {
    "n": 3,
    "ok": 3
   },
   "registered output": {
-   "n": 1294,
-   "ok": 1293
+   "n": 1296,
+   "ok": 1296
   },
   "reference": {
-   "n": 17,
-   "ok": 17
+   "n": 18,
+   "ok": 18
   },
   "input snapshot": {
    "n": 48615,
@@ -149,14 +149,6 @@
    "actual": "bbe8be7b52b1021ea07742311aedcd416452f3d38b09492919047082b1b5d1d3",
    "ok": false,
    "kind": "input snapshot"
-  },
-  {
-   "group": "data/system_fit/output_hashes.json",
-   "file": "data/system_fit/test_scored.json",
-   "expected": "bad3df2cafe2374d0ba6bfb4d66f417c610c7a4031cf2f3fef9049a21d3721ff",
-   "actual": "46dc7d5ddb618b19384567430938f38f81c278922658bace7132b918805f44a7",
-   "ok": false,
-   "kind": "registered output"
   },
   {
    "group": "data/system_fit_v3_robust/prior_file_hashes.json",

@@ -51,7 +51,7 @@ Table 1 lists the verdicts. In short, the measurement models pass their tests (x
 
 ## 1.3 Structure of the report
 
-Chapter 2 reviews related work. Chapter 3 describes the data and Chapter 4 the general methodology. Chapters 5 to 7 present the action models, the team-context layer and the player measures. Chapter 8 reports the system-fit designs and Chapter 9 the conversion to league points. Chapter 10 discusses validity and limitations and Chapter 11 concludes. The appendices list every pre-registration, the commit history, full tables, reproduction steps, a glossary and the provenance of every number.
+Chapter 2 reviews related work. Chapter 3 describes the data and Chapter 4 the general methodology. Chapters 5 to 7 present the action models, the team-context layer and the player measures. Chapter 8 reports the system-fit designs and Chapter 9 the conversion to league points. Chapter 10 reports game state and team style. Chapter 11 discusses validity and limitations and Chapter 12 concludes. The appendices list every pre-registration, the commit history, full tables, reproduction steps, a glossary and the provenance of every number.
 
 
 # 2 Related work
@@ -138,7 +138,7 @@ The final tables of the two completed seasons were recomputed from the verified 
 
 ## 3.5 The freeze, seasons and splits
 
-The data were frozen on 2026-11-15 with a manifest hash (75a2e41d65d0…) and a hash of the raw files (1b8fb95c4250…); src/data_version.py refuses to regenerate the record if the manifest changes. Three splits are used throughout. The **development** seasons are 2024-25 and 2025-26: every choice of features, models, thresholds and rules is made on them, with cross-validation. The **test** season is 2026-27 rounds 1-10, saved before any model existed and scored once per model with a guard against rescoring. **Fresh data** are 2026-27 matches from the next round onwards: none had been saved when the confirmatory tests were registered (0 at registration), and the registered tests run once when enough such matches exist (Chapter 11).
+The data were frozen on 2026-11-15 with a manifest hash (75a2e41d65d0…) and a hash of the raw files (1b8fb95c4250…); src/data_version.py refuses to regenerate the record if the manifest changes. Three splits are used throughout. The **development** seasons are 2024-25 and 2025-26: every choice of features, models, thresholds and rules is made on them, with cross-validation. The **test** season is 2026-27 rounds 1-10, saved before any model existed and scored once per model with a guard against rescoring. **Fresh data** are 2026-27 matches from the next round onwards: none had been saved when the confirmatory tests were registered (0 at registration), and the registered tests run once when enough such matches exist (Chapter 12).
 
 
 ## 3.6 Data rights and publication
@@ -1048,15 +1048,192 @@ Hidden gems are chosen on performance only. Prices, contracts and wages are ente
 Limitations and terms of use. Market values are estimates published by third parties at a date; they lag transfers and differ between sources, and wages are rarely public, so they are labelled estimates. Values are entered manually, each one shown with its source and date and quoted individually with credit; the table is not republished in bulk. Until values are entered the app shows 'price not entered'.
 
 
-# 10 Discussion
+# 10 Game state and team style
+
+Teams do not play the same way at every score. A side that is losing pushes up and shoots more; a side that is winning drops off and lets the opponent have the ball. Season averages mix these phases in different proportions for different teams, so part of what looks like style, or strength, is simply where the scoreline put a team. This chapter reconstructs the score for every event, measures how teams change by game state, groups teams into style clusters, describes the manager changes, and tests (once, as registered) whether score-adjusted team ratings predict better than raw ones. Nothing here changes PAR, OVR, club value, bargains, cards, summaries or any frozen output; all outputs are new files under data/game_state/ and data/teams_v4/. The rules (13c20a40a3d9…) and the test (91deab3bab6e…) were committed before any result was computed.
 
 
-## 10.1 What can and cannot be claimed
+## 10.1 Method
+
+For every event the score before it, each side's players on the pitch and the minute bucket are recorded from both teams' points of view. Goals change the score at the event that scores them; own goals are credited to the other side (86 own goals). Straight reds and second yellows reduce a side by one player, counted once per player (115 counted; 6 cards with no player recorded, where the team's players all keep appearing, are treated as staff or bench dismissals and not counted). Each match's elapsed time is cut into segments at goals, counted dismissals and the minute-bucket edges (three per half, the last of each including stoppage time). Five states are kept: leading by two or more, leading by one, drawing, trailing by one and trailing by two or more; displays use three (leading, drawing, trailing). Team behaviour is then summed per team, match and cell (state × minute bucket × man advantage) from the existing event components: shots and non-penalty xG (xg-v1.2), possession and passing shares, pressing (PPDA, press height), block height, directness, pass length, crosses and possession value (pv-v1.2). Penalties carry a fixed xG of 0.834 and are shown only in the xG-including-penalties rows. 888 cells with zero elapsed time were dropped after checking that they hold no activity.
+
+
+## 10.2 Validation
+
+The reconstructed final score matches the recorded result in 860 of 860 matches. Five matches were checked by hand minute by minute against their goal and card events (an own goal, a straight red, a second yellow, two stoppage-time goals, and a 2026-27 match from rounds one to ten); `tests/test_v4.py` repeats the check at the midpoint of every elapsed minute. Minutes are symmetric by construction: the league spends 18.6% of team-minutes leading by one and the same share trailing by one, 8.7% two or more ahead (and behind) and 45.3% level (171,885 team-minutes in all). No 2026-27 match after round ten is used.
+
+
+## 10.3 How the league plays by state
+
+
+**Table 34.** League behaviour by display state, all seasons (per 90 minutes of team time in the state). npxG excludes penalties; block height is metres from the team's own goal.
+
+| State | Share of minutes | Shots | npxG | npxG per shot | npxG conceded | Possession | Block height (m) | Directness | PPDA |
+|---|---|---|---|---|---|---|---|---|---|
+| Leading | 27.4% | 10.46 | 1.166 | 0.111 | 1.153 | 45.7% | 28.9 | 0.146 | 14.7 |
+| Drawing | 45.3% | 11.73 | 1.162 | 0.099 | 1.162 | 50.0% | 30.9 | 0.135 | 14.2 |
+| Trailing | 27.4% | 12.06 | 1.153 | 0.096 | 1.166 | 54.3% | 32.8 | 0.139 | 12.6 |
+
+Table 34 shows the raw picture. A trailing side shoots more (12.06 against 11.73 per 90 when level) but from worse positions (0.096 npxG per shot against 0.099), so its npxG barely moves. Raw state averages are confounded, though: the teams that spend most time trailing are the weaker ones.
+
+
+## 10.4 Within-team change by state
+
+To compare each team with itself, every metric is regressed on state with team-season fixed effects, minute bucket, home, man advantage and opponent strength, weighted by minutes (per-shot metrics by shots), on 13,880 team × match × cell rows from 60 team-seasons. Intervals come from 1,000 resamples of whole matches. Table 35 puts shots and npxG side by side, as percentages of the team's own drawing level.
+
+
+**Table 35.** Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap). Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.
+
+| Metric | Trailing | Leading |
+|---|---|---|
+| Shots per 90 | +8.2% (+4.9 to +11.5) | -31.5% (-35.3 to -28.7) |
+| npxG per 90 | +5.6% (+0.8 to +10.6) | -21.5% (-26.9 to -17.3) |
+| npxG per shot | -2.2% (-5.5 to +0.8) | +11.6% (+7.6 to +14.7) |
+| npxG conceded per 90 | -21.5% (-27.2 to -17.4) | +5.9% (+1.1 to +11.0) |
+| Possession share | +17.3% (+16.3 to +18.5) | -19.4% (-20.4 to -18.4) |
+| Block height | +13.9% (+12.5 to +15.4) | -8.2% (-9.6 to -6.7) |
+| PPDA | -10.6% (-13.8 to -7.5) | +19.9% (+16.6 to +23.0) |
+| Directness | -30.2% (-33.7 to -26.8) | +8.5% (+4.3 to +12.4) |
+| Crosses per 90 | +28.2% (+25.0 to +31.4) | -53.3% (-56.2 to -50.4) |
+
+When trailing, a team's shots rise by +8.2% and its npxG by +5.6%: chance quality per shot changes by -2.2% (range -5.5 to +0.8), so the extra shots are slightly worse ones. When leading, shots fall by 31.5% and npxG by 21.5%, but each shot is better (+11.6%): leading teams shoot less and mostly on the counter. Their block drops (-2.7 m) and they concede more npxG (+5.9%).
+
+**Robustness (not registered).** A simpler check compares each team with itself within the same minute bucket, with no other controls. It agrees in sign with the regression for possession, block height, pressing, crosses, npxG per shot, and for shots and npxG when leading. It disagrees for shots when trailing (-0.105 per 90 against the regression's +0.960), npxG when trailing (-0.043 against +0.065), npxG conceded when leading (-0.045 against +0.068) and directness when leading. Removing the opponent-strength, home and man-advantage terms from the regression brings the trailing shot effect close to the stratified value, so the rise in shots and npxG when trailing depends on adjusting for who the opponent is (teams tend to trail against stronger opponents, who allow fewer shots). Those effects should be read as conditional on the controls; the leading effects on shots, npxG, possession and block height are robust in sign.
+
+
+## 10.5 Which teams change most
+
+
+**Table 36.** The five team-seasons (full seasons) whose npxG per 90 rises most when trailing, relative to their own drawing level (team-specific contrast from the same regression; at least the minimum minutes trailing and drawing set in `v4_rankings.json`).
+
+| Team | Season | Change in npxG per 90 | 90% range | Minutes trailing |
+|---|---|---|---|---|
+| Aston Villa | 2025-26 | +0.528 | +0.025 to +1.074 | 981 |
+| Liverpool | 2025-26 | +0.468 | +0.126 to +0.813 | 806 |
+| Wolves | 2024-25 | +0.413 | +0.094 to +0.688 | 1,452 |
+| Crystal Palace | 2025-26 | +0.364 | +0.058 to +0.648 | 993 |
+| Nottingham Forest | 2024-25 | +0.354 | +0.049 to +0.674 | 726 |
+
+Team-level contrasts are noisy (Table 36). Including the partial 2026-27 season, the top of the list is Liverpool 2026-27 (+0.862), from only 284 minutes trailing and with a range that includes zero (-0.348 to +1.744). The minimum-minutes rules for these rankings were chosen after seeing the data and are display choices, not tests.
+
+
+## 10.6 Game management
+
+Game management is measured as npxG conceded per 90 while leading by exactly one, against the expectation for the same opponents and minute buckets (league rate for teams leading by one in that bucket, times the opponent's attacking factor). Negative is better. Table 37 lists the five best and five worst team-seasons with enough minutes a goal up.
+
+
+**Table 37.** Game management: npxG conceded per 90 while leading by one vs expected (team-seasons with at least 450 minutes leading by one; 33 eligible).
+
+|  | Team-season | Minutes leading by one | Conceded per 90 | Expected per 90 | vs expected |
+|---|---|---|---|---|---|
+| Best | Arsenal 2025-26 | 1,149 | 0.63 | 1.09 | -0.45 |
+| Best | Liverpool 2024-25 | 1,056 | 0.90 | 1.19 | -0.29 |
+| Best | Arsenal 2024-25 | 1,054 | 1.01 | 1.23 | -0.22 |
+| Best | Brighton 2025-26 | 729 | 0.87 | 1.07 | -0.19 |
+| Best | Man City 2024-25 | 985 | 0.96 | 1.14 | -0.18 |
+| Worst | West Ham 2024-25 | 493 | 1.76 | 1.13 | +0.63 |
+| Worst | Ipswich 2024-25 | 536 | 1.72 | 1.22 | +0.49 |
+| Worst | Newcastle 2025-26 | 808 | 1.45 | 1.07 | +0.37 |
+| Worst | West Ham 2025-26 | 550 | 1.43 | 1.08 | +0.34 |
+| Worst | Tottenham 2024-25 | 620 | 1.43 | 1.10 | +0.32 |
+
+
+## 10.7 Style clusters and axes
+
+The style map uses the frozen style-ratings-v1 factors and archetypes. Axis names come from the loadings through a theme dictionary written before results: Possession ↔ direct, High block ↔ deep block, Left-sided ↔ right-sided. Where both poles share a theme or one pole has no strong descriptor, the name falls back to “more ↔ less <theme>” (More ↔ less space conceded deep; More ↔ less direct (directness, progression speed)); this fallback was added after the registered rule produced duplicate names and is post-hoc. Cluster names follow the cluster centres by fixed thresholds of 0.25 standard deviations on the possession, block and directness axes (Table 38).
+
+
+**Table 38.** Style clusters (style-ratings-v1 archetypes), with points per game and npxG difference per 90 of their members, and members by season.
+
+| Cluster | Points per game | npxG diff per 90 | Members |
+|---|---|---|---|
+| Possession, high side | 1.65 | +0.27 | 2024-25: Arsenal, Brentford, Brighton, Chelsea, Liverpool, Man City, Newcastle, Tottenham; 2025-26: Arsenal, Brighton, Chelsea, Liverpool, Man City, Man Utd, Newcastle, Tottenham; 2026-27: Arsenal, Brighton, Chelsea, Ipswich, Leeds, Man City, Man Utd, Tottenham |
+| Direct side | 1.17 | -0.16 | 2024-25: Bournemouth, Crystal Palace, Everton, Ipswich, Nottingham Forest; 2025-26: Bournemouth, Brentford, Burnley, Crystal Palace, Everton, Leeds, Nottingham Forest, Sunderland, West Ham, Wolves; 2026-27: Bournemouth, Brentford, Coventry, Crystal Palace, Hull, Liverpool, Nottingham Forest, Sunderland |
+| Deep, patient side | 1.20 | -0.20 | 2024-25: Aston Villa, Fulham, Leicester, Man Utd, Southampton, West Ham, Wolves; 2025-26: Aston Villa, Fulham; 2026-27: Aston Villa, Everton, Fulham, Newcastle |
+
+
+## 10.8 Manager changes
+
+All 15 in-season manager changes are shown with style ratings averaged over up to 10 matches either side and plain-language shifts where a metric moves by at least a quarter of its development standard deviation. Style jumps more around a change than around random dates: the mean change in axis 1 after a manager change is 1.41 times the mean over 1,212 random windows. The registered event study of these changes tested players' output, not team points: 1 of 12 estimates fell outside the placebo range, about what chance gives. Points and team npxG around a change are descriptive only. Three examples:
+
+- 2024-25: Under Ivan Jurić, Southampton: more long balls (3 pts), less of the ball (4 pts); points per game 0.40 → 0.40, npxG share 0.27 → 0.31, time spent losing 54% → 51%.
+- 2025-26: Under Nuno Espírito Santo, West Ham: more long balls (3 pts), less of the ball (6 pts), more direct passing; points per game 0.60 → 1.00, npxG share 0.37 → 0.39, time spent losing 42% → 38%.
+- 2025-26: Under Michael Carrick, Man Utd: fewer long balls (2 pts); points per game 1.40 → 2.30, npxG share 0.63 → 0.61, time spent losing 17% → 16%.
+
+The ranges around these averages understate the uncertainty: consecutive Kalman ratings are correlated, and the interval treats them as independent.
+
+
+## 10.9 Score-adjusted ratings: the registered test
+
+A score-adjusted rating reweights each team's per-cell behaviour (three display states × six minute buckets) to the league-average share of minutes in each cell, with a registered fallback for thin cells (team cell value with at least 45 minutes, else its state value plus the league offset, else its overall value plus the league offset). The registered test asked whether adjusted ratings from a team's earlier matches predict its next-match npxG share better than raw ratings, in all five match-grouped cross-validation folds of the development seasons (seed 20261208). It was scored once.
+
+
+**Table 39.** Registered CV of score-adjusted vs raw team ratings: next-match npxG share RMSE per fold (lower is better).
+
+| Fold | RMSE raw | RMSE adjusted | Test rows | Adjusted better |
+|---|---|---|---|---|
+| 0 | 0.16706 | 0.16784 | 236 | False |
+| 1 | 0.17274 | 0.17268 | 244 | True |
+| 2 | 0.17104 | 0.17228 | 244 | False |
+| 3 | 0.17147 | 0.17216 | 242 | False |
+| 4 | 0.17017 | 0.17145 | 258 | False |
+
+Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 39). As registered, adjusted ratings are shown only as exploratory and raw stays the default everywhere. On the secondary targets adjusted was better on axis 1 in 4 folds, axis 2 in 4, axis 3 in 2, axis 4 in 0 and axis 5 in 1; these do not change the verdict. The held-out test on 2026-27 matches after round ten is registered and has not been run.
+
+
+**Table 40.** Exploratory: the team-season that moves most on each measure when score-adjusted (shift = adjusted minus raw; 90% range from a match bootstrap).
+
+| Team | Season | Measure | Shift | 90% range |
+|---|---|---|---|---|
+| Southampton | 2024-25 | Possession ↔ direct | -0.288 | -0.452 to -0.148 |
+| Tottenham | 2026-27 | High ↔ deep block | +0.323 | -0.051 to +0.798 |
+| Brighton | 2026-27 | npxG share | -0.083 | -0.159 to -0.003 |
+
+Table 40 lists the biggest movers. A side that spent much of its season behind (or ahead) moves most, as expected, but the registered test shows that this correction does not make the ratings more predictive.
+
+
+## 10.10 Players by game state (exploratory)
+
+For 761 player-seasons with at least 900 minutes for one team, output per 90 is split by the team's state while the player was on the pitch and reweighted to league-average state minutes in the same way (Analyst view only; changes no PAR, OVR, card, summary or bargain). Bruno Fernandes (Man Utd, 2025-26, 3,379 minutes) barely moves: shots per 90 2.10 raw against 2.13 adjusted, npxG per 90 0.161 against 0.159; his risky passes rise from 6.34 to 6.86 and value gained from 0.663 to 0.714, because his team was rarely behind that season.
+
+
+**Table 41.** Exploratory: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the metric across players, among shifts whose 90% range excludes zero).
+
+| Player | Team-season | Metric | Raw | Adjusted | Shift (SD) |
+|---|---|---|---|---|---|
+| Luis Díaz | Liverpool 2024-25 | Value gained per 90 | 0.589 | 0.682 | 0.91 |
+| Marcus Rashford | Man Utd 2024-25 | Value gained per 90 | 0.345 | 0.433 | 0.86 |
+| Tolu Arokodare | Wolves 2025-26 | Shots per 90 (excl. penalties) | 2.526 | 1.818 | 0.85 |
+| Gabriel Martinelli | Arsenal 2025-26 | xA per 90 | 0.137 | 0.082 | 0.82 |
+| Paul Onuachu | Southampton 2024-25 | Turnover cost per 90 | 0.109 | 0.127 | 0.79 |
+| Marcus Edwards | Burnley 2025-26 | Shots per 90 (excl. penalties) | 1.749 | 1.118 | 0.76 |
+| Sávio | Man City 2025-26 | Risky passes per 90 | 7.091 | 8.486 | 0.76 |
+| Jérémy Doku | Man City 2025-26 | Risky passes per 90 | 10.053 | 11.444 | 0.76 |
+| Toti Gomes | Wolves 2025-26 | Turnover cost per 90 | 0.073 | 0.057 | 0.68 |
+| Martin Ødegaard | Arsenal 2025-26 | xA per 90 | 0.254 | 0.209 | 0.68 |
+
+Ranked without the interval filter, the list is led by xA and npxG-per-shot shifts resting on a handful of chances (Igor Thiago, xA per 90, range -0.030 to +0.295), which is noise; Table 41 keeps only shifts the bootstrap separates from zero.
+
+
+## 10.11 Limitations
+
+- Cells two or more goals apart are thin: they are pooled into the display states, and their team-level values rest on few minutes.
+- The score is not assigned at random. Within-team comparisons remove fixed team quality but not what happens within a match (fatigue, tactical substitutions, the opponent's response); substitutions are not modelled.
+- Back-three share is a team-match value and is not split by cell; offside-trap usage is a per-match rate scaled by the mean match length, so its adjusted value is approximate.
+- The axis-name fallback and the ranking minimums were chosen after seeing results and are display choices.
+- Manager-change ranges treat correlated ratings as independent and understate uncertainty; the registered test behind the headline was of players' output, not team results.
+- 43 player event rows fall outside the player's computed on-pitch interval and are dropped from the player view.
+
+
+# 11 Discussion
+
+
+## 11.1 What can and cannot be claimed
 
 The measurement models (xG, xPass, possession value, style ratings) were tested once on matches they had not seen and beat their baselines; claims that rest on them, such as player values, PAR and the description of team styles, are supported within the stated intervals. The central substantive claim is negative: four designs with different identifying assumptions found no detectable effect of a team's system on how much value a player adds. This is evidence of absence only to the extent of the designs' power. The mover test in particular had n = 52 and, by the post-hoc calculation of Section 8.2, would have needed considerably more movers to detect the difference it observed. What can be claimed is that any system effect on value is small relative to player quality and to the noise of a season's data; what cannot be claimed is that it is zero.
 
 
-## 10.2 Threats to validity
+## 11.2 Threats to validity
 
 - **No off-ball information.** Event data record on-ball actions; positioning, runs and pressing without the ball are invisible. Style axes and possession value capture only their on-ball consequences, which biases any system effect that works through off-ball behaviour toward zero.
 - **Sample sizes.** Movers, manager changes and team-seasons are few; intervals are correspondingly wide, and the instrumental-variable design was not testable because its instruments were weak.
@@ -1066,17 +1243,17 @@ The measurement models (xG, xPass, possession value, style ratings) were tested 
 - **Measurement choices.** Possession value assigns large defensive credit to restarts and penalties; the rating variants remove the most visible artefacts, and the system-fit conclusions were re-checked on the latest variant (Section 8.5).
 
 
-## 10.3 Ethics and data rights
+## 11.3 Ethics and data rights
 
 The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's permission. The event data are subject to WhoScored's Terms of Use ([URL], checked [DATE]); value and wage estimates are subject to the terms of FootballTransfers and Salary Sport.
 
 
-# 11 Conclusion and future work
+# 12 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 34).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 42).
 
 
-**Table 34.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 42.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -1120,7 +1297,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 35.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 43.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -1136,13 +1313,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 35 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 43 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 36.** Repository commit log, oldest first (hash, date, subject).
+**Table 44.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -1214,14 +1391,17 @@ Table 35 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 9351459 | 2026-12-07 | Technical report rebuilt after App v3.3 (shows commit e5837c6) |
 | 03dd798 | 2026-12-07 | v3.4: retire v2 ratings, small-pool rule, final audit |
 | a52688d | 2026-12-07 | v3.4: PV card wording (pv-v1 passed; v1.1/v1.2 pending), final test run |
+| 82c8c2c | 2026-12-07 | Report rebuilt at final commit |
+| 8dda9d9 | 2026-12-07 | Final audit: correct the wording-fix count in the summary (document only) |
+| f35ae6a | 2026-12-08 | v4 pre-registration: game state config and score-adjustment test (before results) |
 
-Table 36 is generated from the repository at build time.
+Table 44 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 37.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 45.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -1237,7 +1417,7 @@ Table 36 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 38.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 46.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -1261,7 +1441,7 @@ Table 36 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 39.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 47.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -1283,13 +1463,13 @@ Table 36 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 37, Table 38 and Table 39 give the full versions of results summarised in the chapters.
+Table 45, Table 46 and Table 47 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 40.** Software environment at build time (read from the running interpreter).
+**Table 48.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -1308,7 +1488,7 @@ Table 37, Table 38 and Table 39 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 40 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 48 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -1335,10 +1515,10 @@ Table 40 lists the environment. Every output is rebuilt by the stage commands do
 
 # Appendix G. Number provenance
 
-Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 41 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
+Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 49 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
 
 
-**Table 41.** Sources of the numbers, per chapter (generated by the build script).
+**Table 49.** Sources of the numbers, per chapter (generated by the build script).
 
 | Chapter | Numbers | Sources |
 |---|---|---|
@@ -1351,6 +1531,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 7 Player measurement | 189 | config/position_relevance.json, data/positions/, data/positions_v2/, data/promising/, data/roles/, data/transitions/, data/turnover_danger/, derived |
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
-| 10 Discussion | 1 | app/data/ |
-| 11 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 510 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| 10 Game state and team style | 374 | config/game_state_prereg_v1.json, config/game_state_v1.json, data/game_state/, data/teams_v4/ |
+| 11 Discussion | 1 | app/data/ |
+| 12 Conclusion and future work | 36 | app/data/ |
+| Appendices A-F | 519 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

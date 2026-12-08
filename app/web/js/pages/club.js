@@ -52,6 +52,7 @@ export async function render(el, [tid], params) {
       h("label", { class: "small muted" }, ["Season ", h("select", { "aria-label": "Season", onchange: (e) => (location.hash = `#/club/${tid}?season=${e.target.value}`) },
         C.seasons.map((x) => h("option", { value: x, selected: x === C.season }, x)))])]),
     h("h1", {}, C.team), h("p", { class: "small muted" }, C.managers.length ? `Manager${C.managers.length > 1 ? "s" : ""}: ${C.managers.join(", ")}` : ""),
+    h("p", { class: "small" }, h("a", { href: `/styles/team/${C.team_id}?season=${encodeURIComponent(C.season)}` }, "How they play: Teams & styles page →")),
     h("div", { class: "row" }, C.tags.map((t) => h("span", { class: "tag" }, t))),
     h("p", { class: "summary", style: "margin-top:12px" }, [h("span", { class: "kicker", style: "display:block" }, `${C.team} in one sentence`), C.sentence]),
     A ? h("details", { class: "small muted" }, [h("summary", {}, "Sentence inputs"), numList({ style: C.sentence_analyst.style, mvp: C.sentence_analyst.mvp, dependency: C.sentence_analyst.dependency, need: C.sentence_analyst.need, archetype: C.analyst.archetype })]) : null])]));
@@ -88,7 +89,7 @@ export async function render(el, [tid], params) {
       h("section", { class: "panel" }, figure("Style axes (season z-scores)", "z-score vs league teams, opponent-adjusted ratings", "Phrases in the tags above come from these axes.", intervals(ax, { left: 260, d: 2 }))),
       h("section", { class: "panel" }, figure("Positional strength", "points per 38 matches vs a league-average group", "Below zero = weaker than an average group.",
         intervals(C.analyst.positions.filter((p) => p.ranked).map((p) => ({ label: p.group, value: p.points_per38, color: p.points_per38 >= 0 ? "var(--blue)" : "var(--orange)" })), { left: 90, d: 2 })))]),
-      h("p", { class: "small" }, [h("a", { href: `#/teams/${tid}?season=${C.season}` }, "Full style page (match by match, manager changes, block height) →"), " · ",
+      h("p", { class: "small" }, [h("a", { href: `/styles/team/${tid}?season=${C.season}` }, "Full style page (match by match, manager changes, block height) →"), " · ",
         h("a", { href: `#/value?season=${C.season}` }, "PAR tables →")]));
   }
 }
