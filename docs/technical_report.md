@@ -1050,7 +1050,7 @@ Limitations and terms of use. Market values are estimates published by third par
 
 # 10 Game state and team style
 
-Teams do not play the same way at every score. A side that is losing pushes up and shoots more; a side that is winning drops off and lets the opponent have the ball. Season averages mix these phases in different proportions for different teams, so part of what looks like style, or strength, is simply where the scoreline put a team. This chapter reconstructs the score for every event, measures how teams change by game state, groups teams into style clusters, describes the manager changes, and tests (once, as registered) whether score-adjusted team ratings predict better than raw ones. Nothing here changes PAR, OVR, club value, bargains, cards, summaries or any frozen output; all outputs are new files under data/game_state/ and data/teams_v4/. The rules (13c20a40a3d9…) and the test (91deab3bab6e…) were committed before any result was computed.
+Teams do not play the same way at every score. A side that is losing pushes up and shoots more; a side that is winning drops off and lets the opponent have the ball. Season averages mix these phases in different proportions for different teams, so part of what looks like style, or strength, is simply where the scoreline put a team. This chapter reconstructs the score for every event, measures how teams change by game state, groups teams into style clusters, describes the manager changes, and tests (once, as registered) whether score-adjusted team ratings predict better than raw ones. Nothing here changes PAR, OVR, club value, bargains, cards, summaries or any frozen output; all outputs are new files under data/game_state/ and data/teams_v4/. The rules (13c20a40a3d9…) and the test (91deab3bab6e…) were committed before any result was computed. v4.1 adds three robustness rules written after the v4 results and labelled post-hoc (828bb4ce4673…): a finding is stated only if a second, simpler method agrees; the player list is corrected for the number of players tested; and manager-change ranges are recomputed with a block bootstrap that includes the ratings' own uncertainty.
 
 
 ## 10.1 Method
@@ -1082,29 +1082,73 @@ Table 34 shows the raw picture. A trailing side shoots more (12.06 against 11.73
 To compare each team with itself, every metric is regressed on state with team-season fixed effects, minute bucket, home, man advantage and opponent strength, weighted by minutes (per-shot metrics by shots), on 13,880 team × match × cell rows from 60 team-seasons. Intervals come from 1,000 resamples of whole matches. Table 35 puts shots and npxG side by side, as percentages of the team's own drawing level.
 
 
-**Table 35.** Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap). Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.
+**Table 35.** Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap), with the v4.1 label from the robust-only rule (Table 36). Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.
 
-| Metric | Trailing | Leading |
-|---|---|---|
-| Shots per 90 | +8.2% (+4.9 to +11.5) | -31.5% (-35.3 to -28.7) |
-| npxG per 90 | +5.6% (+0.8 to +10.6) | -21.5% (-26.9 to -17.3) |
-| npxG per shot | -2.2% (-5.5 to +0.8) | +11.6% (+7.6 to +14.7) |
-| npxG conceded per 90 | -21.5% (-27.2 to -17.4) | +5.9% (+1.1 to +11.0) |
-| Possession share | +17.3% (+16.3 to +18.5) | -19.4% (-20.4 to -18.4) |
-| Block height | +13.9% (+12.5 to +15.4) | -8.2% (-9.6 to -6.7) |
-| PPDA | -10.6% (-13.8 to -7.5) | +19.9% (+16.6 to +23.0) |
-| Directness | -30.2% (-33.7 to -26.8) | +8.5% (+4.3 to +12.4) |
-| Crosses per 90 | +28.2% (+25.0 to +31.4) | -53.3% (-56.2 to -50.4) |
+| Metric | Trailing | Label | Leading | Label |
+|---|---|---|---|---|
+| Shots per 90 | +8.2% (+4.9 to +11.5) | depends on method | -31.5% (-35.3 to -28.7) | robust |
+| npxG per 90 | +5.6% (+0.8 to +10.6) | depends on method | -21.5% (-26.9 to -17.3) | robust |
+| npxG per shot | -2.2% (-5.5 to +0.8) | no clear effect | +11.6% (+7.6 to +14.7) | robust |
+| npxG conceded per 90 | -21.5% (-27.2 to -17.4) | robust | +5.9% (+1.1 to +11.0) | depends on method |
+| Possession share | +17.3% (+16.3 to +18.5) | robust | -19.4% (-20.4 to -18.4) | robust |
+| Block height | +13.9% (+12.5 to +15.4) | robust | -8.2% (-9.6 to -6.7) | robust |
+| PPDA | -10.6% (-13.8 to -7.5) | depends on method | +19.9% (+16.6 to +23.0) | robust |
+| Directness | -30.2% (-33.7 to -26.8) | robust | +8.5% (+4.3 to +12.4) | depends on method |
+| Crosses per 90 | +28.2% (+25.0 to +31.4) | robust | -53.3% (-56.2 to -50.4) | robust |
 
-When trailing, a team's shots rise by +8.2% and its npxG by +5.6%: chance quality per shot changes by -2.2% (range -5.5 to +0.8), so the extra shots are slightly worse ones. When leading, shots fall by 31.5% and npxG by 21.5%, but each shot is better (+11.6%): leading teams shoot less and mostly on the counter. Their block drops (-2.7 m) and they concede more npxG (+5.9%).
+Only effects that two methods agree on are stated as findings (the robust-only rule below). When leading, a team's shots fall by 31.5% and its npxG by 21.5%, but each shot is better (+11.6%): leading teams shoot less, from better positions. They have less of the ball (-19.4%), their block drops (-2.7 m) and they cross far less (-53.3%). When trailing, a team has more of the ball (+17.3%), holds a higher block (+13.9%) and concedes fewer shots (-31.3%) and less npxG (-21.5%). The rise in a trailing team's shots (+8.2%) and npxG (+5.6%) appears in the regression but not in the simple check, so it depends on method and is not stated as a finding; the same holds for the rise in npxG conceded when leading.
 
-**Robustness (not registered).** A simpler check compares each team with itself within the same minute bucket, with no other controls. It agrees in sign with the regression for possession, block height, pressing, crosses, npxG per shot, and for shots and npxG when leading. It disagrees for shots when trailing (-0.105 per 90 against the regression's +0.960), npxG when trailing (-0.043 against +0.065), npxG conceded when leading (-0.045 against +0.068) and directness when leading. Removing the opponent-strength, home and man-advantage terms from the regression brings the trailing shot effect close to the stratified value, so the rise in shots and npxG when trailing depends on adjusting for who the opponent is (teams tend to trail against stronger opponents, who allow fewer shots). Those effects should be read as conditional on the controls; the leading effects on shots, npxG, possession and block height are robust in sign.
+**Robust-only rule (post-hoc, v4.1).** Every effect is also estimated by a simpler method: each team is compared with itself within the same minute bucket, with no other controls (state minus drawing, ratio of pooled sums, weighted by the smaller of the two minute totals), with its own 90% range from 1,000 resamples of whole matches. An effect is **robust** if both 90% intervals exclude zero with the same sign, **depends on method** if only one does or they disagree in sign, and **no clear effect** if neither does. Of 38 effects (19 measures, leading and trailing), 23 are robust, 12 depend on method and 3 show no clear effect (Table 36). The leading effects on shots, npxG, chance quality, possession and block height are robust; the trailing effects on shots and npxG depend on method. Removing the opponent-strength, home and man-advantage terms from the regression brings the trailing shot effect close to the simple check: teams tend to trail against stronger opponents, who allow fewer shots, so the rise exists only after adjusting for who the opponent is.
+
+
+**Table 36.** Robust-only rule (v4.1, post-hoc): each effect (change vs drawing, in the measure's own unit per 90 or as a share) by the within-team regression and by the simple same-team, same-minute check, each with a 90% bootstrap range, and the resulting label.
+
+| Measure | State | Regression (90% range) | Simple check (90% range) | Label |
+|---|---|---|---|---|
+| Shots per 90 (excl. penalties) | Leading | -3.680 (-4.121 to -3.354) | -2.773 (-3.307 to -2.402) | robust |
+| Shots per 90 (excl. penalties) | Trailing | +0.960 (+0.571 to +1.342) | -0.105 (-0.509 to +0.399) | depends on method |
+| npxG per 90 | Leading | -0.247 (-0.310 to -0.199) | -0.167 (-0.249 to -0.122) | robust |
+| npxG per 90 | Trailing | +0.065 (+0.009 to +0.122) | -0.043 (-0.103 to +0.027) | depends on method |
+| npxG per shot (chance quality) | Leading | +0.011 (+0.008 to +0.014) | +0.010 (+0.006 to +0.014) | robust |
+| npxG per shot (chance quality) | Trailing | -0.002 (-0.005 to +0.001) | -0.002 (-0.005 to +0.002) | no clear effect |
+| npxG conceded per 90 | Leading | +0.068 (+0.012 to +0.127) | -0.045 (-0.107 to +0.020) | depends on method |
+| npxG conceded per 90 | Trailing | -0.247 (-0.313 to -0.200) | -0.152 (-0.233 to -0.108) | robust |
+| Shots conceded per 90 | Leading | +0.997 (+0.595 to +1.386) | +0.022 (-0.448 to +0.481) | depends on method |
+| Shots conceded per 90 | Trailing | -3.649 (-4.085 to -3.316) | -2.732 (-3.255 to -2.401) | robust |
+| npxG share | Leading | -0.077 (-0.090 to -0.066) | -0.022 (-0.042 to -0.009) | robust |
+| npxG share | Trailing | +0.074 (+0.064 to +0.087) | +0.019 (+0.009 to +0.040) | robust |
+| Big chances per 90 (xG >= 0.3) | Leading | -0.109 (-0.204 to -0.029) | -0.067 (-0.176 to +0.018) | depends on method |
+| Big chances per 90 (xG >= 0.3) | Trailing | +0.007 (-0.073 to +0.091) | -0.057 (-0.143 to +0.039) | no clear effect |
+| Big chances conceded per 90 | Leading | +0.010 (-0.068 to +0.091) | -0.074 (-0.157 to +0.016) | no clear effect |
+| Big chances conceded per 90 | Trailing | -0.106 (-0.200 to -0.029) | -0.046 (-0.149 to +0.033) | depends on method |
+| Possession share | Leading | -0.097 (-0.102 to -0.092) | -0.066 (-0.074 to -0.059) | robust |
+| Possession share | Trailing | +0.087 (+0.082 to +0.092) | +0.055 (+0.048 to +0.063) | robust |
+| Field tilt | Leading | -0.127 (-0.134 to -0.120) | -0.092 (-0.102 to -0.080) | robust |
+| Field tilt | Trailing | +0.119 (+0.112 to +0.127) | +0.083 (+0.072 to +0.095) | robust |
+| Pressing intensity (PPDA; lower = more intense) | Leading | +3.581 (+2.977 to +4.131) | +2.499 (+2.125 to +3.285) | robust |
+| Pressing intensity (PPDA; lower = more intense) | Trailing | -1.912 (-2.480 to -1.355) | -0.469 (-0.946 to +0.180) | depends on method |
+| Pressing height (m from own goal) | Leading | -3.030 (-3.512 to -2.525) | -1.604 (-2.170 to -1.077) | robust |
+| Pressing height (m from own goal) | Trailing | +2.921 (+2.452 to +3.432) | +1.605 (+1.147 to +2.153) | robust |
+| Block height (m from own goal) | Leading | -2.699 (-3.167 to -2.207) | -1.245 (-1.736 to -0.744) | robust |
+| Block height (m from own goal) | Trailing | +4.557 (+4.094 to +5.051) | +3.440 (+3.000 to +3.996) | robust |
+| Directness | Leading | +0.013 (+0.007 to +0.019) | -0.003 (-0.007 to +0.004) | depends on method |
+| Directness | Trailing | -0.048 (-0.053 to -0.042) | -0.031 (-0.037 to -0.028) | robust |
+| Average pass length (m, open play) | Leading | +0.376 (+0.245 to +0.503) | +0.069 (-0.035 to +0.185) | depends on method |
+| Average pass length (m, open play) | Trailing | -0.464 (-0.576 to -0.360) | -0.263 (-0.361 to -0.160) | robust |
+| Crosses per 90 | Leading | -8.922 (-9.403 to -8.437) | -7.167 (-7.708 to -6.666) | robust |
+| Crosses per 90 | Trailing | +4.714 (+4.179 to +5.244) | +3.030 (+2.379 to +3.713) | robust |
+| Value gained per possession (pv-v1.2) | Leading | -0.002 (-0.002 to -0.001) | -0.001 (-0.002 to -0.000) | robust |
+| Value gained per possession (pv-v1.2) | Trailing | -0.000 (-0.001 to +0.001) | -0.001 (-0.002 to -0.000) | depends on method |
+| xG per 90 incl. penalties (0.834 each) | Leading | -0.287 (-0.361 to -0.234) | -0.204 (-0.297 to -0.153) | robust |
+| xG per 90 incl. penalties (0.834 each) | Trailing | +0.080 (+0.023 to +0.143) | -0.037 (-0.100 to +0.039) | depends on method |
+| xG conceded per 90 incl. penalties (0.834 each) | Leading | +0.083 (+0.024 to +0.147) | -0.039 (-0.105 to +0.032) | depends on method |
+| xG conceded per 90 incl. penalties (0.834 each) | Trailing | -0.289 (-0.363 to -0.235) | -0.183 (-0.275 to -0.133) | robust |
 
 
 ## 10.5 Which teams change most
 
 
-**Table 36.** The five team-seasons (full seasons) whose npxG per 90 rises most when trailing, relative to their own drawing level (team-specific contrast from the same regression; at least the minimum minutes trailing and drawing set in `v4_rankings.json`).
+**Table 37.** The five team-seasons (full seasons) whose npxG per 90 rises most when trailing, relative to their own drawing level (team-specific contrast from the same regression; at least the minimum minutes trailing and drawing set in `v4_rankings.json`).
 
 | Team | Season | Change in npxG per 90 | 90% range | Minutes trailing |
 |---|---|---|---|---|
@@ -1114,15 +1158,15 @@ When trailing, a team's shots rise by +8.2% and its npxG by +5.6%: chance qualit
 | Crystal Palace | 2025-26 | +0.364 | +0.058 to +0.648 | 993 |
 | Nottingham Forest | 2024-25 | +0.354 | +0.049 to +0.674 | 726 |
 
-Team-level contrasts are noisy (Table 36). Including the partial 2026-27 season, the top of the list is Liverpool 2026-27 (+0.862), from only 284 minutes trailing and with a range that includes zero (-0.348 to +1.744). The minimum-minutes rules for these rankings were chosen after seeing the data and are display choices, not tests.
+Team-level contrasts are noisy (Table 37). Including the partial 2026-27 season, the top of the list is Liverpool 2026-27 (+0.862), from only 284 minutes trailing and with a range that includes zero (-0.348 to +1.744). The minimum-minutes rules for these rankings were chosen after seeing the data and are display choices, not tests. At league level the trailing npxG effect depends on method (Table 36), so these team contrasts describe the regression only.
 
 
 ## 10.6 Game management
 
-Game management is measured as npxG conceded per 90 while leading by exactly one, against the expectation for the same opponents and minute buckets (league rate for teams leading by one in that bucket, times the opponent's attacking factor). Negative is better. Table 37 lists the five best and five worst team-seasons with enough minutes a goal up.
+Game management is measured as npxG conceded per 90 while leading by exactly one, against the expectation for the same opponents and minute buckets (league rate for teams leading by one in that bucket, times the opponent's attacking factor). Negative is better. Table 38 lists the five best and five worst team-seasons with enough minutes a goal up.
 
 
-**Table 37.** Game management: npxG conceded per 90 while leading by one vs expected (team-seasons with at least 450 minutes leading by one; 33 eligible).
+**Table 38.** Game management: npxG conceded per 90 while leading by one vs expected (team-seasons with at least 450 minutes leading by one; 33 eligible).
 
 |  | Team-season | Minutes leading by one | Conceded per 90 | Expected per 90 | vs expected |
 |---|---|---|---|---|---|
@@ -1140,10 +1184,10 @@ Game management is measured as npxG conceded per 90 while leading by exactly one
 
 ## 10.7 Style clusters and axes
 
-The style map uses the frozen style-ratings-v1 factors and archetypes. Axis names come from the loadings through a theme dictionary written before results: Possession ↔ direct, High block ↔ deep block, Left-sided ↔ right-sided. Where both poles share a theme or one pole has no strong descriptor, the name falls back to “more ↔ less <theme>” (More ↔ less space conceded deep; More ↔ less direct (directness, progression speed)); this fallback was added after the registered rule produced duplicate names and is post-hoc. Cluster names follow the cluster centres by fixed thresholds of 0.25 standard deviations on the possession, block and directness axes (Table 38).
+The style map uses the frozen style-ratings-v1 factors and archetypes. Axis names come from the loadings through a theme dictionary written before results: Possession ↔ direct, High block ↔ deep block, Left-sided ↔ right-sided. Where both poles share a theme or one pole has no strong descriptor, the name falls back to “more ↔ less <theme>” (More ↔ less space conceded deep; More ↔ less direct (directness, progression speed)); this fallback was added after the registered rule produced duplicate names and is post-hoc. Cluster names follow the cluster centres by fixed thresholds of 0.25 standard deviations on the possession, block and directness axes (Table 39).
 
 
-**Table 38.** Style clusters (style-ratings-v1 archetypes), with points per game and npxG difference per 90 of their members, and members by season.
+**Table 39.** Style clusters (style-ratings-v1 archetypes), with points per game and npxG difference per 90 of their members, and members by season.
 
 | Cluster | Points per game | npxG diff per 90 | Members |
 |---|---|---|---|
@@ -1154,13 +1198,13 @@ The style map uses the frozen style-ratings-v1 factors and archetypes. Axis name
 
 ## 10.8 Manager changes
 
-All 15 in-season manager changes are shown with style ratings averaged over up to 10 matches either side and plain-language shifts where a metric moves by at least a quarter of its development standard deviation. Style jumps more around a change than around random dates: the mean change in axis 1 after a manager change is 1.41 times the mean over 1,212 random windows. The registered event study of these changes tested players' output, not team points: 1 of 12 estimates fell outside the placebo range, about what chance gives. Points and team npxG around a change are descriptive only. Three examples:
+All 15 in-season manager changes are shown with style ratings averaged over up to 10 matches either side and plain-language shifts where a metric moves by at least a quarter of its development standard deviation. Style jumps more around a change than around random dates: the mean change in axis 1 after a manager change is 1.41 times the mean over 1,212 random windows. The registered event study of these changes tested players' output, not team points: 1 of 12 estimates fell outside the placebo range, about what chance gives. Points and team npxG around a change are descriptive only.
 
-- 2024-25: Under Ivan Jurić, Southampton: more long balls (3 pts), less of the ball (4 pts); points per game 0.40 → 0.40, npxG share 0.27 → 0.31, time spent losing 54% → 51%.
-- 2025-26: Under Nuno Espírito Santo, West Ham: more long balls (3 pts), less of the ball (6 pts), more direct passing; points per game 0.60 → 1.00, npxG share 0.37 → 0.39, time spent losing 42% → 38%.
-- 2025-26: Under Michael Carrick, Man Utd: fewer long balls (2 pts); points per game 1.40 → 2.30, npxG share 0.63 → 0.61, time spent losing 17% → 16%.
+**Ranges (post-hoc, v4.1).** Each window mean of the pre-match Kalman ratings gets a 90% range from a block bootstrap by match (3 consecutive matches per block, 2,000 resamples), plus one draw of the ratings' own uncertainty (the window's mean posterior standard deviation, treated as shared by all its matches). Before and after are resampled separately. A side with fewer than 8 matches gets no range: too few matches to judge (4 of the 15 changes). Of the 132 style changes that can be judged, 0 have a range that excludes zero. With match blocks alone, ignoring the ratings' uncertainty, 78 would: whether a single change looks clear depends on that uncertainty, which the v4 ranges left out. Small samples: points per game swings a lot over a few matches. Three examples (axis 1, possession ↔ direct, and points per game):
 
-The ranges around these averages understate the uncertainty: consecutive Kalman ratings are correlated, and the interval treats them as independent.
+- 2024-25 Southampton, Russell Martin → Ivan Jurić (10 matches before, 10 after): axis 1 +0.93 (+0.45 to +1.40) before, +0.49 (+0.04 to +0.94) after; change -0.44 (-1.09 to +0.22; match blocks only -0.59 to -0.27); points per game 0.40 (10 matches) → 0.40 (10 matches).
+- 2025-26 West Ham, Graham Potter → Nuno Espírito Santo (5 matches before, 10 after): too few matches to judge (v4 showed axis 1 +0.15 → -0.30 with a range that ignored the small sample); points per game 0.60 (5 matches) → 1.00 (10 matches).
+- 2025-26 Man Utd, Ruben Amorim → Michael Carrick (10 matches before, 10 after): axis 1 -0.34 (-0.77 to +0.08) before, -0.01 (-0.41 to +0.42) after; change +0.32 (-0.24 to +0.93; match blocks only +0.23 to +0.45); points per game 1.40 (10 matches) → 2.30 (10 matches).
 
 
 ## 10.9 Score-adjusted ratings: the registered test
@@ -1168,7 +1212,7 @@ The ranges around these averages understate the uncertainty: consecutive Kalman 
 A score-adjusted rating reweights each team's per-cell behaviour (three display states × six minute buckets) to the league-average share of minutes in each cell, with a registered fallback for thin cells (team cell value with at least 45 minutes, else its state value plus the league offset, else its overall value plus the league offset). The registered test asked whether adjusted ratings from a team's earlier matches predict its next-match npxG share better than raw ratings, in all five match-grouped cross-validation folds of the development seasons (seed 20261208). It was scored once.
 
 
-**Table 39.** Registered CV of score-adjusted vs raw team ratings: next-match npxG share RMSE per fold (lower is better).
+**Table 40.** Registered CV of score-adjusted vs raw team ratings: next-match npxG share RMSE per fold (lower is better).
 
 | Fold | RMSE raw | RMSE adjusted | Test rows | Adjusted better |
 |---|---|---|---|---|
@@ -1178,10 +1222,10 @@ A score-adjusted rating reweights each team's per-cell behaviour (three display 
 | 3 | 0.17147 | 0.17216 | 242 | False |
 | 4 | 0.17017 | 0.17145 | 258 | False |
 
-Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 39). As registered, adjusted ratings are shown only as exploratory and raw stays the default everywhere. On the secondary targets adjusted was better on axis 1 in 4 folds, axis 2 in 4, axis 3 in 2, axis 4 in 0 and axis 5 in 1; these do not change the verdict. The held-out test on 2026-27 matches after round ten is registered and has not been run.
+Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 40). As registered, adjusted ratings are shown only as exploratory and raw stays the default everywhere. On the secondary targets adjusted was better on axis 1 in 4 folds, axis 2 in 4, axis 3 in 2, axis 4 in 0 and axis 5 in 1; these do not change the verdict. The held-out test on 2026-27 matches after round ten is registered and has not been run.
 
 
-**Table 40.** Exploratory: the team-season that moves most on each measure when score-adjusted (shift = adjusted minus raw; 90% range from a match bootstrap).
+**Table 41.** Exploratory: the team-season that moves most on each measure when score-adjusted (shift = adjusted minus raw; 90% range from a match bootstrap).
 
 | Team | Season | Measure | Shift | 90% range |
 |---|---|---|---|---|
@@ -1189,15 +1233,19 @@ Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 39)
 | Tottenham | 2026-27 | High ↔ deep block | +0.323 | -0.051 to +0.798 |
 | Brighton | 2026-27 | npxG share | -0.083 | -0.159 to -0.003 |
 
-Table 40 lists the biggest movers. A side that spent much of its season behind (or ahead) moves most, as expected, but the registered test shows that this correction does not make the ratings more predictive.
+Table 41 lists the biggest movers. A side that spent much of its season behind (or ahead) moves most, as expected, but the registered test shows that this correction does not make the ratings more predictive.
 
 
 ## 10.10 Players by game state (exploratory)
 
-For 761 player-seasons with at least 900 minutes for one team, output per 90 is split by the team's state while the player was on the pitch and reweighted to league-average state minutes in the same way (Analyst view only; changes no PAR, OVR, card, summary or bargain). Bruno Fernandes (Man Utd, 2025-26, 3,379 minutes) barely moves: shots per 90 2.10 raw against 2.13 adjusted, npxG per 90 0.161 against 0.159; his risky passes rise from 6.34 to 6.86 and value gained from 0.663 to 0.714, because his team was rarely behind that season.
+For 761 player-seasons with at least 900 minutes for one team, output per 90 is split by the team's state while the player was on the pitch and reweighted to league-average state minutes in the same way (Analyst view only; changes no PAR, OVR, card, summary or bargain). Bruno Fernandes (Man Utd, 2025-26, 3,379 minutes) barely moves: shots per 90 2.10 raw against 2.13 adjusted, npxG per 90 0.161 against 0.159; his risky passes rise from 6.34 to 6.86 and value gained from 0.663 to 0.714. Adjusting for Man Utd's game state barely changes his numbers, so his risk-and-reward profile is his own.
+
+**False-discovery-rate correction (post-hoc, v4.1).** With 761 player-seasons (489 players), a 90% range excludes zero about one time in ten by chance. Before any correction, 47 of 761 shot shifts excluded zero, fewer than the 76 chance alone would give (npxG 43, xA 42, turnover cost 48, risky passes 55, value gained 19). The v4 bootstrap was reproduced draw for draw, each shift got a two-sided bootstrap p-value, and the Benjamini–Hochberg procedure was applied at a false discovery rate of 10% across players, separately for each of the seven measures. 0 shifts survive: No player's numbers change clearly once game state is accounted for.
+
+The p-value uses the standard plus-one correction (amendment 1, written after the first output, 28f3e6e9b3a5…). The formula first written allowed a p-value of zero, and with it 15 shifts passed, 11 of them goalkeepers with no shots, chances or counted turnovers, whose 'shift' is the fallback rule's league offset rather than a change in the player. A normal approximation (bootstrap mean over bootstrap standard deviation) passes 3, all of the same goalkeeper kind. With 1,000 resamples the smallest possible p is 0.002, so the test cannot resolve very small effects; no outfield player's numbers change clearly under any of the three versions.
 
 
-**Table 41.** Exploratory: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the metric across players, among shifts whose 90% range excludes zero).
+**Table 42.** Uncorrected, likely noise: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the metric across players, among shifts whose 90% range excludes zero before any correction). Not one survives the false-discovery-rate correction.
 
 | Player | Team-season | Metric | Raw | Adjusted | Shift (SD) |
 |---|---|---|---|---|---|
@@ -1212,7 +1260,7 @@ For 761 player-seasons with at least 900 minutes for one team, output per 90 is 
 | Toti Gomes | Wolves 2025-26 | Turnover cost per 90 | 0.073 | 0.057 | 0.68 |
 | Martin Ødegaard | Arsenal 2025-26 | xA per 90 | 0.254 | 0.209 | 0.68 |
 
-Ranked without the interval filter, the list is led by xA and npxG-per-shot shifts resting on a handful of chances (Igor Thiago, xA per 90, range -0.030 to +0.295), which is noise; Table 41 keeps only shifts the bootstrap separates from zero.
+Ranked without the interval filter, the list is led by xA and npxG-per-shot shifts resting on a handful of chances (Igor Thiago, xA per 90, range -0.030 to +0.295), which is noise; Table 42 keeps the shifts whose uncorrected range excludes zero, none of which survives the correction.
 
 
 ## 10.11 Limitations
@@ -1221,7 +1269,10 @@ Ranked without the interval filter, the list is led by xA and npxG-per-shot shif
 - The score is not assigned at random. Within-team comparisons remove fixed team quality but not what happens within a match (fatigue, tactical substitutions, the opponent's response); substitutions are not modelled.
 - Back-three share is a team-match value and is not split by cell; offside-trap usage is a per-match rate scaled by the mean match length, so its adjusted value is approximate.
 - The axis-name fallback and the ranking minimums were chosen after seeing results and are display choices.
-- Manager-change ranges treat correlated ratings as independent and understate uncertainty; the registered test behind the headline was of players' output, not team results.
+- Manager-change ranges (v4.1) treat the ratings' own uncertainty as shared across a window; whether a single change looks clear depends on that choice. The registered test behind the headline was of players' output, not team results.
+- Score adjustment did not improve prediction: the pre-registered test failed, so raw ratings stay the default.
+- Trailing-team shot and xG effects depend on method: they appear in the regression but not in the simple within-team check.
+- No player clearly changes once game state is accounted for: no shift survives the false-discovery-rate correction.
 - 43 player event rows fall outside the player's computed on-pitch interval and are dropped from the player view.
 
 
@@ -1250,10 +1301,10 @@ The data concern identifiable professional players' public on-field actions. Res
 
 # 12 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 42).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 43).
 
 
-**Table 42.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 43.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -1297,7 +1348,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 43.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 44.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -1313,13 +1364,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 43 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 44 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 44.** Repository commit log, oldest first (hash, date, subject).
+**Table 45.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -1395,14 +1446,16 @@ Table 43 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 8dda9d9 | 2026-12-07 | Final audit: correct the wording-fix count in the summary (document only) |
 | f35ae6a | 2026-12-08 | v4 pre-registration: game state config and score-adjustment test (before results) |
 | 74bf63f | 2026-12-08 | v4: game state, team behaviour by state (shots + xG), Teams & styles (clusters, manager changes), score-adjusted ratings (CV test), exploratory player game-state view |
+| 1d5f5ba | 2026-12-08 | Report rebuilt at final commit |
+| 1b1c953 | 2026-12-08 | v4.1 post-hoc rules: robust-only rule, FDR for player movers, block-bootstrap manager ranges (written before computing) |
 
-Table 44 is generated from the repository at build time.
+Table 45 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 45.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 46.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -1418,7 +1471,7 @@ Table 44 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 46.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 47.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -1442,7 +1495,7 @@ Table 44 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 47.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 48.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -1464,13 +1517,13 @@ Table 44 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 45, Table 46 and Table 47 give the full versions of results summarised in the chapters.
+Table 46, Table 47 and Table 48 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 48.** Software environment at build time (read from the running interpreter).
+**Table 49.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -1489,7 +1542,7 @@ Table 45, Table 46 and Table 47 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 48 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 49 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -1516,10 +1569,10 @@ Table 48 lists the environment. Every output is rebuilt by the stage commands do
 
 # Appendix G. Number provenance
 
-Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 49 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
+Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 50 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
 
 
-**Table 49.** Sources of the numbers, per chapter (generated by the build script).
+**Table 50.** Sources of the numbers, per chapter (generated by the build script).
 
 | Chapter | Numbers | Sources |
 |---|---|---|
@@ -1532,7 +1585,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 7 Player measurement | 189 | config/position_relevance.json, data/positions/, data/positions_v2/, data/promising/, data/roles/, data/transitions/, data/turnover_danger/, derived |
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
-| 10 Game state and team style | 374 | config/game_state_prereg_v1.json, config/game_state_v1.json, data/game_state/, data/teams_v4/ |
+| 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
 | 11 Discussion | 1 | app/data/ |
 | 12 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 522 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 528 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

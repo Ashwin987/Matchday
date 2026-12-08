@@ -18,6 +18,9 @@ MGR = f"{TV}/manager_changes.json"
 STY = f"{TV}/styles.json"
 TS = f"{TV}/score_adjust_team_season.parquet"
 PL = f"{TV}/player_game_state.parquet"
+V41 = "data/teams_v4_1/v41.json"                       # v4.1 (post-hoc): robust-only rule, player FDR, manager ranges
+R41 = "data/teams_v4_1/robust_labels.csv"
+CFG41 = "config/game_state_v41_posthoc.json"
 BRUNO = 123761
 STATES = [("leading", "Leading"), ("drawing", "Drawing"), ("trailing", "Trailing")]
 MGR_SHOWN = [("Southampton", "Ivan Jurić"), ("West Ham", "Nuno Espírito Santo"), ("Man Utd", "Michael Carrick")]
@@ -41,7 +44,9 @@ def ch_gamestate(doc, P):
           "by game state, groups teams into style clusters, describes the manager changes, and tests (once, as registered) whether score-adjusted team "
           "ratings predict better than raw ones. Nothing here changes PAR, OVR, club value, bargains, cards, summaries or any frozen output; all "
           f"outputs are new files under data/game_state/ and data/teams_v4/. The rules ({P.sha(CFG)}…) and the test ({P.sha(PRE)}…) were committed "
-          "before any result was computed.")
+          "before any result was computed. v4.1 adds three robustness rules written after the v4 results and labelled post-hoc "
+          f"({P.sha(CFG41)}…): a finding is stated only if a second, simpler method agrees; the player list is corrected for the number of players "
+          "tested; and manager-change ranges are recomputed with a block bootstrap that includes the ratings' own uncertainty.")
 
     doc.sec("Method", "gs-method")
     doc.p(f"For every event the score before it, each side's players on the pitch and the minute bucket are recorded from both teams' points of view. "
@@ -91,24 +96,42 @@ def ch_gamestate(doc, P):
     for m, lab in (("shots_p90", "Shots per 90"), ("npxg_for_p90", "npxG per 90"), ("npxg_per_shot", "npxG per shot"), ("npxg_against_p90", "npxG conceded per 90"),
                    ("possession_share", "Possession share"), ("block_height_m", "Block height"), ("ppda", "PPDA"), ("directness", "Directness"),
                    ("crosses_p90", "Crosses per 90")):
-        rows.append([lab] + [f"{rg(m, s)}% ({lo(m, s)} to {hi(m, s)})" for s in ("trailing", "leading")])
-    doc.table("gswithin", "Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap). "
-              "Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.", ["Metric", "Trailing", "Leading"], rows)
-    doc.p(f"When trailing, a team's shots rise by {rg('shots_p90', 'trailing')}% and its npxG by {rg('npxg_for_p90', 'trailing')}%: chance quality per "
-          f"shot changes by {rg('npxg_per_shot', 'trailing')}% (range {lo('npxg_per_shot', 'trailing')} to {hi('npxg_per_shot', 'trailing')}), so the extra "
-          f"shots are slightly worse ones. When leading, shots fall by {P.v(REG, 'pct_of_drawing@metric=shots_p90&term=state:leading', '.1f', scale=-1.0)}% "
-          f"and npxG by {P.v(REG, 'pct_of_drawing@metric=npxg_for_p90&term=state:leading', '.1f', scale=-1.0)}%, but each shot is better "
-          f"({rg('npxg_per_shot', 'leading')}%): leading teams shoot less and mostly on the counter. Their block drops "
-          f"({n('regression/block_height_m|leading/coef', '.1f')} m) and they concede more npxG ({rg('npxg_against_p90', 'leading')}%).")
-    sd = lambda m, t: P.v(STRAT, f"stratified_diff@metric={m}&term=state:{t}", "sign3")  # noqa: E731
-    doc.p(f"**Robustness (not registered).** A simpler check compares each team with itself within the same minute bucket, with no other controls. "
-          f"It agrees in sign with the regression for possession, block height, pressing, crosses, npxG per shot, and for shots and npxG when leading. "
-          f"It disagrees for shots when trailing ({sd('shots_p90', 'trailing')} per 90 against the regression's {n('regression/shots_p90|trailing/coef', 'sign3')}), "
-          f"npxG when trailing ({sd('npxg_for_p90', 'trailing')} against {n('regression/npxg_for_p90|trailing/coef', 'sign3')}), npxG conceded when leading "
-          f"({sd('npxg_against_p90', 'leading')} against {n('regression/npxg_against_p90|leading/coef', 'sign3')}) and directness when leading. Removing the "
-          f"opponent-strength, home and man-advantage terms from the regression brings the trailing shot effect close to the stratified value, so the "
-          f"rise in shots and npxG when trailing depends on adjusting for who the opponent is (teams tend to trail against stronger opponents, who "
-          f"allow fewer shots). Those effects should be read as conditional on the controls; the leading effects on shots, npxG, possession and block height are robust in sign.")
+        lab41 = lambda m_, s_: P.v(R41, f"label@metric={m_}&state={s_}", "s")  # noqa: E731
+        rows.append([lab] + [x for s in ("trailing", "leading") for x in (f"{rg(m, s)}% ({lo(m, s)} to {hi(m, s)})", lab41(m, s))])
+    doc.table("gswithin", "Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap), with the v4.1 "
+              "label from the robust-only rule ([[tab:gsrobust]]). Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.",
+              ["Metric", "Trailing", "Label", "Leading", "Label"], rows)
+    c41 = lambda k: P.v(V41, f"robust/counts/{k}", "int")  # noqa: E731
+    n38 = P.agg(V41, None, "len", path="robust/rows", fmt="int")
+    doc.p(f"Only effects that two methods agree on are stated as findings (the robust-only rule below). When leading, a team's shots fall by "
+          f"{P.v(REG, 'pct_of_drawing@metric=shots_p90&term=state:leading', '.1f', scale=-1.0)}% and its npxG by "
+          f"{P.v(REG, 'pct_of_drawing@metric=npxg_for_p90&term=state:leading', '.1f', scale=-1.0)}%, but each shot is better "
+          f"({rg('npxg_per_shot', 'leading')}%): leading teams shoot less, from better positions. They have less of the ball "
+          f"({rg('possession_share', 'leading')}%), their block drops ({n('regression/block_height_m|leading/coef', '.1f')} m) and they cross far less "
+          f"({rg('crosses_p90', 'leading')}%). When trailing, a team has more of the ball ({rg('possession_share', 'trailing')}%), holds a higher block "
+          f"({rg('block_height_m', 'trailing')}%) and concedes fewer shots ({rg('shots_against_p90', 'trailing')}%) and less npxG "
+          f"({rg('npxg_against_p90', 'trailing')}%). The rise in a trailing team's shots ({rg('shots_p90', 'trailing')}%) and npxG "
+          f"({rg('npxg_for_p90', 'trailing')}%) appears in the regression but not in the simple check, so it depends on method and is not stated as a "
+          f"finding; the same holds for the rise in npxG conceded when leading.")
+    doc.p(f"**Robust-only rule (post-hoc, v4.1).** Every effect is also estimated by a simpler method: each team is compared with itself within the "
+          f"same minute bucket, with no other controls (state minus drawing, ratio of pooled sums, weighted by the smaller of the two minute totals), "
+          f"with its own 90% range from {P.v(V41, 'robust/bootstrap', 'int')} resamples of whole matches. An effect is **robust** if both 90% intervals exclude zero "
+          f"with the same sign, **depends on method** if only one does or they disagree in sign, and **no clear effect** if neither does. Of {n38} effects "
+          f"({P.d('n / 2', {'n': n38}, fmt='int')} measures, leading and trailing), {c41('robust')} are robust, {c41('depends on method')} depend on method and {c41('no clear effect')} show no "
+          f"clear effect ([[tab:gsrobust]]). The leading effects on shots, npxG, chance quality, possession and block height are robust; the trailing "
+          f"effects on shots and npxG depend on method. Removing the opponent-strength, home and man-advantage terms from the regression brings the "
+          f"trailing shot effect close to the simple check: teams tend to trail against stronger opponents, who allow fewer shots, so the rise exists "
+          f"only after adjusting for who the opponent is.")
+    rows41 = _j(V41)["robust"]["rows"]
+    rows = []
+    for i, r_ in enumerate(rows41):
+        g_ = lambda f_, fm="sign3": P.v(V41, f"robust/rows/{i}/{f_}", fm)  # noqa: E731
+        rows.append([P.v(V41, f"robust/rows/{i}/label_metric", "s"), {"leading": "Leading", "trailing": "Trailing"}[r_["state"]],
+                     f"{g_('regression')} ({g_('regression_lo90')} to {g_('regression_hi90')})", f"{g_('check')} ({g_('check_lo90')} to {g_('check_hi90')})",
+                     P.v(V41, f"robust/rows/{i}/label", "s")])
+    doc.table("gsrobust", "Robust-only rule (v4.1, post-hoc): each effect (change vs drawing, in the measure's own unit per 90 or as a share) by the "
+              "within-team regression and by the simple same-team, same-minute check, each with a 90% bootstrap range, and the resulting label.",
+              ["Measure", "State", "Regression (90% range)", "Simple check (90% range)", "Label"], rows)
 
     doc.sec("Which teams change most", "gs-teams")
     rows = [[P.v(RK, f"npxg_up_when_trailing_full_seasons/{i}/team", "s"), P.v(RK, f"npxg_up_when_trailing_full_seasons/{i}/season", "s"),
@@ -122,7 +145,8 @@ def ch_gamestate(doc, P):
           f"{rk('npxg_up_when_trailing/0/team', 's')} {rk('npxg_up_when_trailing/0/season', 's')} "
           f"({rk('npxg_up_when_trailing/0/diff', 'sign3')}), from only {rk('npxg_up_when_trailing/0/minutes_state', 'int')} minutes trailing and with a "
           f"range that includes zero ({rk('npxg_up_when_trailing/0/lo90', 'sign3')} to {rk('npxg_up_when_trailing/0/hi90', 'sign3')}). The minimum-minutes "
-          f"rules for these rankings were chosen after seeing the data and are display choices, not tests.")
+          f"rules for these rankings were chosen after seeing the data and are display choices, not tests. At league level the trailing npxG "
+          f"effect depends on method ([[tab:gsrobust]]), so these team contrasts describe the regression only.")
 
     doc.sec("Game management", "gs-management")
     doc.p("Game management is measured as npxG conceded per 90 while leading by exactly one, against the expectation for the same opponents and minute "
@@ -161,14 +185,35 @@ def ch_gamestate(doc, P):
           f"{P.v(MGR, 'style_jumps/0/ratio', '.2f')} times the mean over {P.v(MGR, 'style_jumps/0/random_windows', 'int')} random windows. The registered "
           f"event study of these changes tested players' output, not team points: {P.v(MGR, 'event_study/n_outside_placebo', 'int')} of "
           f"{P.v(MGR, 'event_study/n_estimates', 'int')} estimates fell outside the placebo range, about what chance gives. Points and team npxG around a "
-          f"change are descriptive only. Three examples:")
+          f"change are descriptive only.")
+    MR = _j(V41)["managers"]
+    mv = lambda path, fm="sign2": P.v(V41, f"managers/{path}", fm)  # noqa: E731
+    doc.p(f"**Ranges (post-hoc, v4.1).** Each window mean of the pre-match Kalman ratings gets a 90% range from a block bootstrap by match "
+          f"({mv('block_length', 'int')} consecutive matches per block, {mv('bootstrap', 'int')} resamples), plus one draw of the ratings' own uncertainty "
+          f"(the window's mean posterior standard deviation, treated as shared by all its matches). Before and after are resampled separately. A side "
+          f"with fewer than {P.v(CFG41, 'rules/manager_ranges/min_matches', 'int')} matches gets no range: too few matches to judge "
+          f"({mv('n_too_few', 'int')} of the {P.agg(MGR, None, 'len', path='changes', fmt='int')} changes). Of the {mv('n_style_ranges', 'int')} style "
+          f"changes that can be judged, {mv('n_clear', 'int')} have a range that excludes zero. With match blocks alone, ignoring the ratings' "
+          f"uncertainty, {mv('n_clear_blocks_only', 'int')} would: whether a single change looks clear depends on that uncertainty, which the v4 "
+          f"ranges left out. Small samples: points per game swings a lot over a few matches. Three examples (axis 1, possession ↔ direct, and "
+          f"points per game):")
     items = []
     for team, after in MGR_SHOWN:
-        i = next(k for k, c_ in enumerate(M["changes"]) if c_["team"] == team and c_["after_manager"] == after)
-        items.append(f"{P.v(MGR, f'changes/{i}/season', 's')}: {P.v(MGR, f'changes/{i}/summary', 's')}")
+        i = next(k for k, c_ in enumerate(MR["changes"]) if c_["team"] == team and c_["after_manager"] == after)
+        c_ = MR["changes"][i]
+        head = (f"{mv(f'changes/{i}/season', 's')} {mv(f'changes/{i}/team', 's')}, {mv(f'changes/{i}/before_manager', 's')} → "
+                f"{mv(f'changes/{i}/after_manager', 's')} ({mv(f'changes/{i}/n_before', 'int')} matches before, {mv(f'changes/{i}/n_after', 'int')} after): ")
+        ppg = (f"points per game {mv(f'changes/{i}/ppg_before', '.2f')} ({mv(f'changes/{i}/n_before', 'int')} matches) → "
+               f"{mv(f'changes/{i}/ppg_after', '.2f')} ({mv(f'changes/{i}/n_after', 'int')} matches)")
+        if c_["enough"]:
+            ax = lambda f_: mv(f"changes/{i}/style/axis1/{f_}")  # noqa: E731
+            items.append(f"{head}axis 1 {ax('before')} ({ax('before_lo90')} to {ax('before_hi90')}) before, {ax('after')} ({ax('after_lo90')} to "
+                         f"{ax('after_hi90')}) after; change {ax('change')} ({ax('change_lo90')} to {ax('change_hi90')}; match blocks only "
+                         f"{ax('change_lo90_blocks_only')} to {ax('change_hi90_blocks_only')}); {ppg}.")
+        else:
+            items.append(f"{head}{mv(f'changes/{i}/too_few_text', 's')} (v4 showed axis 1 {P.v(MGR, f'changes/{i}/style/axis1/before', 'sign2')} → "
+                         f"{P.v(MGR, f'changes/{i}/style/axis1/after', 'sign2')} with a range that ignored the small sample); {ppg}.")
     doc.ul(items)
-    doc.p("The ranges around these averages understate the uncertainty: consecutive Kalman ratings are correlated, and the interval treats them as "
-          "independent.")
 
     doc.sec("Score-adjusted ratings: the registered test", "gs-adjusted")
     cv = f"{TV}/score_adjust_cv_scored.json"
@@ -209,18 +254,39 @@ def ch_gamestate(doc, P):
           f"way (Analyst view only; changes no PAR, OVR, card, summary or bargain). Bruno Fernandes (Man Utd, 2025-26, {bq('minutes', 'int')} minutes) "
           f"barely moves: shots per 90 {bq('shots_p90_raw', '.2f')} raw against {bq('shots_p90_adj', '.2f')} adjusted, npxG per 90 "
           f"{bq('npxg_p90_raw')} against {bq('npxg_p90_adj')}; his risky passes rise from {bq('risky_passes_p90_raw', '.2f')} to "
-          f"{bq('risky_passes_p90_adj', '.2f')} and value gained from {bq('value_gained_p90_raw')} to {bq('value_gained_p90_adj')}, because his team "
-          f"was rarely behind that season.")
+          f"{bq('risky_passes_p90_adj', '.2f')} and value gained from {bq('value_gained_p90_raw')} to {bq('value_gained_p90_adj')}. "
+          f"{P.v(V41, 'players/bruno/text', 's')}")
+    pf = lambda path, fm="int": P.v(V41, f"players/{path}", fm)  # noqa: E731
+    doc.p(f"**False-discovery-rate correction (post-hoc, v4.1).** With {pf('units')} player-seasons ({pf('players')} players), a 90% range excludes "
+          f"zero about one time in ten by chance. Before any correction, {pf('metrics/shots_p90/range_excludes_zero_uncorrected')} of "
+          f"{pf('metrics/shots_p90/tests')} shot shifts excluded zero, fewer than the {pf('metrics/shots_p90/expected_by_chance_uncorrected', '.0f')} chance "
+          f"alone would give (npxG {pf('metrics/npxg_p90/range_excludes_zero_uncorrected')}, xA {pf('metrics/xa_p90/range_excludes_zero_uncorrected')}, "
+          f"turnover cost {pf('metrics/turnover_cost_p90/range_excludes_zero_uncorrected')}, risky passes "
+          f"{pf('metrics/risky_passes_p90/range_excludes_zero_uncorrected')}, value gained {pf('metrics/value_gained_p90/range_excludes_zero_uncorrected')}). "
+          f"The v4 bootstrap was reproduced draw for draw, each shift got a two-sided bootstrap p-value, and the Benjamini–Hochberg procedure was "
+          f"applied at a false discovery rate of {pf('q', 'pct0')} across players, separately for each of the seven measures. {pf('n_survivors')} shifts survive: "
+          f"{pf('headline', 's')}")
+    sens = _j(f"data/teams_v4_1/player_fdr.json")["sensitivity"]
+    doc.p(f"The p-value uses the standard plus-one correction (amendment 1, written after the first output, {P.v(CFG41, 'amendment_1_sha256', 'sha12')}…). "
+          f"The formula first written allowed a p-value of zero, and with it {P.v('data/teams_v4_1/player_fdr.json', 'sensitivity/first_formula/n_survivors', 'int')} "
+          f"shifts passed, {P.v('data/teams_v4_1/player_fdr.json', 'sensitivity/first_formula/n_raw_zero', 'int')} of them goalkeepers with no shots, "
+          f"chances or counted turnovers, whose 'shift' is the fallback rule's league offset rather than a change in the player. A normal "
+          f"approximation (bootstrap mean over bootstrap standard deviation) passes "
+          f"{P.v('data/teams_v4_1/player_fdr.json', 'sensitivity/normal_approximation/n_survivors', 'int')}, all of the same goalkeeper kind. With {P.v(f'{TV}/player_game_state_summary.json', 'bootstrap', 'int')} "
+          f"resamples the smallest possible p is {pf('metrics/shots_p90/smallest_possible_p', '.3f')}, so the test cannot resolve very small effects; no "
+          f"outfield player's numbers change clearly under any of the three versions.")
     rows = [[P.v(RK, f"player_movers_range_excludes_zero/{i}/player", "s"), f"{P.v(RK, f'player_movers_range_excludes_zero/{i}/team', 's')} "
              f"{P.v(RK, f'player_movers_range_excludes_zero/{i}/season', 's')}",
              P.v(f"{TV}/player_game_state_summary.json", "labels/" + _j(RK)["player_movers_range_excludes_zero"][i]["metric"], "s"),
              P.v(RK, f"player_movers_range_excludes_zero/{i}/raw", ".3f"), P.v(RK, f"player_movers_range_excludes_zero/{i}/adj", ".3f"),
              P.v(RK, f"player_movers_range_excludes_zero/{i}/shift_sd", ".2f")] for i in range(10)]
-    doc.table("gsplayers", "Exploratory: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the metric across "
-              "players, among shifts whose 90% range excludes zero).", ["Player", "Team-season", "Metric", "Raw", "Adjusted", "Shift (SD)"], rows)
+    doc.table("gsplayers", f"Uncorrected, likely noise: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the "
+              f"metric across players, among shifts whose 90% range excludes zero before any correction). Not one survives the false-discovery-rate correction.",
+              ["Player", "Team-season", "Metric", "Raw", "Adjusted", "Shift (SD)"], rows)
     doc.p(f"Ranked without the interval filter, the list is led by xA and npxG-per-shot shifts resting on a handful of chances "
           f"({rk('player_movers/0/player', 's')}, {P.v(f"{TV}/player_game_state_summary.json", "labels/" + _j(RK)["player_movers"][0]["metric"], "s")}, range {rk('player_movers/0/shift_lo90', 'sign3')} to "
-          f"{rk('player_movers/0/shift_hi90', 'sign3')}), which is noise; [[tab:gsplayers]] keeps only shifts the bootstrap separates from zero.")
+          f"{rk('player_movers/0/shift_hi90', 'sign3')}), which is noise; [[tab:gsplayers]] keeps the shifts whose uncorrected range excludes zero, "
+          f"none of which survives the correction.")
 
     doc.sec("Limitations", "gs-limits")
     doc.ul(["Cells two or more goals apart are thin: they are pooled into the display states, and their team-level values rest on few minutes.",
@@ -229,8 +295,11 @@ def ch_gamestate(doc, P):
             "Back-three share is a team-match value and is not split by cell; offside-trap usage is a per-match rate scaled by the mean match length, "
             "so its adjusted value is approximate.",
             "The axis-name fallback and the ranking minimums were chosen after seeing results and are display choices.",
-            "Manager-change ranges treat correlated ratings as independent and understate uncertainty; the registered test behind the headline was "
-            "of players' output, not team results.",
+            "Manager-change ranges (v4.1) treat the ratings' own uncertainty as shared across a window; whether a single change looks clear depends "
+            "on that choice. The registered test behind the headline was of players' output, not team results.",
+            "Score adjustment did not improve prediction: the pre-registered test failed, so raw ratings stay the default.",
+            "Trailing-team shot and xG effects depend on method: they appear in the regression but not in the simple within-team check.",
+            "No player clearly changes once game state is accounted for: no shift survives the false-discovery-rate correction.",
             f"{ps('player_event_rows_without_minutes', 'int')} player event rows fall outside the player's computed on-pitch interval and are dropped from "
             "the player view."])
 

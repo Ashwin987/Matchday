@@ -1,20 +1,20 @@
 {
  "summary": {
   "registered rules": {
-   "n": 21,
-   "ok": 21
+   "n": 22,
+   "ok": 22
   },
   "registered amendment": {
-   "n": 3,
-   "ok": 3
+   "n": 4,
+   "ok": 4
   },
   "registered output": {
-   "n": 1296,
-   "ok": 1296
+   "n": 1294,
+   "ok": 1294
   },
   "reference": {
-   "n": 18,
-   "ok": 18
+   "n": 19,
+   "ok": 19
   },
   "input snapshot": {
    "n": 48615,

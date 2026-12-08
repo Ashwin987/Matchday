@@ -122,6 +122,8 @@ function gameStatePanel(G) {
       h("tbody", {}, keys.map((k) => h("tr", {}, [h("td", {}, G.labels[k]), h("td", {}, fx(u[`${k}_leading`], k)), h("td", {}, fx(u[`${k}_drawing`], k)), h("td", {}, fx(u[`${k}_trailing`], k)),
         h("td", {}, `${fx(u[`${k}_raw`], k)} (${fx(u[`${k}_raw_lo90`], k)} to ${fx(u[`${k}_raw_hi90`], k)})`),
         h("td", {}, `${fx(u[`${k}_adj`], k)} (${fx(u[`${k}_adj_lo90`], k)} to ${fx(u[`${k}_adj_hi90`], k)})`)])))]),
+    u.fdr_text ? h("p", { class: "small" }, u.fdr_text) : "",
+    G.fdr ? h("p", { class: "tiny muted" }, `${G.fdr.headline} Shifts were checked across all ${G.fdr.units_tested} player-seasons with a false-discovery-rate correction (10%, added after the v4 results).`) : "",
     h("p", { class: "tiny muted" }, "Adjusted = his per-90 numbers in each state and 15-minute window, reweighted to the league-average time spent winning, drawing and losing. Exploratory: no test; PAR, OVR, cards and summaries do not use it."));
   return box;
 }

@@ -90,32 +90,54 @@ function loadingsTable(S) {
 function mgrLabel(k, axn) { return (MGR.find((x) => x[0] === k) || [k, k])[1] || axn[k] || k; }
 function managerCard(c, axn, A) {
   const st = c.style;
-  const shiftLine = c.shifts.length ? c.shifts.slice(0, 4).map((x) => x.words).join(", ") : "no shift of a quarter of a standard deviation or more";
+  const shiftLine = c.style_line || (c.shifts.length ? c.shifts.slice(0, 4).map((x) => x.words).join(", ") : "no shift of a quarter of a standard deviation or more");
   const row = (lab, b, a, d = 2, p = false) => h("tr", {}, [h("td", {}, lab), h("td", { style: "text-align:right" }, p ? f(b, "pct") : f(b, d)), h("td", { style: "text-align:right" }, p ? f(a, "pct") : f(a, d))]);
+  const rng = (r, k) => (r && ok(r[`${k}_lo90`]) ? ` (${f(r[`${k}_lo90`])} to ${f(r[`${k}_hi90`])})` : "");
   return h("details", { class: "find" }, [h("summary", { style: "display:block" }, [h("div", {}, [h("strong", {}, `${c.team} ${c.season}: ${c.before_manager} → ${c.after_manager}`),
     h("div", { class: "small" }, c.summary)])]),
     h("div", { class: "small" }, [
-      h("p", {}, `Biggest style shifts (${c.n_before} matches before, ${c.n_after} after): ${shiftLine}.`),
+      h("p", {}, `Style (${c.n_before} matches before, ${c.n_after} after): ${shiftLine}.`),
       h("table", { class: "small", style: "width:100%;max-width:560px" }, [h("thead", {}, h("tr", {}, [h("th", { style: "text-align:left" }, ""), h("th", {}, "Before"), h("th", {}, "After")])),
-        h("tbody", {}, [row("Points per game", c.before.ppg, c.after.ppg), row("Shots per 90", c.before.shots_p90, c.after.shots_p90, 1),
+        h("tbody", {}, [h("tr", {}, [h("td", {}, "Points per game"), h("td", { style: "text-align:right" }, `${f(c.before.ppg)} (${c.n_before} matches)`),
+            h("td", { style: "text-align:right" }, `${f(c.after.ppg)} (${c.n_after} matches)`)]), row("Shots per 90", c.before.shots_p90, c.after.shots_p90, 1),
           row("npxG per 90", c.before.npxg_for_p90, c.after.npxg_for_p90), row("Shots conceded per 90", c.before.shots_against_p90, c.after.shots_against_p90, 1),
           row("npxG conceded per 90", c.before.npxg_against_p90, c.after.npxg_against_p90),
           row("Time winning", c.before.share_leading, c.after.share_leading, 0, true), row("Time drawing", c.before.share_drawing, c.after.share_drawing, 0, true),
           row("Time losing", c.before.share_trailing, c.after.share_trailing, 0, true)])]),
+      h("p", { class: "small" }, c.ppg_note || "Small samples: points per game swings a lot over a few matches."),
       h("p", { class: "tiny muted" }, "Time spent winning, drawing and losing is shown so that a change of style is not confused with a change of game state."),
-      analyst() ? h("table", { class: "tiny", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Style rating", "Before (90% range)", "After (90% range)", "Change", `${A.label}: before → after`].map((x) => h("th", { style: "text-align:left" }, x)))),
+      analyst() ? (c.enough === false ? h("p", { class: "tiny" }, `Style ratings: ${f(st.axis1.before)} → ${f(st.axis1.after)} on ${mgrLabel("axis1", axn)}; ${c.too_few_text} (fewer than 8 matches on one side), so no range is shown.`)
+        : h("table", { class: "tiny", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Style rating", "Before (90% range)", "After (90% range)", "Change (90% range)", "Change, match blocks only", `${A.label}: before → after`].map((x) => h("th", { style: "text-align:left" }, x)))),
         h("tbody", {}, MGR.map(([k]) => { const r = st[k], ad = (c.style_adjusted || {})[k]; return r ? h("tr", {}, [h("td", {}, mgrLabel(k, axn)),
-          h("td", {}, `${f(r.before)} (${f(r.before_lo90)} to ${f(r.before_hi90)})`), h("td", {}, `${f(r.after)} (${f(r.after_lo90)} to ${f(r.after_hi90)})`), h("td", {}, sg(r.change)),
-          h("td", {}, ad ? `${f(ad.before)} → ${f(ad.after)}` : "–")]) : null; }))]) : null,
+          h("td", {}, `${f(r.before)}${rng(r, "before")}`), h("td", {}, `${f(r.after)}${rng(r, "after")}`), h("td", {}, `${sg(r.change)}${rng(r, "change")}`),
+          h("td", {}, ok(r.change_lo90_blocks_only) ? `${f(r.change_lo90_blocks_only)} to ${f(r.change_hi90_blocks_only)}` : "–"),
+          h("td", {}, ad ? `${f(ad.before)} → ${f(ad.after)}` : "–")]) : null; }))])) : null,
       !analyst() && c.style_adjusted ? h("p", { class: "tiny muted" }, `${A.label}: ${axn.axis1} ${f(c.style_adjusted.axis1.before)} → ${f(c.style_adjusted.axis1.after)}; ${axn.axis2} ${f(c.style_adjusted.axis2.before)} → ${f(c.style_adjusted.axis2.after)}.`) : null])]);
 }
 function managersSection(Mg, axn, A, list = null) {
   const L = list || Mg.changes;
   return h("section", { id: "managers", tabindex: "-1", style: "margin-top:22px" }, [sectionTitle("Manager changes", list ? "Manager changes at this club" : `All ${L.length} manager changes`),
     h("p", { class: "callout" }, Mg.headline),
+    h("p", { class: "small muted" }, "Small samples: points per game swings a lot over a few matches."),
     h("p", { class: "small" }, [h("a", { href: "/findings" }, "See the findings chart: manager changes vs placebo dates →")]),
-    analyst() ? h("p", { class: "tiny muted" }, `Style ratings: pre-match Kalman ratings averaged over up to ${Mg.window} matches either side; 90% range = mean ± 1.645 × sd of the window mean (consecutive ratings are correlated, so this understates the uncertainty). Shifts are described in words when they reach a quarter of the metric's development standard deviation.`) : null,
+    analyst() ? h("p", { class: "tiny muted" }, `Style ratings: pre-match Kalman ratings averaged over up to ${Mg.window} matches either side. 90% ranges (v4.1, post-hoc): block bootstrap by match (blocks of ${Mg.block_length || 3} consecutive matches, ${Mg.bootstrap || 2000} resamples) plus the ratings' own uncertainty (treated as shared across the window); fewer than 8 matches on either side: too few matches to judge. ${ok(Mg.n_clear) ? `${Mg.n_clear} of ${Mg.n_style_ranges} style changes have a range that excludes zero; with match blocks only (ignoring the ratings' uncertainty) ${Mg.n_clear_blocks_only} would.` : ""} Shifts are described in words when they reach a quarter of the metric's development standard deviation.`) : null,
     h("div", { style: "display:grid;gap:8px" }, L.map((c) => managerCard(c, axn, A)))]);
+}
+
+// ---------------------------------------------------------------------------------------------- what changes with the score (v4.1)
+const LABEL_TAG = { robust: "Robust", "depends on method": "Depends on method", "no clear effect": "No clear effect" };
+function gameStateSection(G) {
+  const r3 = (x) => (ok(x) ? Number(x).toFixed(Math.abs(x) >= 10 ? 1 : Math.abs(x) >= 0.01 ? 3 : 4) : "–");
+  return h("section", { id: "game-state", style: "margin-top:22px" }, [sectionTitle("Game state", "What changes with the score"),
+    h("p", { class: "small" }, "Only effects that two methods agree on are listed: a within-team regression and a simple same-team, same-minute comparison."),
+    h("ul", { class: "small" }, G.findings.map((x) => h("li", {}, x.text))),
+    h("p", { class: "small muted" }, `Teams' extra shots and expected goals when losing are labelled "depends on method" (one method finds them, the other does not), so they are not listed. ${G.players_headline}`),
+    analyst() ? h("details", { class: "drawer" }, [h("summary", {}, `All ${G.rows.length} effects with both methods (${G.counts.robust || 0} robust, ${G.counts["depends on method"] || 0} depend on method, ${G.counts["no clear effect"] || 0} no clear effect)`),
+      h("table", { class: "tiny", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Measure", "State", "Regression (90% range)", "Simple check (90% range)", "Label"].map((x) => h("th", { style: "text-align:left" }, x)))),
+        h("tbody", {}, G.rows.map((r) => h("tr", {}, [h("td", {}, r.label_metric), h("td", {}, STATE_WORD[r.state]),
+          h("td", {}, `${r3(r.regression)} (${r3(r.regression_lo90)} to ${r3(r.regression_hi90)})`), h("td", {}, `${r3(r.check)} (${r3(r.check_lo90)} to ${r3(r.check_hi90)})`),
+          h("td", {}, LABEL_TAG[r.label] || r.label)])))]),
+      h("p", { class: "tiny muted" }, "Change per 90 (or in the measure's unit) relative to drawing. Robust = both ranges exclude zero with the same sign; depends on method = only one does, or they disagree; no clear effect = neither does. Rule added after the v4 results (post-hoc).")]) : null]);
 }
 
 // ---------------------------------------------------------------------------------------------- team page
@@ -230,6 +252,7 @@ export async function render(el, rest, params) {
   el.append(sectionTitle("Style clusters", `${S.clusters.length} kinds of team`), clusterCards(S));
   el.append(sectionTitle("Teams", "Open a team page"), h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" },
     S.teams.map((t) => h("a", { class: "chip", href: `#/styles/team/${t.team_id}` }, t.team))));
+  if (S.game_state) el.append(gameStateSection(S.game_state));
   const Mg = await get("/v4/managers");
   el.append(managersSection(Mg, axn, A));
   if (location.hash === "#managers" || params.get("section") === "managers") setTimeout(() => document.getElementById("managers")?.scrollIntoView(), 50);

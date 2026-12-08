@@ -8,6 +8,8 @@ reports/final_audit/hashes.json and reports/final_audit/hashes.csv.
 2. Hash manifests (frozen_hashes, output_hashes, export_hashes, *_file_hashes): every listed file re-hashed.
    frozen / output / export manifests are registered model outputs (must match). prior_*/v1_*/xg_file_hashes are snapshots of INPUTS taken
    before a step ran (a later, recorded rebuild can change them); they are reported separately.
+3. Labelled updates (config/hash_updates/*.json, committed): a registered-output mismatch passes only if the record lists that manifest,
+   the exact file path and the file's exact current sha256, with a reason and a date. Any other mismatch still fails.
 """
 import csv
 import hashlib
@@ -44,6 +46,50 @@ def kind(p: Path) -> str:
     if n.startswith(("frozen_hashes", "output_hashes", "export_hashes")):
         return "registered output"
     return "input snapshot"
+
+
+UPDATES = ROOT / "config" / "hash_updates"
+HEX = set("0123456789abcdef")
+
+
+def load_updates(folder: Path = UPDATES) -> dict:
+    """Labelled hash updates (v4, tightened in v4.1). Each record in config/hash_updates/*.json (committed) lists files by exact path with
+    their exact new sha256, a reason and a date, and names the manifest it updates. A malformed record raises ValueError: it never
+    silently widens what is accepted."""
+    upd = {}
+    for p in sorted(Path(folder).glob("*.json")):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        man = d.get("updates_manifest")
+        if not isinstance(man, str) or not man:
+            raise ValueError(f"{p.name}: missing updates_manifest")
+        files = d.get("files")
+        if not isinstance(files, list) or not files:
+            raise ValueError(f"{p.name}: files must be a non-empty list")
+        for e in files:
+            path, h, why, date = (e.get(k) if isinstance(e, dict) else None for k in ("path", "sha256", "reason", "date"))
+            if not isinstance(path, str) or not path or "*" in path:
+                raise ValueError(f"{p.name}: each entry needs an exact path")
+            if not isinstance(h, str) or len(h) != 64 or not set(h) <= HEX:
+                raise ValueError(f"{p.name}: {path}: sha256 must be 64 lower-case hex characters")
+            if not isinstance(why, str) or not why.strip():
+                raise ValueError(f"{p.name}: {path}: reason missing")
+            if not isinstance(date, str) or len(date) != 10 or date[4] != "-" or date[7] != "-":
+                raise ValueError(f"{p.name}: {path}: date must be YYYY-MM-DD")
+            if (man, path) in upd:
+                raise ValueError(f"{p.name}: {path} listed twice")
+            upd[(man, path)] = {"sha256": h, "reason": why, "date": date, "record": p.name}
+    return upd
+
+
+def apply_updates(rows: list, upd: dict) -> list:
+    """Accept a registered-output mismatch only when (manifest, exact path) is listed AND the file's current hash equals the listed
+    sha256. Every other mismatch stays a failure. Accepted rows are kept and marked, never dropped."""
+    for r in rows:
+        e = upd.get((r.get("group"), r.get("file")))
+        if not r["ok"] and r["kind"] == "registered output" and e and r["actual"] is not None and r["actual"] == e["sha256"]:
+            r["ok"] = True
+            r["note"] = f"labelled update config/hash_updates/{e['record']} ({e['date']}): {e['reason']}"
+    return rows
 
 
 def main():
@@ -117,18 +163,7 @@ def main():
                 continue
             got = sha_file(ROOT / f)
             rows.append({"group": p.relative_to(ROOT).as_posix(), "file": f, "expected": exp, "actual": got, "ok": got == exp, "kind": kind(p)})
-    # labelled updates (v4, G7): a registered-output mismatch is accepted only when an *_update_N.json manifest beside the original
-    # records the file's CURRENT hash with a label; the row is kept and marked, never dropped
-    upd = {}
-    for p in sorted(ROOT.glob("data/**/output_hashes_update_*.json")):
-        d = json.loads(p.read_text(encoding="utf-8"))
-        for f, hsh in d.get("files", {}).items():
-            upd[f] = (hsh, d.get("label", ""), p.relative_to(ROOT).as_posix())
-    for r in rows:
-        if not r["ok"] and r["kind"] == "registered output" and r["file"] in upd and upd[r["file"]][0] == r["actual"]:
-            r["ok"] = True
-            r["kind"] = "registered output"
-            r["note"] = f"superseded by labelled update {upd[r['file']][2]}: {upd[r['file']][1]}"
+    apply_updates(rows, load_updates())
     with open(OUT / "hashes.csv", "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=["group", "file", "kind", "expected", "actual", "ok", "note"])
         w.writeheader()

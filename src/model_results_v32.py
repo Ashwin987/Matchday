@@ -30,6 +30,9 @@ FORMATION_GAPS = ("Six clubs are excluded for formation gaps (Crystal Palace, Le
                   "no attacking midfielder).")
 
 
+STATE_W = {"leading": "winning", "trailing": "losing"}
+
+
 def t(n):
     return html.escape(str(n.text), quote=False)
 
@@ -685,27 +688,47 @@ def build():
     GS = "data/teams_v4/v4_numbers.json"
     c = Card("game_state", "Game state and team behaviour", "gs-within", "Exploratory",
              "Descriptive: how teams change when winning, drawing or losing; no pass mark.")
-    sh_t, np_t = v(GS, "regression/shots_p90|trailing/pct", ".0f"), v(GS, "regression/npxg_for_p90|trailing/pct", ".0f")
-    sh_l, np_l = v(GS, "regression/shots_p90|leading/pct", ".0f"), v(GS, "regression/npxg_for_p90|leading/pct", ".0f")
-    qp_t, qp_l = v(GS, "regression/npxg_per_shot|trailing/pct", ".0f"), v(GS, "regression/npxg_per_shot|leading/pct", ".0f")
+    V41 = "data/teams_v4_1/v41.json"                                     # v4.1 (post-hoc): robust-only rule, player FDR, manager ranges
+    rows41 = P.load(V41)["robust"]["rows"]
+    ri = {(r["metric"], r["state"]): i for i, r in enumerate(rows41)}
+    rp = lambda mt, st, f="pct": v(V41, f"robust/rows/{ri[(mt, st)]}/{'regression_pct_of_drawing' if f == 'pct' else f}", ".0f" if f == "pct" else ".3f")  # noqa: E731
+    cnt = lambda k: v(V41, f"robust/counts/{k}", "int")  # noqa: E731
+    sh_l, np_l, qp_l = rp("shots_p90", "leading"), rp("npxg_for_p90", "leading"), rp("npxg_per_shot", "leading")
     c.summary("Shots, xG and style when a team is winning, drawing or losing",
-              "Score before every event; within-team regression (state + minute + home + man advantage + opponent strength + team fixed effects), match bootstrap",
+              "Score before every event; within-team regression (state + minute + home + man advantage + opponent strength + team fixed effects), match bootstrap; "
+              "each effect also checked within team and minute window (post-hoc, v4.1)",
               f"{t(v(GS, 'matches', 'int'))} matches, every event; reconstructed scores match {t(v(GS, 'score_matches', 'int'))} of them",
-              f"Losing: shots {t(sh_t)}%, npxG {t(np_t)}% vs drawing", "Descriptive (no test)")
+              f"Winning: shots {t(sh_l)}%, npxG {t(np_l)}% vs drawing (robust); {t(cnt('robust'))} of 38 effects robust", "Descriptive (no test)")
     c.what("Whether a team is winning, drawing or losing changes how it plays. We label every moment of every match with the score and compare each team with itself.",
            "State from the score before each event (own goals credited to the other team), minute bucket and man advantage; per-90 rates in each state; "
-           "weighted least squares within team-season with 1,000 match-bootstrap resamples.")
-    c.how("Each team is compared with itself (team fixed effects), because better teams lead more often; minute, home, red cards and opponent strength are held fixed.",
+           "weighted least squares within team-season with 1,000 match-bootstrap resamples. v4.1 (post-hoc): every effect is also estimated by a simple "
+           "within-team, same-minute-window comparison with its own match bootstrap. Robust = both 90% ranges exclude zero with the same sign; "
+           "depends on method = only one does, or they disagree in sign; no clear effect = neither does.")
+    c.how("Each team is compared with itself (team fixed effects), because better teams lead more often; minute, home, red cards and opponent strength are held fixed. "
+          "Only effects that a second, simpler method confirms are stated as findings.",
           "y<sub>cell</sub> = β<sub>state</sub> + β<sub>minute</sub> + β<sub>home</sub> + β<sub>man</sub> + β<sub>opp</sub> + α<sub>team-season</sub> + ε, weights = minutes")
     c.why("Shots and npxG are shown side by side so that more volume is not mistaken for better chances.")
-    c.results(f"When a team goes behind it takes {t(sh_t)}% more shots but its npxG rises only {t(np_t)}%, because npxG per shot changes by {t(qp_t)}%. "
-              f"When it goes ahead, shots change by {t(sh_l)}% and npxG by {t(np_l)}% while npxG per shot changes by +{t(qp_l)}%. "
-              f"Share of team-minutes: drawing {t(v(GS, 'share/drawing', '.3f'))}, leading by 1 {t(v(GS, 'share/leading_1', '.3f'))}, by 2+ {t(v(GS, 'share/leading_2plus', '.3f'))}.",
+    i_sl, i_nl = ri[("shots_p90", "leading")], ri[("npxg_for_p90", "leading")]
+    c.results(f"Robust (both methods agree): when a team goes ahead, its shots fall by {t(v(V41, f'robust/rows/{i_sl}/regression_pct_of_drawing', '.0f', scale=-1.0))}% "
+              f"and its npxG by {t(v(V41, f'robust/rows/{i_nl}/regression_pct_of_drawing', '.0f', scale=-1.0))}% of its drawing level, while each shot is better "
+              f"(npxG per shot +{t(qp_l)}%); it has less of the ball and drops deeper. When it goes behind it has more of the ball, presses higher up the pitch, holds a higher block "
+              f"and concedes fewer shots and less npxG. Depends on method: the rise in shots and npxG when losing "
+              f"({t(rp('shots_p90', 'trailing'))}% and {t(rp('npxg_for_p90', 'trailing'))}% in the regression, but not in the simple check). "
+              f"Of 38 effects (19 measures × winning / losing), {t(cnt('robust'))} are robust, {t(cnt('depends on method'))} depend on method and "
+              f"{t(cnt('no clear effect'))} show no clear effect. Share of team-minutes: drawing {t(v(GS, 'share/drawing', '.3f'))}, leading by 1 "
+              f"{t(v(GS, 'share/leading_1', '.3f'))}, by 2+ {t(v(GS, 'share/leading_2plus', '.3f'))}.",
               m())
-    c.players(["Look at a club's Teams & styles page to see how it changes when it falls behind."], ["Ranges are 90% match-bootstrap intervals."],
+    dep = [f"{rows41[i]['label_metric']}, {STATE_W[rows41[i]['state']]}: regression {t(v(V41, f'robust/rows/{i}/regression', '.3f'))} "
+           f"({t(v(V41, f'robust/rows/{i}/regression_lo90', '.3f'))} to {t(v(V41, f'robust/rows/{i}/regression_hi90', '.3f'))}); simple check "
+           f"{t(v(V41, f'robust/rows/{i}/check', '.3f'))} ({t(v(V41, f'robust/rows/{i}/check_lo90', '.3f'))} to {t(v(V41, f'robust/rows/{i}/check_hi90', '.3f'))}): depends on method"
+           for i, r in enumerate(rows41) if r["label"] == "depends on method"]
+    c.players(["Look at a club's Teams & styles page to see how it plays when ahead, level and behind."],
+              ["Ranges are 90% match-bootstrap intervals (change per 90 vs drawing)."] + dep,
               "A big change when losing can mean a plan B, or simply more time against deep blocks.",
-              "The score is not randomly assigned: these are associations, not causes. Without the opponent-strength, home and red-card terms the 'more shots when losing' effect disappears.")
-    c.limits("Thin cells in the 2+ goal states; substitutions are not modelled; ratio measures are noisy in short cells (a stratified check is in the report).", [], [])
+              "The score is not randomly assigned: these are associations, not causes. The trailing-team rise in shots and xG depends on method "
+              "(it needs the opponent-strength, home and red-card terms), so it is not stated as a finding.")
+    c.limits("Thin cells in the 2+ goal states; substitutions are not modelled; the robust-only rule and the second method were added after the v4 "
+             "results (post-hoc, config/game_state_v41_posthoc.json).", [], ["v4.1 robust-only rule (post-hoc)"])
     cards.append(c)
     c = Card("score_adjusted", "Score-adjusted team ratings", "gs-adjusted", v(GS, "cv/verdict", "s").value,
              f"{v(GS, 'cv/verdict', 's').value}: adjusted ratings beat raw ratings in {v(GS, 'cv/folds_better', 'int').value} of 5 folds (all 5 needed); shown only as exploratory.")
@@ -724,6 +747,32 @@ def build():
     c.players(["Adjusted numbers appear only behind a 'Score-adjusted (exploratory)' switch on the Teams & styles pages."], ["Raw is the default."],
               "Frequent leaders (Arsenal, Liverpool 2024-25) sit higher up the pitch once adjusted.", "The adjustment did not pass its test; do not rank teams by it.")
     c.limits("The held-out test on 2026-27 rounds 11+ (50+ matches) is registered but not run.", ["Held-out test: 2026-27 rounds 11+, at least 50 matches"], [])
+    cards.append(c)
+
+    if json.loads((ROOT / V41).read_text(encoding="utf-8"))["players"]["n_survivors"] != 0:   # the wording below assumes no survivors
+        raise SystemExit("player_game_state card: shifts survive the FDR correction; rewrite the card before regenerating")
+    c = Card("player_game_state", "Players by game state", "gs-players", "Exploratory",
+             "Exploratory. No player's numbers change clearly once game state is accounted for (false-discovery-rate correction, post-hoc).")
+    c.summary("A player's per-90 numbers reweighted to league-average time winning, drawing and losing",
+              "Same reweighting as the team ratings, per player; 90% match bootstrap; Benjamini–Hochberg at 10% across players (post-hoc, v4.1)",
+              f"{t(v(V41, 'players/units', 'int'))} player-seasons with 900+ minutes ({t(v(V41, 'players/players', 'int'))} players)",
+              f"Shifts surviving the correction: {t(v(V41, 'players/n_survivors', 'int'))}", "Exploratory (no test)")
+    c.what("Would a player look different if his team had spent a normal amount of time winning and losing? We recompute his numbers as if it had.",
+           "Adjusted per 90 = Σ<sub>c</sub> W<sub>c</sub> v̂<sub>c</sub> over 18 state × minute cells; shift = adjusted − raw; p-value from 1,000 resamples of his "
+           "matches (+1 correction, amendment 1); Benjamini–Hochberg, false discovery rate 10%, across players for each of the seven measures.")
+    c.how("With hundreds of players, some ranges exclude zero by chance alone, so the list is corrected for the number of players tested.",
+          "reject H<sub>(k)</sub> for k ≤ max{k : p<sub>(k)</sub> ≤ 0.10 · k / m}")
+    c.why("A one-in-ten chance per player would otherwise produce dozens of false 'movers'.")
+    c.results(f"{t(v(V41, 'players/headline', 's'))} Before correction, {t(v(V41, 'players/metrics/shots_p90/range_excludes_zero_uncorrected', 'int'))} of "
+              f"{t(v(V41, 'players/metrics/shots_p90/tests', 'int'))} shot ranges excluded zero, fewer than the "
+              f"{t(v(V41, 'players/metrics/shots_p90/expected_by_chance_uncorrected', '.0f'))} expected by chance; after correction none survive on any measure.",
+              m())
+    c.players([f"Bruno Fernandes: {t(v(V41, 'players/bruno/text', 's'))}"],
+              ["The uncorrected list of the biggest shifts is kept in the report, labelled 'uncorrected, likely noise'."],
+              "Read the adjusted numbers as a check that a player's profile is his own, not as a new rating.",
+              "It does not say any player is better or worse than his numbers; nothing here changes PAR, OVR, cards or bargains.")
+    c.limits("The correction was added after the v4 results (post-hoc); with 1,000 resamples the smallest possible p is 0.002, so the test has "
+             "limited resolution. Sensitivity checks in the report give the same conclusion for outfield players.", [], ["v4.1 FDR correction and amendment 1 (post-hoc)"])
     cards.append(c)
 
     how_we_test = {

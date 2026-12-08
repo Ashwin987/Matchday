@@ -406,10 +406,74 @@ Results: reports/app_screens/final/checks.json. Page text used by M5: texts.json
 
   It contains no secrets.
 - **requirements.txt** listed only 4 of the packages the code imports. It now lists all of them, with the versions the audit ran with: fastapi, uvicorn, httpx, scipy, scikit-learn, statsmodels, pillow, reportlab, pytest, plus optional playwright and imageio.
-- **Fresh start:** `powershell -ExecutionPolicy Bypass -File app
-un.ps1`, run as the README says, stopped the old server and printed "Serving commit: a52688d 2026-12-07 v3.4: PV card wording …". It then served the app on 127.0.0.1:8765, where /, /hub, /player, /about, /models, /report, /technical_report.pdf and the APIs returned 200, and /api/version reported `a52688d`.
+- **Fresh start:** `powershell -ExecutionPolicy Bypass -File appun.ps1`, run as the README says, stopped the old server and printed "Serving commit: a52688d 2026-12-07 v3.4: PV card wording …". It then served the app on 127.0.0.1:8765, where /, /hub, /player, /about, /models, /report, /technical_report.pdf and the APIs returned 200, and /api/version reported `a52688d`.
 
 A truly fresh clone has no data/ or app/data/, because they are git-ignored. The README says to copy them from the project owner's machine, and nothing in the README downloads anything.
+
+---
+
+## v4.1. Robustness fixes to v4 (post-hoc) and short final audit
+
+Date: 2026-12-08. Rules: config/game_state_v41_posthoc.json, written after the v4 results (commit 74bf63f) and committed (1b1c953) before any
+v4.1 number was computed; amendment 1 (p-value +1 correction) written after the first FDR output and labelled as such. Everything in this
+section follows the v4 results and is labelled post-hoc. New outputs: data/teams_v4_1/ only; no v4 or frozen output was changed.
+
+| Check | Result | One line |
+|---|---|---|
+| 1 Labelled hash updates | PASS | Update record moved from git-ignored data/system_fit/ to committed config/hash_updates/output_hashes_update_1.json. A mismatch passes only for the named manifest, exact path and exact new sha256, with a reason and a date; malformed records are rejected. Tests: an unlisted change, a listed file with another hash, another manifest, and records missing a field all fail. |
+| 2 Robust-only rule | DONE | 38 effects: 23 robust, 12 depend on method, 3 no clear effect. Leading effects on shots and npxG are robust; trailing shots and npxG depend on method. Only robust effects are stated as findings in the app, /models and the report; Analyst view shows all 38 with both numbers and the label. |
+| 3 Player movers (FDR 10%) | DONE | 0 of 761 player-seasons survive on any of the seven measures. Scout view no longer lists movers; Analyst view and the report keep the list as "uncorrected, likely noise". |
+| 4 Manager-change ranges | DONE | Block bootstrap by match plus the Kalman ratings' uncertainty. 4 of 15 changes have fewer than 8 matches on a side: "too few matches to judge". 0 of 132 style changes are clear (78 would be with match blocks alone). |
+| 5 Wording | DONE | Game-state chapter, /models cards (game_state rewritten, new player_game_state card), Teams & styles page and Known limitations updated. |
+| 6 Final audit | PASS | 710 tests passed from a fresh process; hash audit clean apart from the 17 known input snapshots; browser pass 28 loads, 0 problems, 0 console errors, 0 external requests; 0 [CITATION NEEDED]; PDF bookmarks checked. |
+
+### Robust / depends-on-method table (change relative to drawing; regression vs simple same-team, same-minute check)
+
+| Measure | State | Regression | Simple check | Label |
+|---|---|---|---|---|
+| Shots per 90 | winning | −3.68 (−4.12 to −3.35) | −2.77 (−3.31 to −2.40) | robust |
+| Shots per 90 | losing | +0.96 (0.57 to 1.34) | −0.11 (−0.51 to 0.40) | depends on method |
+| npxG per 90 | winning | −0.247 (−0.310 to −0.199) | −0.167 (−0.249 to −0.122) | robust |
+| npxG per 90 | losing | +0.065 (0.009 to 0.122) | −0.043 (−0.103 to 0.027) | depends on method |
+
+Other effects that depend on method: shots conceded and npxG conceded when winning, big chances when winning, big chances conceded when
+losing, PPDA when losing, directness and average pass length when winning, value per possession when losing, xG incl. penalties when
+losing, xG conceded incl. penalties when winning. No clear effect: npxG per shot when losing, big chances when losing, big chances
+conceded when winning. Full table: data/teams_v4_1/robust_labels.csv and report Table 36.
+
+### Player movers
+
+Benjamini–Hochberg at 10% across players, separately per measure (tests: 761, npxG per shot 694). Ranges excluding zero before
+correction: shots 47, npxG 43, npxG per shot 14, xA 42, turnover cost 48, risky passes 55, value gained 19, all below the ~76 expected
+by chance. Survivors: 0. Sensitivity (reported, not used): the formula first written (p can be 0) passes 15, 11 of them goalkeepers whose
+shift is the zero-count fallback; a normal approximation passes 3, all goalkeepers of the same kind. Bruno Fernandes: "Adjusting for Man
+Utd's game state barely changes his numbers, so his risk-and-reward profile is his own."
+
+### Manager-change examples (axis 1, possession ↔ direct; 90% ranges)
+
+| Change | Matches before / after | Before | After | Change | Points per game |
+|---|---|---|---|---|---|
+| Southampton 2024-25, Martin → Jurić | 10 / 10 | 0.93 (0.45 to 1.40) | 0.49 (0.04 to 0.94) | −0.44 (−1.09 to +0.22) | 0.40 → 0.40 |
+| West Ham 2025-26, Potter → Nuno | 5 / 10 | too few matches to judge | | | 0.60 → 1.00 |
+| Man Utd 2025-26, Amorim → Carrick | 10 / 10 | −0.34 (−0.77 to 0.08) | −0.01 (−0.41 to 0.42) | +0.32 (−0.24 to +0.93) | 1.40 → 2.30 |
+
+v4's Southampton ranges were 0.78 to 1.07 (before) and 0.35 to 0.62 (after); with match blocks alone the change would be −0.58 to −0.27.
+Whether a single change looks clear depends on the ratings' own uncertainty, which v4 left out.
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 710 passed, 0 failed (12 min 47 s). New: tests/test_v41.py
+  (29 tests). Changed: tests/test_app_v32.py card order gains player_game_state (checks no frozen output).
+- **Hashes** (src/final_audit_hashes.py): registered rules 22/22, amendments 4/4, registered outputs 1,294/1,294 (one, data/system_fit/test_scored.json,
+  via the committed labelled update), references 19/19, input snapshots 48,598/48,615 (the same 17 as in M2). Full before/after hash of
+  config, data, app/data, reports, docs and app/content: 0 frozen or model outputs changed; changed files are the regenerated report,
+  model cards, app/data/v4/meta.json and the audit's own outputs; new files are v4.1 outputs and screenshots; one file moved
+  (the update record).
+- **Browser pass** (python app/screens_v41.py; reports/app_screens/v41/): Teams & styles, manager changes, Arsenal, Man Utd, Bruno's
+  Game-state view, /models and /report at 1440 and 390 px in Scout and Analyst: 28 loads, 0 problems, 0 console errors, 0 external
+  requests. Drawers are opened before checking, so collapsed content is checked too. Two issues found and fixed during the pass: the
+  "match blocks only" column was empty (the app dropped those fields), and small values rounded to −0.000.
+- **Report:** 0 [CITATION NEEDED]; PDF bookmarks and contents checked by test_v4 (rebuilt at the final commit).
 
 ---
 
@@ -422,3 +486,7 @@ A truly fresh clone has no data/ or app/data/, because they are git-ignored. The
 - **Value data cover only 190 players.** Bargains rank only the 190 players with an estimated value. 151 players in the forecast pool have none and are not ranked.
 - **Centre-back defending value is noisy.** Several defending measures for centre-backs do not repeat reliably from one half-season to the next, so the app hides or flags them.
 - **Two tests are still pending.** The xG challenger (v1.2) and the PSxG v2 test wait for 2026-27 round 11 onwards. Until then, the app uses xG v1.2 on the strength of v1's test, and the goalkeeper panels use the baselines.
+- **Score adjustment did not improve prediction.** The pre-registered test failed, so score-adjusted ratings are exploratory and raw ratings are the default.
+- **Trailing-team shot and xG effects depend on method.** The regression finds a rise in a losing team's shots and npxG; the simple same-team check does not.
+- **No player clearly changes once game state is accounted for.** After the false-discovery-rate correction (post-hoc), no player's shift survives.
+- **Single manager changes cannot be judged.** Once match-to-match noise and the ratings' own uncertainty are counted, no style change is clear; four changes have too few matches to judge.

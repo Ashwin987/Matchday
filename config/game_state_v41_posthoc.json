@@ -39,5 +39,13 @@
    ]
   }
  },
- "settings_sha256": "f39f46341d1f7c800bf0c30c4b8f2407b6f333420084a10ce334eda27a43ba76"
+ "settings_sha256": "f39f46341d1f7c800bf0c30c4b8f2407b6f333420084a10ce334eda27a43ba76",
+ "amendment_1": {
+  "title": "AMENDMENT 1 (post-hoc, written 2026-12-08 after seeing the first FDR output)",
+  "change": "player_movers_fdr.p_value becomes the standard bootstrap p-value with the +1 correction: p = min(1, 2 * (1 + min(#(d <= 0), #(d >= 0))) / (B + 1)), so p is never 0 (the first formula allowed p = 0, which a finite bootstrap cannot support)",
+  "why": "with the first formula, 15 unit-metric shifts had p = 0 exactly and passed BH; 10 of them were goalkeepers with zero raw shots, npxG, xA or turnovers whose 'shift' is the fallback rule's league offset, not a change in the player",
+  "kept_and_reported": "the first formula's result and a normal-approximation p (bootstrap mean / bootstrap sd) are both computed and reported as sensitivity analyses; neither is hidden",
+  "unchanged": "q = 10%, the bootstrap draws, the units and everything else in the rules"
+ },
+ "amendment_1_sha256": "28f3e6e9b3a5a4a890eb3f7177e75f63eb1578d7a89bf0312789022806dcd58e"
 }
