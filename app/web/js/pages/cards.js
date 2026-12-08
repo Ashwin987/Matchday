@@ -15,7 +15,7 @@ export function bigCard(c, M) {
     h("div", { class: "ph" }, photoSlot({ name: c.name, initials: c.initials, photo: c.photo, col, size: 92 })),
     h("div", { class: "name" }, h("a", { href: `#/player/${c.player_id}?season=${c.season}` }, c.name)),
     h("div", { class: "row", style: "justify-content:center;margin-top:6px" }, [chip(c.team, c.team_id, col), c.age != null ? h("span", { class: "tag" }, `age ${c.age}`) : null]),
-    h("div", { class: "attrs", role: "list", "aria-label": "Area ratings (0-99 among regulars of his position)" }, c.blocks.map((b) =>
+    h("div", { class: "attrs", role: "list", "aria-label": "Position measures (percentile among regulars of his position)" }, c.blocks.map((b) =>
       h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))),
     c.summary ? h("p", { class: "small", style: "margin:10px 0 0" }, c.summary) : null,
     h("p", { class: "tiny muted", style: "margin:6px 0 0" }, mk && mk.value_text ? mk.value_text + (mk.flag && mk.flag.excluded ? ` · No 2026-27 minutes — source lists him at ${mk.flag.club_per_notes || "another club"}` : "") : "Value not available"),

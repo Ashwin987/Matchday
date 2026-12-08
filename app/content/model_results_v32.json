@@ -1506,17 +1506,17 @@
    "verdict_line": "Exploratory: last season's list did better than other players, but not by enough to prove it.",
    "summary": {
     "measures": "Young players worth a look; value for money",
-    "method": "M0 forecast → PAR per 38; points per £10m of estimated value",
+    "method": "M0 forecast → PAR per 38; points per £10m of cost (registered: estimated fee; app default: fee + a year's wages)",
     "data": "27 gems in the retro list; 287 players with an estimated value",
     "metric": "Retro: 0.25 of gems reached the top 20% (95% interval 0.11–0.47) vs 0.00 of others",
     "validation": "Exploratory (retro check)",
     "verdict": "Exploratory"
    },
    "what": {
-    "scout": "Hidden gems: young players outside the big six whose forecast says they are worth a look. Bargains: forecast points per £10m of estimated value (FootballTransfers).",
+    "scout": "Hidden gems: young players outside the big six whose forecast says they are worth a look. Bargains: forecast points per £10m of cost: the estimated fee (FootballTransfers) as registered; the app's default adds a year's estimated wages (Salary Sport).",
     "analyst": "Gem rule: “eligibility as v1 except that the club test is 'not one of the six traditional big clubs' (by team name, any finish) instead of 'outside the season's top 6 by points'; score, forecast (M0 refit, seasons &lt;= S), tags and shortlist as v1; uses v2 replacement levels”. Bargain tiers: quartiles of points per £10m (config/bargains.json)."
    },
-   "how": "The M0 forecast per 90 becomes points a season over a fringe player (PAR per 38); bargains divide it by the estimated value.",
+   "how": "The M0 forecast per 90 becomes points a season over a fringe player (PAR per 38); bargains divide it by the cost (registered: the estimated fee; the app default adds a year's wages).",
    "why": "Performance first; price, contract and wage come from estimates entered by hand. The tiers were written before any value was entered.",
    "results": {
     "text": "Retro check (2024-25 list): 5 of 20 gems with 900+ minutes next season reached the top 20% (share 0.25, 95% interval 0.11–0.47); others 0.00. The difference's interval includes 0.",
@@ -1545,8 +1545,8 @@
    },
    "players": {
     "scout": [
-     "Adam Wharton tops the hidden-gem list, but at an estimated £66.9m (FootballTransfers) he is a fair price, not a bargain (0.84 points per £10m).",
-     "Top bargain: Jordan Henderson (Chelsea), 12.6 points per £10m."
+     "Adam Wharton tops the hidden-gem list, but at an estimated £66.9m (FootballTransfers) he is a fair price, not a bargain (0.84 points per £10m of fee).",
+     "Top bargain on the registered fee-only rule: Jordan Henderson (Chelsea), 12.6 points per £10m of fee."
     ],
     "analyst": [
      "Wharton tier: Fair price; top bargain tier: Bargain."

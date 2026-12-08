@@ -652,15 +652,15 @@ def build():
              "Exploratory: last season's list did better than other players, but not by enough to prove it.")
     sh, slo, shi = v(PV2, "d_diamonds/retro_check_v2/diamonds/share", ".2f"), v(PV2, "d_diamonds/retro_check_v2/diamonds/ci95/0", ".2f"), v(PV2, "d_diamonds/retro_check_v2/diamonds/ci95/1", ".2f")
     nsh = v(PV2, "d_diamonds/retro_check_v2/non_diamonds/share", ".2f")
-    c.summary("Young players worth a look; value for money", "M0 forecast → PAR per 38; points per £10m of estimated value",
+    c.summary("Young players worth a look; value for money", "M0 forecast → PAR per 38; points per £10m of cost (registered: estimated fee; app default: fee + a year's wages)",
               f"{t(v(PV2, 'd_diamonds/retro_check_v2/diamonds/n_list', 'int'))} gems in the retro list; {t(v(BG, 'n_with_value', 'int'))} players with an estimated value",
               f"Retro: {t(sh)} of gems reached the top 20% (95% interval {t(slo)}–{t(shi)}) vs {t(nsh)} of others", "Exploratory (retro check)")
     hen = next(k for k, x in P.load(BG)["players"].items() if x.get("tier") == "Bargain" and x["player_id"] != 430774
                and x["value_for_money"] == max(y["value_for_money"] for y in P.load(BG)["players"].values() if y.get("tier") == "Bargain"))
     c.what("Hidden gems: young players outside the big six whose forecast says they are worth a look. Bargains: forecast points per £10m of "
-           "estimated value (FootballTransfers).",
+           "cost: the estimated fee (FootballTransfers) as registered; the app's default adds a year's estimated wages (Salary Sport).",
            f"Gem rule: “{t(v(PV2, 'rule/d_diamonds/rule', 's'))}”. Bargain tiers: quartiles of points per £10m (config/bargains.json).")
-    c.how("The M0 forecast per 90 becomes points a season over a fringe player (PAR per 38); bargains divide it by the estimated value.",
+    c.how("The M0 forecast per 90 becomes points a season over a fringe player (PAR per 38); bargains divide it by the cost (registered: the estimated fee; the app default adds a year's wages).",
           "Value for money = PAR<sub>38</sub> / (estimated value in £m / 10)")
     c.why("Performance first; price, contract and wage come from estimates entered by hand. The tiers were written before any value was entered.")
     c.results(f"Retro check (2024-25 list): {t(v(PV2, 'd_diamonds/retro_check_v2/diamonds/top20', 'int'))} of "
@@ -672,9 +672,9 @@ def build():
                          {"label": "Others", "est": float(nsh.value), "lo": float(v(PV2, 'd_diamonds/retro_check_v2/non_diamonds/ci95/0', '.2f').value),
                           "hi": float(v(PV2, 'd_diamonds/retro_check_v2/non_diamonds/ci95/1', '.2f').value), "text": nsh.text}]})
     c.players([f"Adam Wharton tops the hidden-gem list, but at an estimated £{t(v(BG, 'players/430774/market_value_gbp', '.1f', scale=1e-6))}m (FootballTransfers) he is a "
-               f"fair price, not a bargain ({t(v(BG, 'players/430774/value_for_money', '.2f'))} points per £10m).",
-               f"Top bargain: {t(v(BG, f'players/{hen}/player_name', 's'))} ({t(v(BG, f'players/{hen}/club', 's'))}), "
-               f"{t(v(BG, f'players/{hen}/value_for_money', '.1f'))} points per £10m."],
+               f"fair price, not a bargain ({t(v(BG, 'players/430774/value_for_money', '.2f'))} points per £10m of fee).",
+               f"Top bargain on the registered fee-only rule: {t(v(BG, f'players/{hen}/player_name', 's'))} ({t(v(BG, f'players/{hen}/club', 's'))}), "
+               f"{t(v(BG, f'players/{hen}/value_for_money', '.1f'))} points per £10m of fee."],
               [f"Wharton tier: {t(v(BG, 'players/430774/tier', 's'))}; top bargain tier: {t(v(BG, f'players/{hen}/tier', 's'))}."],
               "FootballTransfers estimates tend to value young players highly, so young players are less likely to show as bargains.",
               "Estimated values are not fees; wages are gross estimates. Players who left the Premier League are excluded from both lists.")

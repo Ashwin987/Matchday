@@ -96,7 +96,7 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
     r = R[(R.season == k[0]) & (R.player_id == k[1]) & (R.team_id == k[2])].iloc[0]
     s = S[(S.season == k[0]) & (S.player_id == k[1]) & (S.team_id == k[2])]
     age = A[(A.player_id == int(pid))].sort_values("season").age
-    blocks = [{"block": c.split("::", 1)[1], "rating": float(v)} for c, v in r.items() if c.startswith("block::") and pd.notna(v)]
+    blocks = []                                                      # v3.4: the v2 area ratings (block::*) are retired from every page
     v31 = v31_tables()
     summary = s.iloc[0].scout if len(s) else None
     if v31 is not None:                                              # app v3.1: the group's top 4 used strengths + the v3.1 summary

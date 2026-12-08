@@ -1,3 +1,4 @@
+// ARCHIVED in v3.4 (L1): the v2 compare page (area ratings and v2 position panels). Not loaded by the app; /compare redirects to the player Compare tab.
 import { get } from "../api.js";
 import { h, figure, intervals, pctBars, legend, CAT, fmt, sgn } from "../svg.js";
 import { searchBox, metricRow } from "./players.js";

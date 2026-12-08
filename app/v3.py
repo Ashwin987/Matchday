@@ -34,6 +34,42 @@ def relabel(t):
     for a, b in (("Diamonds", "Hidden gems"), ("diamonds", "hidden gems"), ("Diamond", "Hidden gem"), ("diamond", "hidden gem")):
         t = t.replace(a, b)
     return t
+
+
+def _plain_summary(x, n=4):
+    """A model's summary numbers as plain text (keys with spaces, not a JSON dump)."""
+    if isinstance(x, dict):
+        return ", ".join(f"{str(k).replace('_', ' ')}: {_plain_summary(v, n)}" for k, v in x.items())
+    if isinstance(x, list):
+        return "[" + ", ".join(_plain_summary(v, n) for v in x) + "]"
+    if isinstance(x, float):
+        return f"{x:.{n}f}"
+    return str(x)
+
+
+# v3.4 wording audit (M5), applied when served; the content files are not edited.
+V3_PREVIOUS_SAMPLE = ("{name}: met its pre-registered criterion, but on a sample we had already used, not on fresh matches; "
+                      "robustness checks are exploratory.")
+FINAL_SCOUT = {
+    "model:xg": "xG (xg-v1) passed its test on matches it had never seen; the current xg-v1.2 has not had its own test yet.",
+    "model:sf_v3_a": V3_PREVIOUS_SAMPLE.format(name="System fit v3 H-A"),
+    "model:sf_v3_b": V3_PREVIOUS_SAMPLE.format(name="System fit v3 H-B") .replace(
+        "robustness checks are exploratory.", "a random-team placebo shows the effect is not specific to the new team."),
+}
+
+
+def final_wording(f: dict) -> None:
+    if f.get("id") in FINAL_SCOUT:
+        f["scout"] = FINAL_SCOUT[f["id"]]
+    a = f.get("analyst")
+    if isinstance(a, str) and "; summary {" in a:
+        head, _, tail = a.partition("; summary ")
+        try:
+            f["analyst"] = f"{head}; summary: {_plain_summary(json.loads(tail.rstrip('.')))}."
+        except ValueError:
+            pass
+
+
 GROUP_NOUN = {"GK": "goalkeeper", "CB": "centre-back", "FB": "full-back", "DM/CM": "central midfielder", "AM": "attacking midfielder",
               "W": "winger", "ST": "striker"}
 GROUP_CODE = {"goalkeeper": "GK", "centre-back": "CB", "full-back": "FB", "central midfielder": "DM/CM", "attacking midfielder": "AM", "winger": "W",
@@ -93,6 +129,7 @@ class V3:
         for f in self.lang["findings"]:
             for k in ("title", "scout", "analyst"):
                 f[k] = relabel(f.get(k))
+            final_wording(f)
         self.metrics = {m["key"]: m for m in self.lang["metrics"]}
         self.results = json.loads((APP / "content" / "results_v3.json").read_text(encoding="utf-8"))
         self.clubs = {c["team_id"]: c for c in json.loads((APP / "content" / "clubs.json").read_text(encoding="utf-8"))["clubs"]}
@@ -808,7 +845,9 @@ def bargains(age_min: int | None = None, age_max: int | None = None, wages: bool
             "coverage": f"Ranked among {len(ranked)} players with an estimated value ({len(no_value)} players in the forecast pool have none).",
             "basis": ("Points per £10m of total cost: estimated value + 52 x weekly wage (Salary Sport, gross). A missing wage ranks on the fee alone."
                       if inc else "Points per £10m of estimated value (fee only; the registered rule)."),
-            "cost_rule_label": M.get("total_cost_label"),
+            "cost_rule_label": ("User setting (App v3.3, 2026-12-07, at the author's request): ranks by total cost (fee + wages) instead of the "
+                                "registered fee-only rule; the registered fee-only figures are shown with wages off. Not part of the registered settings."
+                                if M.get("total_cost_label") else None),
             "tiers": M["tiers_total"] if inc and M.get("tiers_total") else M["tiers"], "quartiles": M["quartiles_total"] if inc and M.get("quartiles_total") else M["quartiles"],
             "eur_to_gbp": M["eur_to_gbp"], "rate_date": M["rate_date"], "n_with_value": M["n_with_value"], "young_note": YOUNG_NOTE,
             "sources": {"value": f"{VALUE_LABEL}, {', '.join(M['sources']['value_date'])}", "wage": f"{WAGE_LABEL}, {', '.join(M['sources']['value_date'])}"},
@@ -885,22 +924,28 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
         x = rt.iloc[0]
         card.update({"ovr": fnum(x.ovr), "ovr_lo90": fnum(x.ovr_lo90), "ovr_hi90": fnum(x.ovr_hi90), "low_minutes": bool(x.low_minutes),
                      "ovr_scout": None if pd.isna(x.ovr) else f"Overall {int(x.ovr)}, {likely(x.ovr_lo90, x.ovr_hi90, lambda v: str(int(v)))}.",
-                     "blocks": [{"block": c.split("::", 1)[1], "rating": float(v)} for c, v in x.items() if c.startswith("block::") and pd.notna(v)]})
+                     "blocks": []})                                     # v3.4 (L1): the v2 area ratings are retired
     if len(sc):
         card["summary"] = sc.iloc[0].scout
         card["summary_template"] = sc.iloc[0].template
-        card["summary_analyst"] = json.loads(sc.iloc[0].analyst)
+        card["summary_analyst"] = {k: v for k, v in json.loads(sc.iloc[0].analyst).items() if "area" not in k and "block" not in k}
     V = v3()
     k31 = (season, pid, tid)
     if V.rel is not None and k31 in V.scout31.index:                  # v3.1 summary: only the group's used metrics
         x31 = V.scout31.loc[k31]
         card["summary"], card["summary_template"] = x31.scout, x31.template
         a31 = json.loads(x31.analyst)
-        card["summary_analyst"] = {"best_area": a31["s1"], "best_area_rating": a31["s1_rating"], "second_area": a31["s2"],
-                                   "second_area_rating": a31["s2_rating"], "overall": a31["ovr"], "top_risk": metric_name(a31["top_risk_flag"]) if a31["top_risk_flag"] else "none",
+        card["summary_analyst"] = {"overall": a31["ovr"], "top_risk": metric_name(a31["top_risk_flag"]) if a31["top_risk_flag"] else "none",
                                    "top_risk_percentile": a31["top_risk_pct"], "rules": a31["rules"]}
         card["summary_metrics"] = json.loads(x31.metrics)
-    if V.rel is not None and k31 in V.cards31.index:                   # v3.1 card attributes: the group's top 4 used strengths
+    import v33 as _v33
+    pool_n = int(len(_v33.pool(season, g)))
+    small = _v33.small_pool(pool_n)
+    if small:                                                           # v3.4 (L2): too few peers this season -> no bars or ranks on the card
+        card["small_pool_text"] = _v33.small_pool_text(g, pool_n)
+        card["summary"] = card["small_pool_text"] + "."
+        card.pop("summary_analyst", None)
+    elif V.rel is not None and k31 in V.cards31.index:                 # v3.1 card attributes: the group's top 4 used strengths
         card["blocks"] = [{"block": metric_name(a["metric"]), "rating": a["percentile"], "metric": a["metric"]}
                           for a in json.loads(V.cards31.loc[k31].attributes) if a["percentile"] is not None]
         card["attributes_rule"] = V.rel_cfg["apply"]["card_attributes"]
@@ -922,7 +967,7 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
         secs.append({"id": "risk_reward", "title": "Risk vs reward", "items": [risk_reward(rt.iloc[0], g)]})
     # risks for his position (v3.1: only the group's used risk metrics); the raw turnover count is Analyst-only context
     rk = risks31(season, pid, tid)
-    if rk:
+    if rk and not small:                                               # v3.4 (L2): no percentile risk flags from a small pool
         cut = v3().rel_cfg["apply"]["flag_from_pct"]
         def risk_say(d):
             if d["percentile"] >= cut:                                  # flagged: the risk phrase
@@ -952,7 +997,7 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
         if len(pr):
             p = pr.iloc[0]
             its = [item("ended_p90", p.ended_p90, f"{n2(p.ended_p90)} attacks per 90 that reached a dangerous area ended with his lost ball or failed "
-                                                  f"action (more than {int(p.ended_p90_pct)}% of regulars).",
+                                                  f"action" + ("." if small else f" (more than {int(p.ended_p90_pct)}% of regulars)."),
                         {"ended_p90": float(p.ended_p90), "ended_per100": float(p.ended_per100), "pct": float(p.ended_p90_pct),
                          "threshold": X.psum["threshold"]["chosen"], "split_half_r": rel["ended_p90"]["r"]}, rel=rel["ended_p90"]["r"]),
                    item("above_p90", p.above_p90, f"{n2(abs(p.above_p90))} per 90 {'more' if p.above_p90 > 0 else 'fewer'} than expected from his "
@@ -1010,6 +1055,11 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
             keep.append(i)
         s_["items"] = keep
     secs[:] = [s_ for s_ in secs if s_["items"]]
+    if small:                                                           # v3.4 (L2): values only, no percentiles from a pool under 20
+        for s_ in secs:
+            for i in s_["items"]:
+                i["analyst"] = {k: v for k, v in (i.get("analyst") or {}).items() if "pct" not in k and "percentile" not in k}
+                i.pop("percentile", None)
     if view == "scout":
         for s_ in secs:
             s_["items"] = [i for i in s_["items"] if not i["scout_hidden"]]

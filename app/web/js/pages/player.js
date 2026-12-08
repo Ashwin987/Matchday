@@ -23,9 +23,10 @@ export function gameCard(P, M) {
     h("div", { class: "ph" }, photoSlot({ name: P.name, initials: P.initials, photo: P.photo, col, size: 92 })),
     h("div", { class: "name" }, P.name),
     h("div", { class: "row", style: "justify-content:center;margin-top:6px" }, [P.team ? chip(P.team, P.team_id, col) : null, P.age != null ? h("span", { class: "tag" }, `age ${P.age}`) : null]),
-    c.blocks && c.blocks.length ? h("div", { class: "attrs", role: "list", "aria-label": "Area ratings (0-99 among regulars of his position)" }, c.blocks.map((b) =>
+    c.blocks && c.blocks.length ? h("div", { class: "attrs", role: "list", "aria-label": "Position measures (percentile among regulars of his position)" }, c.blocks.map((b) =>
       h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))) : null,
     c.low_minutes ? h("p", { class: "tiny muted", style: "text-align:center" }, "under 900 minutes: rating is provisional") : null,
+    c.small_pool_text ? h("p", { class: "tiny muted", style: "text-align:center" }, c.small_pool_text) : null,
     P.market && P.market.status === "entered" ? h("div", { class: "mkt", style: "text-align:center" }, marketLine(P.market)) : null]);
 }
 
@@ -113,7 +114,7 @@ async function details(el, P) {
     const D = await get(`/v3/player/${P.player_id}/details?season=${encodeURIComponent(P.season)}&view=${view()}`);
     el.append(...nn(h("details", { class: "drawer", style: "margin-top:16px" }, [h("summary", {}, "Maps: where he acts"), mapsView(D)])));
   } catch (e) { /* no maps */ }
-  if (analyst()) el.append(...nn(h("p", { class: "small" }, h("a", { href: `/players/${P.player_id}?season=${P.season}` }, "Full v2 player page (risk profile, turnover danger, value by family) →"))));
+
 }
 
 async function compareTab(el, P, M, params) {
@@ -144,7 +145,7 @@ export async function render(el, [pid, tab = "overview"], params) {
     c.summary ? h("p", { class: "summary" }, c.summary) : null,
     c.ovr_scout ? h("p", { class: "muted" }, c.ovr_scout) : null,
     Pr0 ? ovrNote(Pr0) : null,
-    analyst() && c.summary_analyst ? h("details", { class: "small muted" }, [h("summary", {}, `Summary rule: ${c.summary_template}`), numList(c.summary_analyst)]) : null,
+    analyst() && c.summary_analyst ? h("details", { class: "small muted" }, [h("summary", {}, `Summary rule: ${String(c.summary_template || "").replace(/_/g, " ")}`), numList(c.summary_analyst)]) : null,
     h("div", { class: "controls" }, [ssel, P.team ? chip(P.team, P.team_id, col) : null])])])));
   const panel = h("div", { id: "tabpanel", role: "tabpanel", tabindex: "0" });
   let stopFn = null;

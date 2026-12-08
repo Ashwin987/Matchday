@@ -1,4 +1,19 @@
-requests>=2.31
-pandas>=2.0
-pyarrow>=14.0
-matplotlib>=3.8
+# Python 3.12 (tested with 3.12.3). Versions are the ones the final audit (App v3.4, 2026-12-07) ran with.
+requests>=2.31          # src/collect.py only (manual, rate-limited collection; not needed to run the app)
+pandas>=2.0             # tested 2.3.3
+pyarrow>=14.0           # tested 22.0.0
+numpy>=1.26,<2          # tested 1.26.4
+scipy>=1.11             # tested 1.17.1
+scikit-learn>=1.4       # tested 1.9.0
+statsmodels>=0.14       # tested 0.14.2
+matplotlib>=3.8         # tested 3.8.4
+pillow>=10.0            # tested 10.4.0 (game-card images)
+fastapi>=0.110          # tested 0.115.14 (the app)
+uvicorn>=0.29           # tested 0.52.4 (the app, bound to 127.0.0.1)
+httpx>=0.27             # tested 0.28.1 (FastAPI TestClient in the tests)
+reportlab>=4.0          # tested 5.0.1 (technical report PDF)
+pytest>=8.0             # tested 9.0.3
+# Optional
+playwright>=1.40        # tested 1.61.0: browser checks and screenshots (app/screens_*.py); needs `playwright install chromium`
+imageio>=2.31           # tested 2.37.3: highlight MP4s (src/viz/highlight_reel.py)
+imageio-ffmpeg>=0.4     # tested 0.6.0

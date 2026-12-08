@@ -1,0 +1,365 @@
+# Final audit: App v3.4 and technical report
+
+Date: 2026-12-07 (deadline 2026-12-08). Repository: C:\UCLA\tactical-platform, branch master, local commits only (no remote).
+Audited commit: {{COMMIT_V34}} ("v3.4: retire v2 ratings, small-pool rule, final audit"); the report was rebuilt at {{COMMIT_REPORT}}.
+
+## Summary
+
+| Check | Result | One line |
+|---|---|---|
+| L1 Retire v2 area ratings | PASS | Defending / Creation / Progression and retention removed from every user-reachable page. /players and the old compare redirect. A test and the browser pass find 0 area labels. Old code moved to app/web/js/pages/archive/. |
+| L2 Small pools | PASS | Default season 2025-26 everywhere. A pool under 20 players shows values only, with "Too few <position>s with 900+ minutes this season to rank fairly (N)". OVR follows the same rule. |
+| L3 Placeholders | LISTED | 4 author placeholders are visible in the app (/about, homepage footer) and 2 in the report ([URL], [DATE]); full list below. None filled in. |
+| M1 Full test suite | PASS | Entire suite from a fresh process after all fixes: **654 passed, 0 failed** (12 min 34 s). One earlier run found 1 failure caused by the L1 file move; fixed in the test. |
+| M2 Frozen files and hashes | PASS (1 explained) | Every registered rule, amendment and cross-reference hash matches. Registered outputs: 1,293 of 1,294 match; the one difference is explained (a guard file that records two separate tests). 17 recorded input snapshots predate this work and are listed. |
+| M3 Pre-registration integrity | PASS | Every guard is scored at most once. No 2026-27 match after round 10 exists in the repo (100 matches, last 2026-11-08), so no code path can read one. Every amendment is labelled. |
+| M4 Numbers check | PASS | 20 provenance tests pass; all 10 hand spot-checks match their source files. |
+| M5 Wording audit | PASS after fixes | 0 None / null / NaN / undefined; 0 unsourced "market value". Fixed 5 wording problems, the most important being that System fit v3 H-A/H-B were described as passing "on matches never seen". |
+| M6 Security and data rights | PASS | No secrets in the tree or the git history. The app binds to 127.0.0.1 only. 0 external requests. No images tracked. Data folders git-ignored. All three data sources named. |
+| M7 Report | {{M7_RESULT}} | {{M7_LINE}} |
+| M8 Browser pass | {{M8_RESULT}} | {{M8_LINE}} |
+| M9 Reproducibility | PASS | README "How to run" written; requirements.txt completed; fresh start via run.ps1 confirmed ({{M9_LINE}}). |
+
+### Open issues, most severe first
+
+1. **Data rights before anything goes public.** WhoScored event data are for private research under written permission. Player-level outputs (app, report, screenshots) need the data owner's permission before publication. The Terms-of-Use sentence in the report still has [URL] and [DATE].
+2. **Author placeholders still visible:**
+   - [CONTACT], [TOOLS/ASSISTANCE DISCLOSURE] and [project title] on /about;
+   - [DATA SOURCE & LICENCE] on /about, the homepage footer, the game cards and the README.
+3. **Pending pre-registered tests.** Wait for 2026-27 round 11 onwards:
+   - xG v1.2 challenger;
+   - xPass v2 challenger;
+   - possession value v1.1 / v1.2 on new matches;
+   - PSxG v2;
+   - positions v2;
+   - System fit v3 confirmatory H-A … H-E and the amendment-3 tests.
+
+   Until then, the current xG v1.2 and PV v1.2 are used on the strength of their predecessors' tests (v1 / v1.1). The wording now says so.
+4. **The system_fit/test_scored.json guard differs from its first manifest** because the mover test was appended to it (two separate tests, each scored once). Explained, not a re-score. A reviewer will see it in any hash check.
+5. **17 input-snapshot files were rebuilt after their snapshot was taken,** all before this session (detail in M2). None is a registered model output.
+6. **Analyst view shows some file paths and formula symbols** (e.g. `Source: data/par_v2/par_v2.json`, `upgrade_goals`). This is deliberate provenance, not a raw-key leak; Scout view shows none of it.
+
+### Placeholders (not filled in; the author will)
+
+| Placeholder | File:line | Where a reader sees it |
+|---|---|---|
+| [CONTACT] | app/web/js/pages/about.js:60 | /about |
+| [TOOLS/ASSISTANCE DISCLOSURE] | app/web/js/pages/about.js:61 | /about |
+| [project title] | app/web/js/pages/about.js:62 | /about |
+| [DATA SOURCE & LICENCE] | app/web/js/pages/about.js:42 | /about |
+| [DATA SOURCE & LICENCE] | app/web/js/pages/home.js:93 | homepage footer (/) |
+| [DATA SOURCE & LICENCE] | src/card_data.py:19 | game-card footer (scouting cards in the app) |
+| [DATA SOURCE & LICENCE] | src/viz/game_card.py:8 | game-card PNG images |
+| [DATA SOURCE & LICENCE] | README.md (How to run, last line); app/README.md:27 | README |
+| [URL], [DATE] | src/report/content3.py:58 | Technical report §3.6 / ethics paragraph (docs/technical_report.md, HTML at /report, PDF) |
+| [VERSION], [DATA VERSION], [LAST UPDATED], [VALUE DATE] | app/v3.py about() defaults; app/web/js/pages/about.js:22, 63 | /about only if the version record is missing (not shown now) |
+| [MATCHES], [SEASONS], [DATA LIMIT] | app/web/js/pages/about.js:35–36 | /about only if the data summary is missing (not shown now) |
+| [RATE DATE] | src/bargains_config.py:43 | not shown (config template default; the rate date is set to 2026-12-01) |
+
+The browser pass confirms that the only placeholders rendered on any page are:
+- [DATA SOURCE & LICENCE] (/, /about);
+- [CONTACT], [TOOLS/ASSISTANCE DISCLOSURE] and [project title] (/about).
+
+Excluded: bracketed code names such as `[PAR_COLS]`, `[FEATURES]` and `[COUNT_COLS]` are Python list variables in src/ and are not placeholders. tests/test_app_v31.py:120 checks that [CONTACT] is still present.
+
+---
+
+## L. Last fixes
+
+### L1: v2 area ratings retired
+
+- **Server (app/v3.py, src/card_data.py):** the player card no longer carries `block::` area ratings; it shows the position measures (cards31 top 4) instead.
+  - Analyst summaries drop best_area / second_area.
+  - /value player rows (app/server.py) carry `attributes` (position measures) instead of `blocks`.
+- **Routes (app/web/js/main.js `retired()`):**
+
+  | Old route | Redirects to |
+  |---|---|
+  | /players, /players/<id>, /players/<id>/highlights | /player/<id>/<tab>?season= |
+  | /compare?a=&b= | /player/<a>/compare?with=<b> |
+
+  Redirects use history.replaceState. The PAGES entries for `players` and `compare` are removed.
+- **Archived, not deleted:**
+  - the old compare page moved with `git mv` to app/web/js/pages/archive/compare_v2.js (header marks it archived);
+  - players.js stays in place because player.js and scouting.js import helpers from it;
+  - the v2 rating columns stay in the data files (frozen outputs untouched).
+- **Labels:** "Position measures (percentile among regulars of his position)".
+- **Tests:** tests/test_app_v34.py asserts no area-rating labels in:
+  - player payloads (5 players × 3 seasons × 2 views);
+  - /v3/cards;
+  - /value rows.
+
+  The browser pass (app/screens_final.py) checks every rendered page in both views and both widths: 0 hits.
+
+### L2: small pools
+
+- Default season is 2025-26 on every page (test_app_v34::test_default_season).
+- POOL_MIN = 20 (app/v33.py). When the same-position 900+ minute pool has fewer than 20 players:
+  - percentiles are None and the bars are hidden;
+  - strengths, risks and leaders are not computed;
+  - the page shows "Too few <position>s with 900+ minutes this season to rank fairly (N)".
+
+  This applies to the profile, compare, players table and the player overview card.
+- **OVR rule:** OVR is hidden when its peer pool is under 20. In 2026-27, OVR is ranked against the 2025-26 pool (`ovr_peer_season` = 2025-26, e.g. 77 central midfielders), so it stays shown and says which pool it uses. The 2026-27 position measures, whose pool is 2026-27 (rounds 1–10), are values only.
+
+### L3: placeholders
+
+See the summary table above.
+
+---
+
+## M1. Full test suite
+
+Command: `python -m pytest -q -p no:cacheprovider tests -rfE`, run once from a new process after every fix. The full log is in reports/final_audit/pytest_final.txt.
+
+| Run | Passed | Failed | Errors | Time |
+|---|---|---|---|---|
+| Final (after all fixes) | **654** | **0** | 0 | 754 s |
+| First full run (before the test fix) | 653 | 1 | 0 | 833 s |
+
+The 2 warnings are library warnings (joblib core count, a pandas FutureWarning in test_context_v12) and do not affect any result.
+
+**The failure in the first run, verbatim** (log: reports/final_audit/pytest_run1.txt):
+
+```
+FAILED tests/test_app.py::test_front_end_served - AssertionError: js/pages/compare.js
+E           AssertionError: js/pages/compare.js
+E           assert 404 == 200
+```
+
+- **Cause:** L1 moved the old v2 compare page to app/web/js/pages/archive/compare_v2.js, and the test still requested the old path. This was not a bug in the app.
+- **Test changed:** tests/test_app.py::test_front_end_served now requests `js/pages/archive/compare_v2.js`. The test only checks that front-end files are served; it does not check any frozen model output.
+- **Tests added in this task:** tests/test_app_v34.py.
+
+No other test was changed in v3.4.
+
+---
+
+## M2. Frozen files and model-output hashes
+
+`python src/final_audit_hashes.py` recomputes every registered hash and writes the full table (file, expected, actual, OK) to reports/final_audit/hashes.csv. It has 49,948 rows. Summary:
+
+| Kind | Checked | OK | Not OK |
+|---|---|---|---|
+| Registered rules / registrations (settings hashes, incl. settings.sha256 sidecars) | 19 | 19 | 0 |
+| Registered amendments | 3 | 3 | 0 |
+| Cross-references (amendment → registration, registration → frozen manifests) | 17 | 17 | 0 |
+| Registered model outputs (output_hashes.json / frozen_hashes.json manifests) | 1,294 | 1,293 | 1 |
+| Input snapshots (data/*/prior_file_hashes.json) | 48,615 | 48,598 | 17 |
+
+**Registered rules, amendments and manifests:**
+
+| File | Expected | Actual | OK |
+|---|---|---|---|
+| config/bargains.json [rules] | 4d204c52… | 4d204c52… | ✓ |
+| config/club_value.json [rules] | 0780c4fb… | 0780c4fb… | ✓ |
+| config/club_value_amendment1.json [amendment] | 5215bc7e… | 5215bc7e… | ✓ |
+| config/club_value_amendment2.json [amendment] | 1a9758fc… | 1a9758fc… | ✓ |
+| config/par_diamonds.json, par_diamonds_amendment1.json, par_v2_transitions.json | registered | same | ✓ |
+| config/position_models_preregistration.json, position_models_v2_preregistration.json, position_relevance.json, turnover_danger.json | registered | same | ✓ |
+| config/system_fit_preregistration.json [registration], [amendment_1] | registered | same | ✓ |
+| config/system_fit_v2_preregistration.json [registration] | registered | same | ✓ |
+| config/system_fit_v3_preregistration.json [registration], [amendment_2], [amendment_3] | registered | same | ✓ |
+| data/context/style_ratings_v1, data/model/pv_v1, data/model/xpass_v2 (+ challenger_path_b), data/roles settings | registered | same | ✓ |
+| data/model/pv_v1_1/frozen_hashes.json, data/model/pv_v1_2/frozen_hashes.json | manifest | same | ✓ |
+| data/positions, positions_v2, positions_v2_1, scouting, system_fit, system_fit/movers, system_fit_v2, system_fit_v3, system_fit_v3_robust output_hashes.json | manifest | same | ✓ |
+
+Full hashes for every row are in reports/final_audit/hashes.csv.
+
+**The one registered-output difference:**
+
+| File | Expected | Actual | OK | Explanation |
+|---|---|---|---|---|
+| data/system_fit/test_scored.json | bad3df2c… | 46dc7d5d… | ✗ (explained) | The manifest (data/system_fit/output_hashes.json) was written at 14:41 on 2026-11-29, right after the development test was scored. At 15:34 the mover test added its own entry to the same guard file. These are two separate pre-registered tests, each scored once. The file is identical in every snapshot taken during the v3.x sessions. |
+
+**Input snapshots that differ** (each recorded by a later build, all before this session; none is a registered model output):
+
+| File | Reason |
+|---|---|
+| app/data actions / meta / player_pv | app data re-exported by app/build_data*.py after the snapshot |
+| config/system_fit_v3_preregistration.json | amendments 2 and 3 appended (both amendment hashes verify above) |
+| docs/model_card_xpass.md | doc updated after the snapshot |
+| reports/visuals/index.html, manifest.csv | rebuilt 2026-12-04 by src/viz/build_visuals.py (git-ignored, not frozen) |
+
+**Before vs after this task (v3.4):** a full sha256 snapshot of the tracked and data trees was taken before any v3.4 change and again at the end.
+
+{{HASH_DIFF}}
+
+---
+
+## M3. Pre-registration integrity
+
+**2026-27 data:**
+- data/clean/matches_all.parquet holds 100 matches for 2026/2027, from 2026-08-21 to 2026-11-08 (rounds 1–10).
+- data/raw/manual/2026-27 holds 100 saved pages, and every event in events_all belongs to a listed match.
+- No 2026-27 match after round 10 exists in the repository, so no code path could have read one.
+- Fresh-data gates (e.g. `positions_v2.py test`, the xG v1.2 and xPass v2 challengers) refuse to run until enough round-11+ matches exist. None was run.
+- No pre-registered guard was run in this task. The full test suite only reads guard files.
+
+| Model / test | Registration | Guard state | Scored | Post-round-10 data read | Amendments and labels |
+|---|---|---|---|---|---|
+| xG v1 | config/xg_preregistration.json (registered) | scored once (data/model/test_scored.json) | 2026-11-16 13:47 | no | none |
+| xG v1.1 "second look" | xg_v1.1/test_scored.json | scored once | 2026-11-16 15:09 | no | labelled second look (not a replacement of v1's verdict) |
+| xG v1.2 challenger | its own test | **not yet scored** (needs ≥ 50 round-11+ matches) | — | no | — |
+| xPass v1 | data/model/xpass_v1 | scored once | 2026-11-17 | no | none |
+| xPass v2 challenger | config/xpass_v2_preregistration.json | settings scored once on the development set (data/model/xpass_v2, 2026-11-20); challenger test **not yet scored** | 2026-11-20 (dev) | no ("round_11_plus_matches_present": 0) | amendment 1 and amendment 2 (2026-11-20), both labelled with original_registration kept |
+| Possession value v1 | data/model/pv_v1/settings.json | scored once | 2026-11-20 | no | v1.1 and v1.2 are labelled revisions (frozen_hashes.json); their own new-match test **not yet scored** |
+| Style ratings v1 | data/context/style_ratings_v1 | scored once | 2026-11-18 | no | none |
+| Roles v1 | data/roles/settings.json | descriptive (no test) | — | no | — |
+| System fit v1 (development test) | config/system_fit_preregistration.json | scored once (data/system_fit/test_scored.json) | 2026-11-29 | no | amendment 1 (screened features, written before any model was fitted) |
+| Mover test | same registration | scored once (same guard file, separate entry) | 2026-11-29 15:34 | no | registered |
+| System fit v2: IV (primary) and event study (secondary) | config/system_fit_v2_preregistration.json | scored once each (data/system_fit_v2/scored.json) | 2026-11-29 | no | none |
+| System fit v3 H-A and H-B | config/system_fit_v3_preregistration.json | scored once each (data/system_fit_v3/scored.json) on a previously used sample | 2026-11-30 07:03 | no | registered; amendment 2 (H-D, H-E) and amendment 3 (H-A2, H-B2, H-C) **not yet scored** (fresh data); robustness = exploratory |
+| Positions v1 | config/position_models_preregistration.json | scored once (data/positions/test_scored.json) | 2026-11-30 | no | none |
+| Positions v2 | config/position_models_v2_preregistration.json | **not yet scored** (fresh-data gate) | — | no | — |
+| PSxG v2 / xDuel | model card "Pending" | **not yet scored** | — | no | — |
+| Turnover danger | config/turnover_danger.json | registered rules; descriptive outputs | — | no | none |
+| PAR + diamonds | config/par_diamonds.json | descriptive | — | no | amendment 1 (k with an intercept, labelled; registered k still reported) |
+| Club-specific value | config/club_value.json | descriptive | — | no ("nothing after round 10 is read") | amendment 1 (labelled), amendment 2 (POST-HOC, labelled) |
+| Bargains | config/bargains.json | descriptive | — | no | total-cost ranking is a labelled user setting (App v3.3), outside settings_sha256; the registered fee-only figures are still shown |
+
+**Verdicts shown in the app** (app/data/models.json and app/content/model_results_v32.json) agree with the guard files.
+
+| Verdict | Models |
+|---|---|
+| Passed / SUCCESS | xG, PV, xPass, style, System fit v3 H-A and H-B (both with the previously-used-sample label) |
+| Failed | System fit v1, mover test, v2 event study, M0 card |
+| Not testable | System fit v2 IV |
+| Exploratory | v3 robustness, roles, positions, relevance, risk, turnover danger, transitions, promising attacks, PAR, club value, gems |
+| Pending | PSxG/xDuel |
+
+---
+
+## M4. Numbers check
+
+**Provenance tests**, 20 passed:
+- tests/test_report.py::test_every_number_matches_its_source and test_numbers_rendered_with_their_source (every number in the report is re-read from its source and listed in Appendix G);
+- the v3.1 / v3.2 tests for /models (303 numbers with sources in app/content/model_results_v32.json), /about and the homepage stories.
+
+**Hand spot-checks.** "Source" is read directly with pandas/json; "Shown" is from the rendered page text in reports/app_screens/final/texts.json or the API.
+
+| # | Number | Source (file → value) | Shown | Match |
+|---|---|---|---|---|
+| 1 | xG test log loss vs baseline | data/model/final_results.json test.main.log_loss 0.26601; distance_angle 0.28028; mean 0.30240 | /models, /results: "log loss 0.266 against 0.280 for a distance-and-angle model and 0.302 for the league average" | ✓ |
+| 2 | PV v1.2 Palmer 0.226 | data/model/pv_v1_2/report.json named, Palmer 2025-26 v11 0.31556 → v12 0.22571 | /models: "fell from 0.316 to 0.226" | ✓ |
+| 2 | PV v1.2 Bruno 0.361 | report.json Bruno 2025-26 v12 0.36056; app/data/par/ratings.parquet value_p90 0.360558 | player profile OVR line: "value 0.3606 per 90" | ✓ |
+| 3 | Mover test −0.0072 [−0.0148, +0.0007] | app/data/models.json movers.verdict_note; RMSE M0 0.06149 vs B3 0.06869 | /models, /results: "difference -0.0072 (95% interval -0.0148 to 0.0007)" | ✓ |
+| 4 | PAR b = 0.697 | app/data/par/departure_bk.json B.b 0.696477 (95% 0.638–0.755) | /models: "b = points per goal of goal difference (0.70)" | ✓ |
+| 4 | Team MAE 8.1 | data/par_v2/par_v2.json b_team_baseline.v2.mae 8.1348 (v1 20.48) | /models: "Team points MAE 8.1 (v2) vs 20.5 (v1)" | ✓ |
+| 5 | Bruno PAR 2025-26 | app/data/par_v2/par_v2.parquet PAR 10.2385 (7.146–13.318) | player page: "Points: 10.2 (90% interval 7.1–13.3)" | ✓ |
+| 6 | Senesi PAR 2025-26 | par_v2.parquet PAR 10.4001 (7.717–13.988) | player page: "Points: 10.4 (90% interval 7.7–14.0)" | ✓ |
+| 7 | Wharton club values | app/data/club_value/amendment2/club_value.parquet: Arsenal 2.6796 (0.84–4.10), Sunderland 5.3632 (1.63–8.69) | "At another club": Arsenal +2.7 (0.8 to 4.1), Sunderland +5.4 (1.6 to 8.7) | ✓ |
+| 8 | Wharton OVR 99 (77 CMs) | app/data/par/ratings.parquet 2025-26 ovr 99, lo 87, hi 99, ovr_n_peers 77 | profile: "99 / 87–99"; "among 77 central midfielders with 900+ minutes" | ✓ |
+| 9 | Bargains coverage | /api/v3/bargains n_ranked 190, n_no_value 151 | /bargains: "Ranked among 190 players with an estimated value (151 players in the forecast pool have none)" | ✓ |
+| 10 | Jensen | bargains: PAR/38 2.33; fee £4.59m (€5.5m × 0.835); wages £2.55m (£49k × 52); total £7.14m; 3.26 pts per £10m (total), 5.07 (fee only); tier Bargain | /bargains row, hub | ✓ (recomputed by hand: 2.3266 / 0.71405 = 3.258) |
+
+Mismatches found: **none**.
+
+---
+
+## M5. Wording audit
+
+**What was scanned:** the rendered text of every page from the browser pass:
+- 43 page states (including all player tabs and 6 bargains variants);
+- Scout and Analyst views;
+- 1440 and 390 px.
+
+**Searched for:** raw keys, None / null / NaN / undefined, "market value", causal words, system-fit claims, and pass-sounding claims about models that did not pass.
+
+| Check | Hits | Result |
+|---|---|---|
+| None / null / NaN / undefined | 0 | — |
+| "market value" (any, with or without source) | 0 | Values are always "estimated value (FootballTransfers)". |
+| "makes the team better", "system causes", "proves" as a positive claim | 0 | Every "prove" is negative ("not by enough to prove it", "did not prove", "Not proven"). "Proven" is the verdict word for a registered SUCCESS. |
+| System-fit claims stronger than "quality travels with the player; value depends on the squad" | 1 fixed | see fix 1 |
+| Claims that read as a pass for a model that is not passed | 2 fixed | see fixes 1–2 |
+| Raw keys / JSON shown to readers | 3 fixed | see fixes 3–5; provenance file paths and formula symbols in Analyst view are deliberate and kept |
+
+**Fixes.** Wording only; no number changed. Fixes 1–3 are applied when the text is served, so the frozen content files are unchanged.
+
+1. **/results System fit v3 H-A and H-B.**
+   - Was: "System fit v3 H-B: mismatch costs value passed its test on matches it had never seen." (H-A likewise.)
+   - Both were scored on a previously used sample, and the H-B placebo shows the effect is not specific to the new team.
+   - Now: "System fit v3 H-B: met its pre-registered criterion, but on a sample we had already used, not on fresh matches; a random-team placebo shows the effect is not specific to the new team."
+   - Location: app/v3.py `FINAL_SCOUT`.
+2. **/results xG.**
+   - Was: "xG (xg-v1.2) … xG passed its test on matches it had never seen."
+   - Now: "xG (xg-v1) passed its test on matches it had never seen; the current xg-v1.2 has not had its own test yet."
+3. **/results Analyst.** The model summaries were raw JSON dumps (`summary {"test_log_loss": 0.2660073035499707, …}`). They now read as plain text with 4 decimals (`summary: test log loss: 0.2660, …`); the source line is unchanged.
+4. **Player overview Analyst.**
+   - Was: "Summary rule: elite_ovr" / "two_strengths".
+   - Now: "Summary rule: elite ovr" / "two strengths".
+   - Location: app/web/js/pages/player.js.
+5. **/bargains Analyst.**
+   - Was: the cost-rule line quoted config keys (`rules.value_for_money`, `settings_sha256`).
+   - Now: "User setting (App v3.3, 2026-12-07, at the author's request): ranks by total cost (fee + wages) instead of the registered fee-only rule; the registered fee-only figures are shown with wages off. Not part of the registered settings."
+6. **/models gems card** (src/model_results_v32.py, regenerated; numbers identical). It said "points per £10m of estimated value" although the app now ranks by total cost. Now:
+   - "points per £10m of cost (registered: estimated fee; app default: fee + a year's wages)";
+   - the example figures are marked "of fee";
+   - the top example is "Top bargain on the registered fee-only rule".
+
+**Kept on purpose:**
+- Analyst-view provenance (`Source: data/…json`, settings hashes);
+- the PAR formula symbols on /hub (Analyst);
+- the highlight video file name;
+- "Proven / Not proven / Couldn't test / Early sign", which map one to one onto the registered verdicts.
+
+---
+
+## M6. Security and data rights
+
+| Check | Result |
+|---|---|
+| Secrets in the working tree | none. `git grep` for api_key / token / password / secret assignments and known key formats (sk-, AKIA, ghp_, AIza, xox) found 0. The only secret-like file name is app/web/css/tokens.css (design tokens). |
+| Secrets in git history | none. `git log --all -p -G` with the same patterns found 0 commits. No .env file has ever been committed. .gitignore covers .env and *.key. |
+| App bind address | 127.0.0.1 only: app/server.py `HOST = "127.0.0.1"` → `uvicorn.run(app, host=HOST, …)`. app/run.ps1 starts server.py; tests/test_app.py asserts "0.0.0.0" is not in the server source. |
+| External URLs in pages | none. No http(s):// or protocol-relative URL in app/web (HTML, CSS, JS) except the SVG namespace. The browser pass recorded 0 external requests on every page (fonts, CDNs, images, analytics). |
+| Player photos, crests, logos | none. No image file is tracked in git. app/web/img/players/ holds only a README. data/market/photo_checklist.csv lists has_photo = no and contains no URLs. The only local images are model plots in git-ignored data/ and screenshots in git-ignored reports/. |
+| Data folders git-ignored | yes: data/, app/data/, app/data_archive/, tests/fixtures/ and reports/. `git ls-files data` = 0 files. |
+| Sources named | WhoScored, FootballTransfers and Salary Sport are named on /about (both views) and in the report §3.6 "Data rights and publication" (docs/technical_report.md:1071), with §3.1 for WhoScored. |
+
+**Before anything is made public, a reviewer should know:**
+1. **WhoScored.** The event data come from WhoScored pages saved by hand under written research permission, for private research. Publishing player-level outputs (the app, report tables, screenshots, game cards) needs the data owner's permission. The report says so (§3.6), and the Terms-of-Use citation still has [URL] / [DATE].
+2. **FootballTransfers and Salary Sport.** Their values and wages are third-party estimates entered by hand. Their terms apply. They should not be republished as a dataset.
+3. **Committed screenshots.** reports/ (screenshots, report HTML/PDF) is git-ignored. The two deliverables reports/final_audit.md and reports/final_audit/ were added with `git add -f`; they contain player names and model numbers but no raw data. docs/technical_report.md is tracked and contains player-level results.
+4. **Personal data.** The git author name and e-mail appear in the commit history.
+5. **Local server only.** The app has no authentication and is meant for local use only. Keep the 127.0.0.1 bind.
+
+---
+
+## M7. Technical report
+
+{{M7_DETAIL}}
+
+---
+
+## M8. Browser pass
+
+{{M8_DETAIL}}
+
+---
+
+## M9. Reproducibility
+
+- **README.md "How to run"** covers:
+  - requirements (Python 3.12, `pip install -r requirements.txt`, optional Playwright Chromium);
+  - starting the app (app\run.ps1 or `python app/server.py`);
+  - rerunning the tests;
+  - rebuilding the report;
+  - a table of where each data file comes from.
+
+  It contains no secrets.
+- **requirements.txt** listed only 4 of the packages the code imports. It now lists all of them, with the versions the audit ran with: fastapi, uvicorn, httpx, scipy, scikit-learn, statsmodels, pillow, reportlab, pytest, plus optional playwright and imageio.
+- **Fresh start:** {{M9_DETAIL}}
+
+---
+
+## Known limitations
+
+- **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.
+- **The minutes model is only as good as its baseline.** On 52 past transfers, predicting a player's minutes at a new club was about as good as assuming his minutes stay the same. Treat club values as rough.
+- **Six clubs have formation gaps.** For six clubs the formation leaves no clean slot for some positions, so their club values for those positions rest on an approximation (shown on the page).
+- **FootballTransfers estimates favour young players.** They value young players highly, so young players are less likely to appear as bargains.
+- **Value data cover only 190 players.** Bargains rank only the 190 players with an estimated value. 151 players in the forecast pool have none and are not ranked.
+- **Centre-back defending value is noisy.** Several defending measures for centre-backs do not repeat reliably from one half-season to the next, so the app hides or flags them.
+- **Two tests are still pending.** The xG challenger (v1.2) and the PSxG v2 test wait for 2026-27 round 11 onwards. Until then, the app uses xG v1.2 on the strength of v1's test, and the goalkeeper panels use the baselines.

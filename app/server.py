@@ -682,6 +682,23 @@ def value(season: str = "2025-26", group: str | None = None, team_id: int | None
     return js({"season": season, "rows": rec(d[PAR_COLS]), "k_note": K_NOTE, "bk": P.bk["B"], "seasons": sorted(P.par.season.unique())})
 
 
+def card_attributes(season, pid, tid) -> list:
+    """the group's top 4 used strengths (v3.1 card attributes, app/data/positions_v31); [] when not built"""
+    try:
+        import v3 as _v3
+        V = _v3.v3()
+        k = (season, int(pid), int(tid))
+        if V.rel is None or k not in V.cards31.index:
+            return []
+        import v33 as _v33
+        if _v33.small_pool(len(_v33.pool(season, V.cards31.loc[k].group if "group" in V.cards31.columns else _v33.unit_row(int(pid), season)[0].group))):
+            return []                                                   # v3.4 (L2): no percentiles from a pool under 20
+        return [{"metric": a["metric"], "label": _v3.metric_name(a["metric"]), "percentile": a["percentile"]}
+                for a in json.loads(V.cards31.loc[k].attributes) if a["percentile"] is not None]
+    except Exception:
+        return []
+
+
 @api.get("/value/player/{player_id}")
 def value_player(player_id: int):
     P = store_par()
@@ -696,7 +713,7 @@ def value_player(player_id: int):
         rr = r[(r.season == k[0]) & (r.team_id == k[2])]
         ss = sc[(sc.season == k[0]) & (sc.team_id == k[2])]
         x["ovr"] = rr.iloc[0][["ovr", "ovr_lo90", "ovr_hi90", "low_minutes"]].to_dict() if len(rr) else None
-        x["blocks"] = {c.split("::", 1)[1]: v for c, v in rr.iloc[0].items() if c.startswith("block::") and pd.notna(v)} if len(rr) else {}
+        x["attributes"] = card_attributes(x["season"], x["player_id"], x["team_id"])   # v3.4: position measures, not the v2 area ratings
         x["scout"] = {"text": ss.iloc[0].scout, "template": ss.iloc[0].template, "analyst": json.loads(ss.iloc[0].analyst)} if len(ss) else None
         rows.append(x)
     return js({"player_id": player_id, "rows": rows, "k_note": K_NOTE})

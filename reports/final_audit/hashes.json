@@ -1,0 +1,170 @@
+{
+ "summary": {
+  "registered rules": {
+   "n": 19,
+   "ok": 19
+  },
+  "registered amendment": {
+   "n": 3,
+   "ok": 3
+  },
+  "registered output": {
+   "n": 1294,
+   "ok": 1293
+  },
+  "reference": {
+   "n": 17,
+   "ok": 17
+  },
+  "input snapshot": {
+   "n": 48615,
+   "ok": 48598
+  }
+ },
+ "mismatches": [
+  {
+   "group": "data/app/prior_file_hashes.json",
+   "file": "config/system_fit_v3_preregistration.json",
+   "expected": "a02f6144292d1552489c469be933978f7b25fa967b6c02a31aff719b151f82bd",
+   "actual": "bbe8be7b52b1021ea07742311aedcd416452f3d38b09492919047082b1b5d1d3",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/app_v2/prior_file_hashes.json",
+   "file": "app/data/actions.parquet",
+   "expected": "0d0afe06a26e19ed214a3f8ff0947f44662dd74c5f0365a6e8c9518bfd7560c9",
+   "actual": "54e4131389a8c57357d86a2fee6bc221248d928f9479fc7c6f934e5a163614c9",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/app_v2/prior_file_hashes.json",
+   "file": "app/data/meta.json",
+   "expected": "eeaca299c72a23fbe34d18447beccba2ebaeccc8c08af61e5bcf26536073f288",
+   "actual": "c7b92ad3d348f0003d74eac29d695709d2221b66218964f351e87ad512b52c45",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/app_v2/prior_file_hashes.json",
+   "file": "app/data/player_pv.parquet",
+   "expected": "a30657891f9794a475ceaa564076853afbf292e02270d4f2f712444ec7499f57",
+   "actual": "b23f6be9c0fae2f163590067b000e0cafd8721ca49bd1387c1ad55c538b1c9dc",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/model/xpass_v2/xpass_v1_file_hashes.json",
+   "file": "docs/model_card_xpass.md",
+   "expected": "2b8c1e17bb3b982fecc559ccc1195023a23bc75dbb3754f7acde2f6475ac6118",
+   "actual": "90d5cb664c16c8f87de4dee73dca4e054b9b782b420163e041ec3e1810db2343",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/par/prior_file_hashes.json",
+   "file": "reports/visuals/index.html",
+   "expected": "ffd79df0d3f9e7a84a406f92483bd55608bf809b1534051f144bf9f911148308",
+   "actual": "de02170309c0a5cc56fcafb68498df99ce28e16b249b566d080213a68c792371",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/par/prior_file_hashes.json",
+   "file": "reports/visuals/manifest.csv",
+   "expected": "9c8a4d6644e04bd5887af59bfe72e1b278488c73e7cac71d26ca35cc0f3a6196",
+   "actual": "6fccde87e67f081cde0d40309fb6306e690b41066f448a490299241b27505349",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/par_v2/prior_file_hashes.json",
+   "file": "reports/visuals/index.html",
+   "expected": "af3dded0a332baa7b6d8bb1bc4f3bac7946c380ebb6bf155b5f15f9983579d62",
+   "actual": "de02170309c0a5cc56fcafb68498df99ce28e16b249b566d080213a68c792371",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/par_v2/prior_file_hashes.json",
+   "file": "reports/visuals/manifest.csv",
+   "expected": "d2b1964aa19ab95ad6ba3c43c32ecbe7c5300530d55a8986778741cb3d8e5532",
+   "actual": "6fccde87e67f081cde0d40309fb6306e690b41066f448a490299241b27505349",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/positions/prior_file_hashes.json",
+   "file": "app/data/actions.parquet",
+   "expected": "0d0afe06a26e19ed214a3f8ff0947f44662dd74c5f0365a6e8c9518bfd7560c9",
+   "actual": "54e4131389a8c57357d86a2fee6bc221248d928f9479fc7c6f934e5a163614c9",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/positions/prior_file_hashes.json",
+   "file": "app/data/meta.json",
+   "expected": "eeaca299c72a23fbe34d18447beccba2ebaeccc8c08af61e5bcf26536073f288",
+   "actual": "c7b92ad3d348f0003d74eac29d695709d2221b66218964f351e87ad512b52c45",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/positions/prior_file_hashes.json",
+   "file": "app/data/player_pv.parquet",
+   "expected": "a30657891f9794a475ceaa564076853afbf292e02270d4f2f712444ec7499f57",
+   "actual": "b23f6be9c0fae2f163590067b000e0cafd8721ca49bd1387c1ad55c538b1c9dc",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/positions_v2/prior_file_hashes.json",
+   "file": "app/data/actions.parquet",
+   "expected": "0d0afe06a26e19ed214a3f8ff0947f44662dd74c5f0365a6e8c9518bfd7560c9",
+   "actual": "54e4131389a8c57357d86a2fee6bc221248d928f9479fc7c6f934e5a163614c9",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/positions_v2/prior_file_hashes.json",
+   "file": "app/data/meta.json",
+   "expected": "eeaca299c72a23fbe34d18447beccba2ebaeccc8c08af61e5bcf26536073f288",
+   "actual": "c7b92ad3d348f0003d74eac29d695709d2221b66218964f351e87ad512b52c45",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/positions_v2/prior_file_hashes.json",
+   "file": "app/data/player_pv.parquet",
+   "expected": "a30657891f9794a475ceaa564076853afbf292e02270d4f2f712444ec7499f57",
+   "actual": "b23f6be9c0fae2f163590067b000e0cafd8721ca49bd1387c1ad55c538b1c9dc",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/scouting/prior_file_hashes.json",
+   "file": "config/system_fit_v3_preregistration.json",
+   "expected": "9c59b58da0e7cdba1afa12ee89eb1a740172f3cface0980ee6f9e8446ca1fda8",
+   "actual": "bbe8be7b52b1021ea07742311aedcd416452f3d38b09492919047082b1b5d1d3",
+   "ok": false,
+   "kind": "input snapshot"
+  },
+  {
+   "group": "data/system_fit/output_hashes.json",
+   "file": "data/system_fit/test_scored.json",
+   "expected": "bad3df2cafe2374d0ba6bfb4d66f417c610c7a4031cf2f3fef9049a21d3721ff",
+   "actual": "46dc7d5ddb618b19384567430938f38f81c278922658bace7132b918805f44a7",
+   "ok": false,
+   "kind": "registered output"
+  },
+  {
+   "group": "data/system_fit_v3_robust/prior_file_hashes.json",
+   "file": "config/system_fit_v3_preregistration.json",
+   "expected": "9c59b58da0e7cdba1afa12ee89eb1a740172f3cface0980ee6f9e8446ca1fda8",
+   "actual": "bbe8be7b52b1021ea07742311aedcd416452f3d38b09492919047082b1b5d1d3",
+   "ok": false,
+   "kind": "input snapshot"
+  }
+ ]
+}

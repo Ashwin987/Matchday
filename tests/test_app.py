@@ -133,7 +133,7 @@ def test_movers_and_models(client):
 def test_front_end_served(client):
     assert client.get("/").status_code == 200
     for p in ["css/app.css", "js/main.js", "js/svg.js", "js/api.js"] + [f"js/pages/{n}.js" for n in
-                                                                       ("findings", "teams", "players", "scouting", "compare", "matches", "movers", "models")]:
+                                                                       ("findings", "teams", "players", "scouting", "archive/compare_v2", "matches", "movers", "models")]:  # v3.4: compare archived
         assert client.get(f"/web/{p}").status_code == 200, p
 
 

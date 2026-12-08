@@ -39,7 +39,7 @@ const LABELS = {
   flagged: "Flagged", exploratory: "Exploratory", metric: "Measure", style: "Style", mvp: "Most valuable player", need: "Biggest need", archetype: "Style type",
   gains_p90: "Value gained per 90", losses_p90: "Value lost per 90", ratio: "Gained per 1 lost", word: "Word", turnovers_p90: "Turnovers per 90 (count)",
   ovr: "Overall", s1: "Best area", s1_rating: "Best area rating", s2: "Second area", s2_rating: "Second area rating", top_risk_flag: "Top risk",
-  top_risk_pct: "Top risk percentile", risk_clause: "Watch clause", blocks: "Area ratings", rules: "Rules", turnover_cost_pct: "Turnover cost percentile",
+  top_risk_pct: "Top risk percentile", risk_clause: "Watch clause", blocks: "Position measures", rules: "Rules", turnover_cost_pct: "Turnover cost percentile",
   turnover_cost_metrics: "Turnover cost measures", gains_p90_pct: "Value gained percentile", turnovers_p90_pct: "Turnovers percentile",
   score_par38: "Hidden gem score (points a season)", age: "Age", rule: "Rule", flag_pct: "Flag percentile", flag: "Flag", retro: "Last season's check",
   banner_verdict: "Verdict", designs: "Designs", counts: "Counts", shrinkage: "Shrinkage", top3: "Top three", departure: "If he left",

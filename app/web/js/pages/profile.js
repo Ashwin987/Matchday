@@ -31,6 +31,7 @@ export function measureRow(m) {
 }
 
 export function poolLine(Pr) {
+  if (Pr.small_pool_text) return h("p", { class: "small callout" }, `${Pr.small_pool_text}. Values are shown without percentiles or bars.`);
   return h("p", { class: "small muted" }, [Pr.pool_text, ". ", Pr.small_sample ? h("span", { class: "tag risk" }, "small sample") : null,
     Pr.small_sample ? " Under 900 minutes: his values and percentiles are shown, but he is not in the comparison pool." : null]);
 }
@@ -42,7 +43,7 @@ export function profilePanel(Pr) {
   return h("section", { class: "panel", "aria-labelledby": "prof-h" }, [
     h("h2", { id: "prof-h", style: "margin-top:0" }, Pr.title),
     poolLine(Pr), Pr.hybrid_note ? h("p", { class: "small" }, Pr.hybrid_note) : null,
-    h("div", { class: "grid2", style: "align-items:start" }, [
+    Pr.small_pool_text ? null : h("div", { class: "grid2", style: "align-items:start" }, [
       h("div", {}, [h("h3", {}, "Best strengths"), h("ul", { class: "plist" }, Pr.strengths.map(line))]),
       h("div", {}, [h("h3", {}, "Biggest risks"), Pr.risks.length ? h("ul", { class: "plist" }, Pr.risks.map(line)) : h("p", { class: "small muted" }, "No risk measure is used for his position."),
         h("p", { class: "tiny muted" }, "Risk bars are flipped: a long bar means a low risk.")])]),
@@ -83,7 +84,7 @@ export async function compareView(el, ids, season, onChange) {
   el.replaceChildren(...nn(
     h("p", { class: "callout", style: "font-size:16px" }, C.summary || "No measures to compare."),
     ...C.warnings.map((w) => h("p", { class: "small", style: "color:var(--orange)" }, w)),
-    h("p", { class: "small muted" }, `${C.note} ${C.pool_text}. Leader per row is highlighted.`),
+    h("p", { class: "small muted" }, C.small_pool_text ? `${C.small_pool_text}. Values only; no leader.` : `${C.note} ${C.pool_text}. Leader per row is highlighted.`),
     h("div", { class: "tw" }, h("table", { class: "cmp" }, [h("thead", {}, head), h("tbody", {}, body)]))));
   return C;
 }
@@ -138,7 +139,7 @@ export async function playersTable(el, params) {
       h("td", { class: "num" }, r.age == null ? "–" : String(Math.round(r.age))), h("td", { class: "num" }, Math.round(r.minutes).toLocaleString("en-GB")),
       h("td", { class: "num" }, r.par == null ? "–" : r.par.toFixed(1)),
       ...cols.map((c) => { const x = r.cells[c.key] || {}; return h("td", { class: "num" }, [h("div", {}, x.t || "–"), x.b == null ? null : pbar({ bar: x.b, percentile: x.p, label: c.label, context: c.context, flipped: c.flipped })]); })])))]);
-    holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.pool_text}. ${T.par_label}.`), h("div", { class: "tw" }, table)));
+    holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.small_pool_text ? `${T.small_pool_text}: values only, no percentiles` : T.pool_text}. ${T.par_label}.`), h("div", { class: "tw" }, table)));
     count.textContent = `${rows.length} ${T.plural}`;
   };
   const sel = (label, k, opts) => h("label", {}, [label, h("select", { onchange: (e) => { st[k] = e.target.value; if (k === "group") st.sort = "par"; draw(); } },

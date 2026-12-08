@@ -7,8 +7,8 @@ const PAGES = {
   home: () => import("./pages/home.js"), hub: () => import("./pages/hub.js"), player: () => import("./pages/player.js"), clubs: () => import("./pages/clubs.js"),
   club: () => import("./pages/club.js"), cards: () => import("./pages/cards.js"), transfer: () => import("./pages/transfer_room.js"), bargains: () => import("./pages/transfer_room.js"), results: () => import("./pages/results.js"),
   // v1 / v2 pages (unchanged)
-  findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), players: () => import("./pages/players.js"),
-  scouting: () => import("./pages/scouting.js"), compare: () => import("./pages/compare.js"), matches: () => import("./pages/matches.js"),
+  findings: () => import("./pages/findings.js"), teams: () => import("./pages/teams.js"), 
+  scouting: () => import("./pages/scouting.js"), matches: () => import("./pages/matches.js"),
   movers: () => import("./pages/movers.js"), "models-v1": () => import("./pages/models.js"), value: () => import("./pages/value.js"),
   models: () => import("./pages/model_results.js"), about: () => import("./pages/about.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
@@ -72,7 +72,17 @@ if (mb && mn) {
 // The page is chosen from location.pathname (/hub, /models, /player/123/overview?season=...). A hash route (#/models) is
 // rewritten to its clean path first, so old links and bookmarks keep working. Server: every non-/api path returns this app.
 const SERVER_PAGES = /^\/(api|web|media|report|technical_report\.pdf)(\/|$)/;      // real server documents: never routed here
-const ALIAS = { bargains: ["transfer", "tab=bargains"] };
+const ALIAS = { bargains: ["transfer", "tab=bargains"], "transfer-room": ["transfer", ""] };
+// v3.4 (L1): the old v2 player pages are retired. /players[/id] -> /player[/id]; the v2 compare -> the new Compare tab.
+function retired(path, params) {
+  const m = path.match(/^\/players(?:\/(\d+))?(?:\/(highlights))?$/);
+  if (m) return m[1] ? `/player/${m[1]}/${m[2] || "overview"}${params.get("season") ? `?season=${params.get("season")}` : ""}` : "/player";
+  if (path === "/compare") {
+    const a = params.get("a"), b = params.get("b"), s = params.get("season");
+    return a ? `/player/${a}/compare?${new URLSearchParams({ ...(s ? { season: s } : {}), ...(b ? { with: b } : {}) })}` : "/player";
+  }
+  return null;
+}
 function cleanFromHash() {
   if (location.hash.startsWith("#/")) {
     history.replaceState(null, "", location.hash.slice(1) || "/");
@@ -84,6 +94,8 @@ let stop = null;
 async function route(keepScroll = false) {
   cleanFromHash();
   const path = location.pathname.replace(/\/+$/, "") || "/";
+  const moved = retired(path, new URLSearchParams(location.search));
+  if (moved) { history.replaceState(null, "", moved); return route(keepScroll); }
   let [, page = "home", ...rest] = path.split("/");
   let query = location.search.slice(1);
   if (ALIAS[page]) { query = [ALIAS[page][1], query].filter(Boolean).join("&"); page = ALIAS[page][0]; }

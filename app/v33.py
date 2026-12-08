@@ -25,6 +25,7 @@ ROOT = APP.parent
 srv = None
 v3 = None
 PEER_MIN = 900
+POOL_MIN = 20                                                           # v3.4 (L2): fewer peers -> values only, no percentiles or bars
 CLUBS_BIG6 = {"Arsenal", "Chelsea", "Liverpool", "Man City", "Man United", "Tottenham"}
 
 
@@ -135,6 +136,14 @@ def pool_text(season: str, group: str, n: int) -> str:
     return f"Compared with {n} {noun} with 900+ minutes in {s}"
 
 
+def small_pool(n: int) -> bool:
+    return n < POOL_MIN
+
+
+def small_pool_text(group: str, n: int) -> str:
+    return f"Too few {v3.GROUP_PLURAL[group]} with 900+ minutes this season to rank fairly ({n})"
+
+
 def gk_range(x) -> dict | None:
     k = (x.season, int(x.player_id), int(x.team_id))
     G = d33().gk
@@ -147,7 +156,7 @@ def gk_range(x) -> dict | None:
 
 def measure(x, k: str, spec: dict, peers: pd.DataFrame, noisy: bool = False) -> dict:
     v = _f(x.get(k)) if k in x.index else None
-    p = pctile(peers[k].to_numpy(dtype=float), v) if (v is not None and k in peers) else None
+    p = pctile(peers[k].to_numpy(dtype=float), v) if (v is not None and k in peers and not small_pool(len(peers))) else None
     role, direction = spec.get("role", "context"), spec.get("direction", "neutral")
     flip = direction == "higher is bad"
     good = None if p is None else (100.0 - p if flip else p)
@@ -174,7 +183,7 @@ def ovr_explain(x) -> dict | None:
     if k not in R.index:
         return None
     r = R.loc[k]
-    if pd.isna(r.ovr):
+    if pd.isna(r.ovr) or small_pool(int(r.ovr_n_peers)):
         return None
     ps = r.ovr_peer_season
     noun = v3.GROUP_PLURAL[x.group]
@@ -226,6 +235,7 @@ def profile(pid: int, season: str | None = None) -> dict:
             "group": g, "noun": v3.GROUP_NOUN[g], "plural": v3.GROUP_PLURAL[g], "minutes": float(x.minutes), "age": _f(x.get("age")),
             "small_sample": small, "small_sample_text": "small sample: under 900 minutes" if small else None,
             "pool_n": int(len(peers)), "pool_text": pool_text(x.season, g, len(peers)),
+            "small_pool": small_pool(len(peers)), "small_pool_text": small_pool_text(g, len(peers)) if small_pool(len(peers)) else None,
             "title": f"Position profile – {v3.GROUP_NOUN[g]}", "hybrid_note": hybrid_note(x),
             "strengths": strengths, "risks": risks, "categories": cats, "used": used, "noisy": noisy,
             "counts": {"used": len(used), "noisy": len(noisy)}, "gk_goals_prevented": gkr, "ovr": ovr_explain(x),
@@ -280,11 +290,14 @@ def compare(ids: list[int], season: str | None = None) -> dict:
     judged = sum(1 for r in rows if not r["context"])
     present = [c for c in cols if not c.get("missing")]
     summary = "; ".join(f"{c['short']} leads on {leads[c['player_id']]} of {judged} measures" for c in present)
+    if small_pool(len(peers)):
+        summary = f"{small_pool_text(g, len(peers))}: values only, no leader."
     for c in cols:
         c.pop("values", None)
     return {"season": season, "group": g, "noun": v3.GROUP_NOUN[g], "players": cols, "rows": rows, "leads": {str(k): v for k, v in leads.items()},
             "judged": judged, "n_context": len(rows) - judged, "summary": summary, "warnings": warns,
             "pool_text": pool_text(season, g, len(peers)),
+            "small_pool_text": small_pool_text(g, len(peers)) if small_pool(len(peers)) else None,
             "note": f"Measures for a {v3.GROUP_NOUN[g]} (the first player's position). Context measures have no leader."}
 
 
@@ -323,6 +336,7 @@ def players_table(group: str = "DM/CM", season: str = "2025-26", age_min: int | 
     return {"group": group, "noun": v3.GROUP_NOUN[group], "plural": v3.GROUP_PLURAL[group], "season": season, "seasons": seasons,
             "groups": list(R["groups"]), "columns": cols, "default_columns": R["card_attributes"].get(group, []), "rows": rows,
             "n": len(rows), "pool_text": pool_text(season, group, len(peers)),
+            "small_pool_text": small_pool_text(group, len(peers)) if small_pool(len(peers)) else None,
             "par_label": "PAR: points above a fringe player (league standard), this season, at his club"}
 
 
