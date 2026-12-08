@@ -10,7 +10,7 @@ Audited commit: {{COMMIT_V34}} ("v3.4: retire v2 ratings, small-pool rule, final
 | L1 Retire v2 area ratings | PASS | Defending / Creation / Progression and retention removed from every user-reachable page. /players and the old compare redirect. A test and the browser pass find 0 area labels. Old code moved to app/web/js/pages/archive/. |
 | L2 Small pools | PASS | Default season 2025-26 everywhere. A pool under 20 players shows values only, with "Too few <position>s with 900+ minutes this season to rank fairly (N)". OVR follows the same rule. |
 | L3 Placeholders | LISTED | 4 author placeholders are visible in the app (/about, homepage footer) and 2 in the report ([URL], [DATE]); full list below. None filled in. |
-| M1 Full test suite | PASS | Entire suite from a fresh process after all fixes: **654 passed, 0 failed** (12 min 34 s). One earlier run found 1 failure caused by the L1 file move; fixed in the test. |
+| M1 Full test suite | PASS | Entire suite from a fresh process after all fixes: **654 passed, 0 failed** (23 min). An earlier run found 1 failure caused by the L1 file move; it was fixed in the test. |
 | M2 Frozen files and hashes | PASS (1 explained) | Every registered rule, amendment and cross-reference hash matches. Registered outputs: 1,293 of 1,294 match; the one difference is explained (a guard file that records two separate tests). 17 recorded input snapshots predate this work and are listed. |
 | M3 Pre-registration integrity | PASS | Every guard is scored at most once. No 2026-27 match after round 10 exists in the repo (100 matches, last 2026-11-08), so no code path can read one. Every amendment is labelled. |
 | M4 Numbers check | PASS | 20 provenance tests pass; all 10 hand spot-checks match their source files. |
@@ -114,7 +114,8 @@ Command: `python -m pytest -q -p no:cacheprovider tests -rfE`, run once from a n
 
 | Run | Passed | Failed | Errors | Time |
 |---|---|---|---|---|
-| Final (after all fixes) | **654** | **0** | 0 | 754 s |
+| Final (after all fixes, incl. the PV wording fix) | **654** | **0** | 0 | 1,379 s |
+| Second run (after the test fix, before the PV wording fix; log pytest_run2.txt) | 654 | 0 | 0 | 754 s |
 | First full run (before the test fix) | 653 | 1 | 0 | 833 s |
 
 The 2 warnings are library warnings (joblib core count, a pandas FutureWarning in test_context_v12) and do not affect any result.
@@ -285,6 +286,7 @@ Mismatches found: **none**.
 2. **/results xG.**
    - Was: "xG (xg-v1.2) … xG passed its test on matches it had never seen."
    - Now: "xG (xg-v1) passed its test on matches it had never seen; the current xg-v1.2 has not had its own test yet."
+   - Same fix for possession value (found in the browser pass after the first commit): "Possession value (pv-v1) passed its test on matches it had never seen; v1.1 and v1.2 have not had their own test yet."
 3. **/results Analyst.** The model summaries were raw JSON dumps (`summary {"test_log_loss": 0.2660073035499707, …}`). They now read as plain text with 4 decimals (`summary: test log loss: 0.2660, …`); the source line is unchanged.
 4. **Player overview Analyst.**
    - Was: "Summary rule: elite_ovr" / "two_strengths".

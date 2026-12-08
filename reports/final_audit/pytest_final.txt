@@ -20,5 +20,5 @@ tests/test_context_v12.py::test_provoked_line_is_the_defenders_own_x_and_trap_us
     ev = pd.concat([ev.iloc[:end], ex, ev.iloc[end:]], ignore_index=True)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-654 passed, 2 warnings in 754.22s (0:12:34)
+654 passed, 2 warnings in 1379.46s (0:22:59)
 exit=0

@@ -52,6 +52,7 @@ V3_PREVIOUS_SAMPLE = ("{name}: met its pre-registered criterion, but on a sample
                       "robustness checks are exploratory.")
 FINAL_SCOUT = {
     "model:xg": "xG (xg-v1) passed its test on matches it had never seen; the current xg-v1.2 has not had its own test yet.",
+    "model:pv": "Possession value (pv-v1) passed its test on matches it had never seen; v1.1 and v1.2 have not had their own test yet.",
     "model:sf_v3_a": V3_PREVIOUS_SAMPLE.format(name="System fit v3 H-A"),
     "model:sf_v3_b": V3_PREVIOUS_SAMPLE.format(name="System fit v3 H-B") .replace(
         "robustness checks are exploratory.", "a random-team placebo shows the effect is not specific to the new team."),
