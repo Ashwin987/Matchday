@@ -1,0 +1,43 @@
+{
+ "label": "post-hoc (v4.1): written 2026-12-08 after the v4 results (commit 74bf63f) and before any v4.1 number was computed",
+ "version": "game-state-v4.1",
+ "amends": "config/game_state_v1.json (display and reporting rules only; no registered test, model or frozen output changes)",
+ "amends_settings_sha256": "e73605af7eb8229e688e8e4563c76ccaf8e9b81025b1eed5e13b5254fb8746b5",
+ "rules": {
+  "robust_rule_part_b": {
+   "applies_to": "every Part B metric (data/teams_v4/regression_league.csv) and both contrasts: leading minus drawing, trailing minus drawing",
+   "method_1": "the v4 within-team regression as saved (coef, 90% match-bootstrap range lo90..hi90); not refitted",
+   "method_2": "the simple within-team, same-minute-window check (game_state_teams.stratified_check: state minus drawing within team-season x minute bucket, ratio of pooled sums, averaged with weights min(minutes in state, minutes drawing)), with a 90% range from 1000 match-bootstrap resamples (whole matches, seed 20261208)",
+   "labels": {
+    "robust": "both 90% ranges exclude zero and the two estimates have the same sign",
+    "no clear effect": "neither 90% range excludes zero",
+    "depends on method": "every other case (one range excludes zero, or both do with opposite signs)"
+   },
+   "display": "only 'robust' effects are stated as findings (app Scout and Analyst, /models, report); 'depends on method' effects appear in Analyst view and the report tables with both numbers and the label; 'no clear effect' appears in tables only"
+  },
+  "player_movers_fdr": {
+   "applies_to": "v4 Part F shifts (adjusted minus raw per 90), every 900-minute player-season unit, each of the seven metrics separately",
+   "p_value": "two-sided bootstrap p = min(1, 2 * min(#(d <= 0), #(d >= 0)) / B) with B = 1000 resamples of the player's matches, the same resamples as v4 (seed 20261208, same unit order); the reproduced 90% ranges must equal the saved v4 ranges",
+   "correction": "Benjamini-Hochberg, false discovery rate 10%, across all units for each metric",
+   "if_none_survive": "page and report say: No player's numbers change clearly once game state is accounted for; the uncorrected list is removed from Scout view and kept in Analyst view as 'uncorrected, likely noise'",
+   "bruno_wording": "Adjusting for Man Utd's game state barely changes his numbers, so his risk-and-reward profile is his own."
+  },
+  "manager_ranges": {
+   "applies_to": "the 15 manager changes in data/teams_v4/manager_changes.json, windows of up to 10 matches either side (unchanged)",
+   "min_matches": 8,
+   "too_few_text": "too few matches to judge",
+   "bootstrap": "moving-block bootstrap by match within each window: blocks of 3 consecutive matches, ceil(n/3) blocks with uniformly drawn starts, truncated to n; 2000 resamples; seed 20261208; before and after resampled independently; change = after - before",
+   "kalman_uncertainty": "each resample adds one draw N(0, mean a_sd over the window) to the window mean (filter errors of consecutive pre-match ratings treated as fully correlated, the conservative choice)",
+   "interval": "5th and 95th percentiles",
+   "ppg": "points per game before and after shown with their match counts and the line: Small samples: points per game swings a lot over a few matches."
+  },
+  "wording": {
+   "known_limitations_add": [
+    "score adjustment did not improve prediction (pre-registered test failed)",
+    "trailing-team shot and xG effects depend on method",
+    "no player clearly changes once game state is accounted for (only if that is the result)"
+   ]
+  }
+ },
+ "settings_sha256": "f39f46341d1f7c800bf0c30c4b8f2407b6f333420084a10ce334eda27a43ba76"
+}
