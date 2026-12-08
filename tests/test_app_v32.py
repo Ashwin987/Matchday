@@ -210,7 +210,7 @@ def test_left_pl_excluded_from_lists_but_card_kept(client):
         import v3
         assert not {r["player_id"] for r in v3.transfer_rows(T.json())} & left
     P = client.get("/api/v3/player/108226").json()                          # Salah: left the Premier League
-    assert P.get("status_flag") and "left the premier league" in json.dumps(P.get("status_flag")).lower()
+    assert P.get("status_flag") and "no 2026-27 minutes" in json.dumps(P.get("status_flag")).lower()   # v3.3 (K5) wording
 
 
 @market

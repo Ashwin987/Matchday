@@ -4,11 +4,12 @@ import { h, legend } from "../svg.js";
 import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
-import { renderCard } from "./scouting.js";
 import { marketLine } from "./transfer_room.js";
+import { allMeasures, clubValues, comparePicker, ovrNote, playersTable, profilePanel } from "./profile.js";
+const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
-// PLAYER: tabs Overview / Highlights / At another club / Compare / Details.
-const TABS = [["overview", "Overview"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "Details"]];
+// PLAYER: tabs Overview / Highlights / At another club / Compare / All measures (v3.3).
+const TABS = [["overview", "Overview"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "All measures"]];
 
 export function gameCard(P, M) {
   const col = M.clubs[String(P.team_id)];
@@ -28,35 +29,56 @@ export function gameCard(P, M) {
     P.market && P.market.status === "entered" ? h("div", { class: "mkt", style: "text-align:center" }, marketLine(P.market)) : null]);
 }
 
-// ---------------------------------------------------------------------------------------------- departure tool
-async function departureTool(P) {
+// ---------------------------------------------------------------------------------------------- departure tool (v3.3: one shared state)
+// The radios and the "Pick a player" box drive BOTH panels: the left callout and the right "Points above ..." panel show the same number.
+const BASE = { replacement: "a fringe player", average: "an average regular" };
+export function baselineLabel(mode, s) {
+  if (mode === "replacement") return "vs a fringe player (league standard)";
+  if (mode === "average") return "vs an average regular";
+  return s && s.analyst && s.analyst.who_short ? `vs ${s.analyst.who_short}` : "vs the player you pick";
+}
+async function departureTool(P, onState) {
   const box = h("section", { class: "panel", "aria-labelledby": "dep-h" });
   const out = h("div", { "aria-live": "polite" });
   const V = await get(`/value?season=${encodeURIComponent(P.season)}&limit=1000`);
   const others = V.rows.filter((r) => r.player_id !== P.player_id).map((r) => ({ ...r, name: r.player_name, key: fold(r.player_name) }));
-  let mode = "replacement", named = null;
+  const st = { mode: "replacement", named: null };
   const run = async () => {
-    const q = `/v3/departure?player=${P.player_id}&season=${encodeURIComponent(P.season)}&team_id=${P.team_id}` + (named ? `&replacement=${named.player_id}` : "");
+    const q = `/v3/departure?player=${P.player_id}&season=${encodeURIComponent(P.season)}&team_id=${P.team_id}` + (st.named && st.mode === "player" ? `&replacement=${st.named.player_id}` : "");
     try {
       const D = await get(q);
-      const s = D.sentences.find((x) => x.mode === (mode === "player" ? "named" : mode));
-      if (!s) { out.replaceChildren(h("p", { class: "muted" }, "Pick a player above.")); return; }
-      out.replaceChildren(h("p", { class: `callout${s.sign === "lose" ? "" : " risk"}`, style: "font-size:16px" }, s.scout),
-        D.market ? h("p", { class: "tiny muted" }, D.market.scout) : "",
-        analyst() && s.analyst.points !== undefined ? h("p", { class: "small" }, [`Points: ${F.interval(s.analyst.points, s.analyst.lo90, s.analyst.hi90)} · Minutes: ${F.minutes(s.analyst.minutes)} · Replacement: ${s.analyst.who_short}`, F.infoTip(D.k_note)]) : "",
-        mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value per 90 pulled toward the group average, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${F.num(t.value_p90_shrunk, 3)}`).join(" > ")) : "");
-    } catch (e) { out.replaceChildren(h("p", { class: "err" }, e.message)); }
+      const s = D.sentences.find((x) => x.mode === (st.mode === "player" ? "named" : st.mode));
+      if (!s) { out.replaceChildren(...nn(h("p", { class: "muted" }, "Pick a player above."))); onState(null, D, st); return; }
+      out.replaceChildren(...nn(h("p", { class: `callout${s.sign === "lose" ? "" : " risk"}`, style: "font-size:16px" }, s.scout),
+        analyst() && s.analyst.points !== undefined ? h("p", { class: "small" }, [`Points: ${F.interval(s.analyst.points, s.analyst.lo90, s.analyst.hi90)} · Minutes: ${F.minutes(s.analyst.minutes)} · Replacement: ${s.analyst.who_short}`, F.infoTip(D.k_note)]) : null,
+        st.mode === "next" && analyst() && D.depth_chart ? h("p", { class: "tiny muted" }, `Depth chart, ${D.depth_chart.group} (value per 90 pulled toward the group average, 900 pseudo-minutes): ` + D.depth_chart.chart.map((t) => `${t.name} ${F.num(t.value_p90_shrunk, 3)}`).join(" > ")) : null));
+      onState(s, D, st);
+    } catch (e) { out.replaceChildren(...nn(h("p", { class: "err" }, e.message))); }
   };
   const pickWrap = h("div", { hidden: true, style: "max-width:420px" }, combobox({ label: "Replacement player", items: others, placeholder: "Type a player",
-    describe: (x) => `${x.team} · ${x.group}`, onPick: (x) => { named = x; run(); } }));
+    describe: (x) => `${x.team} · ${x.group}`, onPick: (x) => { st.named = x; run(); } }));
   const radios = h("fieldset", { class: "radios" }, [h("legend", {}, "Who plays his minutes instead?"),
-    ...[["replacement", "A fringe player"], ["average", "An average regular"], ["next", "Next in the squad"], ["player", "Pick a player"]].map(([v, t]) =>
-      h("label", {}, [h("input", { type: "radio", name: "dep", value: v, checked: v === mode, onchange: () => { mode = v; pickWrap.hidden = v !== "player"; run(); } }), t]))]);
-  box.append(h("h2", { id: "dep-h", style: "margin-top:0" }, `What he's worth to ${P.team}`), radios, pickWrap, out);
-  run();
+    ...[["replacement", "A fringe player (league standard)"], ["average", "An average regular"], ["next", "Next in the squad"], ["player", "Pick a player"]].map(([v, t]) =>
+      h("label", {}, [h("input", { type: "radio", name: "dep", value: v, checked: v === st.mode, onchange: () => { st.mode = v; pickWrap.hidden = v !== "player"; run(); } }), t]))]);
+  box.append(...nn(h("h2", { id: "dep-h", style: "margin-top:0" }, `What he's worth to ${P.team}`), radios, pickWrap, out));
+  await run();
   return box;
 }
 
+function paintPoints(right, P, s, D, st) {
+  if (!s || s.analyst.points === undefined) {
+    right.replaceChildren(...nn(h("h2", { style: "margin-top:0" }, "Points above the player you pick"), h("p", { class: "muted" }, st && st.mode === "next" && s ? s.scout : "Pick a player on the left.")));
+    return;
+  }
+  const a = s.analyst;
+  const who = BASE[st.mode] || a.who_short;
+  right.replaceChildren(...nn(h("h2", { style: "margin-top:0" }, `Points above ${who}`),
+    h("p", { class: "display", style: "font-size:40px;margin:0" }, [h("span", { class: "pts" }, `${a.points >= 0 ? "" : "−"}${Math.abs(a.points).toFixed(1)}`)]),
+    h("p", { class: "small" }, [h("span", { class: "tag" }, baselineLabel(st.mode, s)), ` ${F.likely(a.lo90, a.hi90)} · over his ${F.minutes(a.minutes)} minutes for ${P.team}, ${P.season}`]),
+    h("p", { class: "small" }, s.scout),
+    D && D.market ? marketLine(P.market) : null,
+    P.in_simulator ? h("p", { class: "small" }, h("a", { href: `/player/${P.player_id}/another?season=${P.season}` }, "What he would add at each club →")) : null));
+}
 function riskReward(sec) {
   const it = sec.items[0];
   const g = it.gains, l = it.losses, mx = Math.max(g, l) || 1;
@@ -74,70 +96,38 @@ function sectionCard(sec) {
 }
 
 async function overview(el, P, M) {
-  if (!P.team) { el.append(h("p", { class: "muted" }, P.note || "No unit this season.")); return; }
-  el.append(h("div", { class: "grid2", style: "align-items:start" }, [await departureTool(P),
-    h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, "Points above a fringe player"), h("p", { class: "display", style: "font-size:40px;margin:0" },
-      countUp(h("span", { class: "pts" }), P.par.value, 1)), metricLine(P.par), marketLine(P.market),
-    P.in_simulator ? h("p", { class: "small" }, h("a", { href: `#/hub` }, "Try him at another club in the simulator →")) : null])]));
+  if (!P.team) { el.append(...nn(h("p", { class: "muted" }, P.note || "No unit this season."))); return; }
+  const right = h("section", { class: "panel", "aria-live": "polite", "aria-label": "Points above the chosen replacement" });
+  const dep = await departureTool(P, (s, D, st) => paintPoints(right, P, s, D, st));
+  el.append(...nn(h("div", { class: "grid2", style: "align-items:start" }, [dep, right])));
+  try { el.append(...nn(h("div", { style: "margin-top:16px" }, profilePanel(await get(`/v33/profile/${P.player_id}?season=${encodeURIComponent(P.season)}`))))); }
+  catch (e) { /* no position unit: no profile panel */ }
   const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s) : sectionCard(s)));
-  if (secs.length) el.append(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs));
-  if (!analyst()) el.append(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges."));
+  if (secs.length) el.append(...nn(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs)));
+  if (!analyst()) el.append(...nn(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges.")));
 }
 
 async function details(el, P) {
-  let D;
-  try { D = await get(`/v3/player/${P.player_id}/details?season=${encodeURIComponent(P.season)}&view=${view()}`); } catch (e) { el.append(h("p", { class: "muted" }, e.message)); return; }
-  const A = analyst();
-  const relab = (m) => ({ ...m, label: A ? m.label : m.plain || m.label });
-  const blocks = { ...D, blocks: D.blocks.map((b) => ({ ...b, items: b.items.map(relab) })), shown_separately: D.shown_separately.map(relab) };
-  el.append(h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, `${D.compared_with} panel · ${D.season}`),
-    h("p", { class: "small muted" }, A ? `${D.peers} peers (900+ minutes) · positions v2.1 templates · ${D.models_note}` : `Percentile among ${D.peers} regulars of his position (higher bar = more). Measures that repeat poorly are hidden in Scout view.`),
-    D.relevance_note ? h("p", { class: "small" }, D.relevance_note) : null,
-    legend([["var(--good)", "higher is good"], ["var(--bad)", "higher is a risk"], ["var(--neutral)", "neutral"]].concat(A ? [["var(--faint)", "◆ reliability (x 100)"]] : [])),
-    blocksView(blocks),
-    h("details", { class: "drawer" }, [h("summary", {}, `More measures (${D.more.length})`), h("div", { class: "blocks" }, D.more.map((m) => metricRow(relab(m), { showRel: A })))])]));
-  el.append(h("div", { style: "margin-top:16px" }, mapsView(D)));
-  if (A) el.append(h("p", { class: "small" }, h("a", { href: `#/players/${P.player_id}?season=${D.season}` }, "Full v2 player page (risk profile, turnover danger, value by family) →")));
+  try { await allMeasures(el, P.player_id, P.season); } catch (e) { el.append(...nn(h("p", { class: "muted" }, e.message))); return; }
+  try {
+    const D = await get(`/v3/player/${P.player_id}/details?season=${encodeURIComponent(P.season)}&view=${view()}`);
+    el.append(...nn(h("details", { class: "drawer", style: "margin-top:16px" }, [h("summary", {}, "Maps: where he acts"), mapsView(D)])));
+  } catch (e) { /* no maps */ }
+  if (analyst()) el.append(...nn(h("p", { class: "small" }, h("a", { href: `/players/${P.player_id}?season=${P.season}` }, "Full v2 player page (risk profile, turnover danger, value by family) →"))));
 }
 
 async function compareTab(el, P, M, params) {
-  const all = (await get(`/value?season=${encodeURIComponent(P.season)}&limit=1000`)).rows.filter((r) => r.player_id !== P.player_id)
-    .map((r) => ({ ...r, name: r.player_name, key: fold(r.player_name) }));
-  const other = +params.get("b") || (all.find((r) => r.group === P.group) || all[0]).player_id;
-  const holder = h("div");
-  const show = async (bid) => {
-    const B = await get(`/v3/player/${bid}?season=${encodeURIComponent(P.season)}&view=${view()}`);
-    const row = (lab, a, b) => h("tr", {}, [h("th", { scope: "row" }, lab), h("td", { class: "num" }, a), h("td", { class: "num" }, b)]);
-    const it = (X, sid, key) => { const s = (X.sections || []).find((z) => z.id === sid); const i = s && s.items.find((z) => z.key === key); return i ? i.value : null; };
-    holder.replaceChildren(h("div", { class: "grid2", style: "align-items:start" }, [gameCard(P, M), gameCard(B, M)]),
-      h("section", { class: "panel", style: "margin-top:16px" }, h("div", { class: "tw" }, h("table", {}, [h("thead", {}, h("tr", {}, [h("th", {}, ""), h("th", { class: "num" }, P.name), h("th", { class: "num" }, B.name)])),
-        h("tbody", {}, [row("Points above a fringe player", n1(P.par.value), B.par ? n1(B.par.value) : "–"),
-          row("…per 38 matches", n1(P.par.analyst.PAR_per38), B.par ? n1(B.par.analyst.PAR_per38) : "–"),
-          row("Reward per unit of risk", n1(it(P, "risk_reward", "risk_ratio")), n1(it(B, "risk_reward", "risk_ratio"))),
-          row("Promising attacks ended per 90", n1(it(P, "promising", "ended_p90")), n1(it(B, "promising", "ended_p90"))),
-          row("Chance quality (npxG per 90)", n1(it(P, "npxg", "npxg_p90")), n1(it(B, "npxg", "npxg_p90")))])]))),
-      h("p", { class: "small" }, h("a", { href: `#/compare?a=${P.player_id}&b=${bid}&season=${P.season}` }, "Full comparison with position panels →")));
-  };
-  el.append(h("div", { style: "max-width:420px" }, combobox({ label: "Compare with", items: all, placeholder: "Type a player", describe: (x) => `${x.team} · ${x.group}`,
-    onPick: (x) => { history.replaceState(null, "", `/player/${P.player_id}/compare?season=${P.season}&b=${x.player_id}`); show(x.player_id); } })), holder);
-  await show(other);
+  await comparePicker(el, P, params);
 }
 
-async function landing(el) {
-  const M = await meta();
-  const V = await get("/value?season=2025-26&limit=24");
-  el.append(h("div", { class: "kicker" }, "Players"), h("h1", {}, "Find a player"),
-    h("p", { class: "muted" }, "Use the search at the top (accent-insensitive: try 'odegaard'), or start from the most valuable players of 2025-26."),
-    h("p", {}, h("a", { href: "#/cards", class: "btn-gold", style: "display:inline-block;padding:8px 14px;border-radius:10px" }, "Browse game cards for every player →")),
-    sectionTitle("2025-26", "Most valuable to their club"),
-    h("div", { class: "tiles" }, V.rows.map((r) => h("a", { class: "tile", href: `#/player/${r.player_id}`, style: kitStyle(M.clubs[String(r.team_id)]) }, [
-      h("div", { class: "band", "aria-hidden": "true" }), h("div", { class: "in row" }, [photoSlot({ name: r.player_name, initials: null, photo: null, col: M.clubs[String(r.team_id)], size: 38 }),
-        h("div", {}, [h("strong", {}, r.player_name), h("div", { class: "tiny muted" }, `${r.team} · ${M.group_noun[r.group]}`)]),
-        h("span", { class: "pts", style: "margin-left:auto;font-size:20px" }, n1(r.PAR))])]))));
+async function landing(el, params) {
+  el.append(...nn(h("div", { class: "kicker" }, "Players"), h("h1", {}, "Players"),
+    h("p", { class: "muted" }, "Every player of a position, with the measures that matter for it. Click a column to sort; click a row to open the player. Or use the search at the top (accent-insensitive: try 'odegaard').")));
+  await playersTable(el, params);
 }
 
 export async function render(el, [pid, tab = "overview"], params) {
-  if (!pid) return landing(el);
+  if (!pid) return landing(el, params);
   const M = await meta();
   const season = params.get("season") || undefined;
   const P = await get(`/v3/player/${pid}?view=${view()}${season ? `&season=${encodeURIComponent(season)}` : ""}`);
@@ -146,13 +136,16 @@ export async function render(el, [pid, tab = "overview"], params) {
   const ssel = P.seasons.length > 1 ? h("label", { class: "small muted" }, ["Season ", h("select", { "aria-label": "Season", onchange: (e) => (location.hash = `#/player/${pid}/${tab}?season=${e.target.value}`) },
     P.seasons.map((s) => h("option", { value: s, selected: s === P.season }, s === "2026-27" ? "2026-27 (rounds 1-10)" : s)))]) : null;
   const c = P.card || {};
-  el.append(h("div", { class: "phead" }, [gameCard(P, M), h("div", {}, [
+  let Pr0 = null;
+  try { Pr0 = await get(`/v33/profile/${pid}?season=${encodeURIComponent(P.season || "")}`); } catch (e) { Pr0 = null; }
+  el.append(...nn(h("div", { class: "phead" }, [gameCard(P, M), h("div", {}, [
     h("div", { class: "kicker" }, P.noun ? `${P.noun} · ${P.team}` : "Player"), h("h1", {}, P.name),
     P.status_flag ? h("p", { class: "small" }, [h("span", { class: `tag${P.status_flag.excluded ? " risk" : ""}` }, P.status_flag.text), " ", h("span", { class: "muted" }, P.status_flag.detail)]) : null,
     c.summary ? h("p", { class: "summary" }, c.summary) : null,
     c.ovr_scout ? h("p", { class: "muted" }, c.ovr_scout) : null,
+    Pr0 ? ovrNote(Pr0) : null,
     analyst() && c.summary_analyst ? h("details", { class: "small muted" }, [h("summary", {}, `Summary rule: ${c.summary_template}`), numList(c.summary_analyst)]) : null,
-    h("div", { class: "controls" }, [ssel, P.team ? chip(P.team, P.team_id, col) : null])])]));
+    h("div", { class: "controls" }, [ssel, P.team ? chip(P.team, P.team_id, col) : null])])])));
   const panel = h("div", { id: "tabpanel", role: "tabpanel", tabindex: "0" });
   let stopFn = null;
   const show = async (t, keyboard = false) => {
@@ -160,22 +153,22 @@ export async function render(el, [pid, tab = "overview"], params) {
     tl.querySelectorAll("[role=tab]").forEach((b) => { const on = b.id === `tab-${t}`; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     panel.setAttribute("aria-labelledby", `tab-${t}`);
     history.replaceState(null, "", `/player/${pid}/${t}?season=${P.season || ""}`);
-    panel.replaceChildren(h("p", { class: "muted" }, "Loading…"));
+    panel.replaceChildren(...nn(h("p", { class: "muted" }, "Loading…")));
     const node = h("div");
     try {
       if (t === "overview") await overview(node, P, M);
       else if (t === "highlights") stopFn = await renderHighlights(node, +pid, P.season || "2025-26", params.get("option"), params.get("pen") === "1", `#/player/${pid}/highlights`);
       else if (t === "another") {
-        try { renderCard(node, await get(`/players/${pid}/scouting`)); node.prepend(h("p", { class: "callout" }, "His level (the forecast) is the same at every club; what changes is his job and his share of the ball.")); }
-        catch (e) { node.append(h("p", { class: "muted" }, "No scouting card: it needs a 900-minute unit in 2025-26 or 2026-27 rounds 1-10.")); }
+        await clubValues(node, +pid, M);
+        node.append(...nn(h("p", { class: "small" }, [h("a", { href: `/hub?player=${pid}` }, "Try him in the simulator →"), " ", h("a", { href: `/scouting/${pid}` }, "Job and share of the ball at each club (v2) →")])));
       } else if (t === "compare") await compareTab(node, P, M, params);
       else await details(node, P);
-      panel.replaceChildren(node);
-    } catch (e) { panel.replaceChildren(h("p", { class: "err" }, e.message)); }
+      panel.replaceChildren(...nn(node));
+    } catch (e) { panel.replaceChildren(...nn(h("p", { class: "err" }, e.message))); }
     if (!keyboard) { /* keep focus where it was */ }
   };
   const tl = tabs(TABS, tab, (t, kb) => show(t, kb), "Player sections");
-  el.append(tl, panel);
+  el.append(...nn(tl, panel));
   await show(TABS.some(([t]) => t === tab) ? tab : "overview");
   return () => { if (stopFn) stopFn(); };
 }

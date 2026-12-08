@@ -42,7 +42,12 @@
   "eur_to_gbp": 0.835,
   "rate_date": "2026-12-01",
   "note": "GBP per 1 EUR, with the date (YYYY-MM-DD) the rate was taken; set by the user. Editing these two fields does not change settings_sha256.",
-  "label": "user setting (entered 2026-12-07 at the author's request; not part of settings_sha256)"
+  "label": "user setting (entered 2026-12-07 at the author's request; not part of settings_sha256)",
+  "total_cost": {
+   "include_wages_default": true,
+   "rule": "total cost = estimated value (GBP) + weekly wage x 52 (Salary Sport, gross, converted to GBP); default ranking = forecast PAR per 38 per GBP 10m of total cost; tiers use the same quartile rule on that figure, with the GBP 40m / 80m limits on the fee; a missing wage ranks on the fee alone ('wage not available'); an 'Include wages' toggle switches to fee only (the registered rule)",
+   "label": "user setting (App v3.3, 2026-12-07, at the author's request): changes the default ranking from fee only (rules.value_for_money, rules.wages 'never part of the score') to total cost; the registered fee-only figures are still computed and shown with the toggle off; not part of settings_sha256"
+  }
  },
  "settings_sha256": "4d204c52e9f05bbfd15c49712862d5a9fb6a8cec4b5413e23466ac58417cc07b"
 }

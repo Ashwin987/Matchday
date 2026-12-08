@@ -1,0 +1,176 @@
+import { get } from "../api.js";
+import { h } from "../svg.js";
+import { analyst, chip, combobox, fold, kitStyle, meta } from "../ui.js";
+const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
+
+// App v3.3: position profiles (Overview panel, "All measures" tab), position-based compare and the players table.
+// Every number comes from /api/v33/* (app/v33.py). Labels come from the one label map (app/content/metric_labels.json) via the server.
+// Bars: percentile among the same position group, same season, 900+ minutes; "higher is bad" measures are flipped so a long bar is good;
+// context measures are grey (no good/bad colour).
+
+const go = (href) => { history.pushState(null, "", href); dispatchEvent(new PopStateEvent("popstate")); };
+const relText = (m) => (analyst() ? (m.reliability == null ? "reliability not measured" : `reliability ${m.reliability.toFixed(2)}`) : m.reliability_word);
+
+export function pbar(m, { label = true } = {}) {
+  if (m.bar == null) return h("span", { class: "tiny muted" }, "no percentile");
+  const cls = m.context ? "ctx" : m.bar >= 66 ? "hi" : m.bar <= 33 ? "lo" : "mid";
+  const txt = m.context ? `${Math.round(m.percentile)}th percentile (context)` : `${Math.round(m.bar)}${m.flipped ? " (flipped)" : ""}`;
+  return h("span", { class: "pbar-wrap" }, [h("span", { class: `pbar ${cls}`, role: "img", "aria-label": `${m.label || ""}: ${txt}` }, h("i", { style: `width:${Math.max(2, m.bar)}%` })),
+    label ? h("span", { class: "tiny pnum" }, String(Math.round(m.bar))) : null]);
+}
+
+export function measureRow(m) {
+  return h("div", { class: `mrow${m.noisy ? " noisy" : ""}`, role: "listitem" }, [
+    h("div", { class: "mlab" }, [h("strong", {}, m.label), m.noisy ? h("span", { class: "badge-noisy" }, "noisy") : null,
+      m.flipped ? h("span", { class: "tag tiny" }, "higher is bad · bar flipped") : null, m.context ? h("span", { class: "tag tiny" }, "context") : null]),
+    h("div", { class: "mval num" }, m.value_text),
+    pbar(m),
+    h("div", { class: "mrel tiny muted" }, m.noisy ? m.noisy_text : relText(m)),
+    m.meaning ? h("div", { class: "mmean tiny muted" }, m.meaning) : null,
+    m.range ? h("div", { class: "mmean tiny" }, `${m.range.text}.`) : null]);
+}
+
+export function poolLine(Pr) {
+  return h("p", { class: "small muted" }, [Pr.pool_text, ". ", Pr.small_sample ? h("span", { class: "tag risk" }, "small sample") : null,
+    Pr.small_sample ? " Under 900 minutes: his values and percentiles are shown, but he is not in the comparison pool." : null]);
+}
+
+// G2: Overview panel, 5 best strengths and 2 worst risks among the USED measures
+export function profilePanel(Pr) {
+  const line = (m) => h("li", { class: "pline" }, [h("div", { class: "row", style: "justify-content:space-between;gap:8px" }, [h("strong", {}, m.label), h("span", { class: "num small" }, m.value_text)]),
+    pbar(m), h("div", { class: "tiny muted" }, m.meaning)]);
+  return h("section", { class: "panel", "aria-labelledby": "prof-h" }, [
+    h("h2", { id: "prof-h", style: "margin-top:0" }, Pr.title),
+    poolLine(Pr), Pr.hybrid_note ? h("p", { class: "small" }, Pr.hybrid_note) : null,
+    h("div", { class: "grid2", style: "align-items:start" }, [
+      h("div", {}, [h("h3", {}, "Best strengths"), h("ul", { class: "plist" }, Pr.strengths.map(line))]),
+      h("div", {}, [h("h3", {}, "Biggest risks"), Pr.risks.length ? h("ul", { class: "plist" }, Pr.risks.map(line)) : h("p", { class: "small muted" }, "No risk measure is used for his position."),
+        h("p", { class: "tiny muted" }, "Risk bars are flipped: a long bar means a low risk.")])]),
+    h("p", { class: "small" }, h("a", { href: `/player/${Pr.player_id}/details?season=${Pr.season}` }, `All ${Pr.counts.used} measures for a ${Pr.noun} →`))]);
+}
+
+// G3: All measures
+export async function allMeasures(el, pid, season) {
+  const Pr = await get(`/v33/profile/${pid}?season=${encodeURIComponent(season || "")}`);
+  el.append(...nn(h("section", { class: "panel" }, [
+    h("h2", { style: "margin-top:0" }, `All measures – ${Pr.noun}`), poolLine(Pr), Pr.hybrid_note ? h("p", { class: "small" }, Pr.hybrid_note) : null,
+    h("p", { class: "tiny muted" }, analyst() ? `${Pr.counts.used} used measures (position relevance matrix). ${Pr.rule}.`
+      : "Bar = percentile among regulars of his position (longer is better). Measures where more is bad are flipped; context measures are grey."),
+    ...Pr.categories.map((c) => h("div", { class: "mcat" }, [h("h3", {}, `${c.category} (${c.measures.length})`), h("div", { class: "mlist", role: "list" }, c.measures.map(measureRow))])),
+    Pr.gk_goals_prevented ? h("p", { class: "small callout" }, `Goals prevented per 90: ${Pr.gk_goals_prevented.value.toFixed(2)}, ${Pr.gk_goals_prevented.text}.`) : null,
+    h("details", { class: "drawer" }, [h("summary", {}, `Noisy – not used for judgements (${Pr.noisy.length})`),
+      h("div", { class: "mlist", role: "list" }, Pr.noisy.map(measureRow))])])));
+  return Pr;
+}
+
+// G7: OVR explanation (one line on the card; the full rule in Analyst view)
+export function ovrNote(Pr) {
+  if (!Pr || !Pr.ovr) return null;
+  return h("div", { class: "ovr-note" }, [h("p", { class: "tiny muted" }, Pr.ovr.card_line), analyst() ? h("p", { class: "tiny" }, Pr.ovr.rule) : null]);
+}
+
+// G5: compare up to 3 players (measure list from the first player's group)
+export async function compareView(el, ids, season, onChange) {
+  const C = await get(`/v33/compare?ids=${ids.join(",")}&season=${encodeURIComponent(season || "")}`);
+  const A = analyst();
+  const head = h("tr", {}, [h("th", { scope: "col" }, "Measure"), ...C.players.map((p) => h("th", { scope: "col", class: "num" }, [p.name, p.small_sample ? h("div", { class: "tag risk tiny" }, "small sample") : null,
+    p.missing ? h("div", { class: "tiny muted" }, p.note) : null])), A ? h("th", { scope: "col" }, "Reliability") : null]);
+  const body = C.rows.map((r) => h("tr", { class: r.context ? "ctxrow" : "" }, [h("th", { scope: "row" }, [r.label, r.flipped ? h("span", { class: "tiny muted" }, " (higher is bad, bar flipped)") : null,
+    r.context ? h("span", { class: "tiny muted" }, " (context)") : null]),
+    ...r.cells.map((c, i) => h("td", { class: `num${r.leader != null && C.players[i].player_id === r.leader ? " leader" : ""}` }, c ? [h("div", {}, c.value_text),
+      pbar({ ...c, label: r.label, context: r.context, flipped: r.flipped })] : "–")),
+    A ? h("td", { class: "tiny" }, r.reliability == null ? "not measured" : r.reliability.toFixed(2)) : null]));
+  el.replaceChildren(...nn(
+    h("p", { class: "callout", style: "font-size:16px" }, C.summary || "No measures to compare."),
+    ...C.warnings.map((w) => h("p", { class: "small", style: "color:var(--orange)" }, w)),
+    h("p", { class: "small muted" }, `${C.note} ${C.pool_text}. Leader per row is highlighted.`),
+    h("div", { class: "tw" }, h("table", { class: "cmp" }, [h("thead", {}, head), h("tbody", {}, body)]))));
+  return C;
+}
+
+export async function comparePicker(el, P, params) {
+  const all = (await get(`/value?season=${encodeURIComponent(P.season)}&limit=1000`)).rows.map((r) => ({ ...r, name: r.player_name, key: fold(r.player_name) }));
+  const fromUrl = (params.get("with") || "").split(",").map(Number).filter(Boolean);
+  let others = fromUrl.length ? fromUrl.slice(0, 2) : [(all.find((r) => r.group === P.group && r.player_id !== P.player_id) || all[0]).player_id];
+  const out = h("div", { "aria-live": "polite" });
+  const chips = h("div", { class: "row" });
+  const draw = async () => {
+    history.replaceState(null, "", `/player/${P.player_id}/compare?season=${P.season}&with=${others.join(",")}`);
+    chips.replaceChildren(...nn(...others.map((id) => { const r = all.find((x) => x.player_id === id); return h("span", { class: "tag" }, [r ? r.name : String(id), " ",
+      h("button", { type: "button", class: "ghost small", "aria-label": `Remove ${r ? r.name : id}`, onclick: () => { others = others.filter((x) => x !== id); draw(); } }, "×")]); })));
+    await compareView(out, [P.player_id, ...others], P.season);
+  };
+  el.append(...nn(h("div", { style: "max-width:420px" }, combobox({ label: "Add a player (up to 3 in total)", items: all.filter((r) => r.player_id !== P.player_id), placeholder: "Type a player",
+    describe: (x) => `${x.team} · ${x.group}`, onPick: (x) => { if (!others.includes(x.player_id)) { others = [...others, x.player_id].slice(-2); draw(); } } })), chips, out));
+  await draw();
+}
+
+// G6: players table (position filter, age min/max, season; sortable; click a row to open the player)
+export async function playersTable(el, params) {
+  const M = await meta();
+  const st = { group: params.get("group") || "DM/CM", season: params.get("season") || "2025-26", age_min: params.get("age_min") || "", age_max: params.get("age_max") || "",
+    sort: params.get("sort") || "par", dir: params.get("dir") || "desc", all: params.get("all") === "1", min900: params.get("min900") !== "0" };
+  const holder = h("div");
+  const count = h("span", { class: "small muted", "aria-live": "polite" });
+  const draw = async () => {
+    const q = new URLSearchParams({ group: st.group, season: st.season, min_minutes: st.min900 ? "900" : "0" });
+    if (st.age_min) q.set("age_min", st.age_min);
+    if (st.age_max) q.set("age_max", st.age_max);
+    const T = await get(`/v33/players?${q}`);
+    const url = new URLSearchParams({ group: st.group, season: st.season, sort: st.sort, dir: st.dir });
+    if (st.age_min) url.set("age_min", st.age_min);
+    if (st.age_max) url.set("age_max", st.age_max);
+    if (st.all) url.set("all", "1");
+    if (!st.min900) url.set("min900", "0");
+    history.replaceState(null, "", `/player?${url}`);
+    const cols = T.columns.filter((c) => st.all || T.default_columns.includes(c.key) || c.key === st.sort);   // the sorted measure is always shown
+    const val = (r, k) => (k === "par" ? r.par : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
+    const rows = T.rows.slice().sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      const c = typeof x === "string" ? x.localeCompare(y) : x - y; return st.dir === "asc" ? c : -c; });
+    const th = (k, label, extra = "") => h("th", { scope: "col", class: `num sortable${st.sort === k ? " sorted" : ""}`, "aria-sort": st.sort === k ? (st.dir === "asc" ? "ascending" : "descending") : "none" },
+      h("button", { type: "button", class: "ghost small", onclick: () => { if (st.sort === k) st.dir = st.dir === "asc" ? "desc" : "asc"; else { st.sort = k; st.dir = k === "name" || k === "age" ? "asc" : "desc"; } draw(); } },
+        [label, extra, st.sort === k ? (st.dir === "asc" ? " ▲" : " ▼") : ""]));
+    const table = h("table", { class: "ptable" }, [h("thead", {}, h("tr", {}, [th("name", "Player"), th("age", "Age"), th("minutes", "Minutes"), th("par", "PAR"),
+      ...cols.map((c) => th(c.key, c.label, c.flipped ? " (bar flipped)" : ""))])),
+    h("tbody", {}, rows.map((r) => h("tr", { class: "rowlink", tabindex: "0", onclick: (e) => { if (!e.target.closest("a")) go(`/player/${r.player_id}?season=${st.season}`); },
+      onkeydown: (e) => { if (e.key === "Enter" && !e.target.closest("a")) go(`/player/${r.player_id}?season=${st.season}`); } }, [
+      h("th", { scope: "row" }, [h("a", { href: `/player/${r.player_id}?season=${st.season}` }, r.name), h("div", { class: "tiny muted" }, r.team), r.small_sample ? h("span", { class: "tag risk tiny" }, "small sample") : null]),
+      h("td", { class: "num" }, r.age == null ? "–" : String(Math.round(r.age))), h("td", { class: "num" }, Math.round(r.minutes).toLocaleString("en-GB")),
+      h("td", { class: "num" }, r.par == null ? "–" : r.par.toFixed(1)),
+      ...cols.map((c) => { const x = r.cells[c.key] || {}; return h("td", { class: "num" }, [h("div", {}, x.t || "–"), x.b == null ? null : pbar({ bar: x.b, percentile: x.p, label: c.label, context: c.context, flipped: c.flipped })]); })])))]);
+    holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.pool_text}. ${T.par_label}.`), h("div", { class: "tw" }, table)));
+    count.textContent = `${rows.length} ${T.plural}`;
+  };
+  const sel = (label, k, opts) => h("label", {}, [label, h("select", { onchange: (e) => { st[k] = e.target.value; if (k === "group") st.sort = "par"; draw(); } },
+    opts.map(([v, t]) => h("option", { value: v, selected: String(v) === String(st[k]) }, t)))]);
+  const num = (label, k) => h("label", {}, [label, h("input", { type: "number", min: "15", max: "45", inputmode: "numeric", value: st[k], style: "width:64px",
+    onchange: (e) => { st[k] = e.target.value; draw(); } })]);
+  const tog = (label, k) => h("label", {}, [h("input", { type: "checkbox", checked: st[k], onchange: (e) => { st[k] = e.target.checked; draw(); } }), label]);
+  el.append(...nn(h("div", { class: "controls", role: "group", "aria-label": "Filter the players table" }, [
+    sel("Position ", "group", ["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"].map((g) => [g, M.group_noun[g]])),
+    sel("Season ", "season", [["2024-25", "2024-25"], ["2025-26", "2025-26"], ["2026-27", "2026-27 (rounds 1-10)"]]),
+    num("Age from ", "age_min"), num("to ", "age_max"), tog(" show all measures", "all"), tog(" 900+ minutes only", "min900"), count]), holder));
+  await draw();
+}
+
+// H3: every club, from the club-value file (the simulator and club pages read the same file)
+export async function clubValues(el, pid, M) {
+  const C = await get(`/v33/club-values/${pid}`);
+  if (!C.rows.length) { el.append(...nn(h("p", { class: "muted" }, C.note))); return C; }
+  const A = analyst();
+  el.append(...nn(h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, "What he would add at each club"),
+    h("p", { class: "small" }, `Extra league points a season at each club, best first. ${C.copy}`),
+    h("div", { class: "tw" }, h("table", { class: "cvt" }, [h("thead", {}, h("tr", {}, [h("th", { scope: "col" }, "Club"), h("th", { scope: "col", class: "num" }, "Points a season"),
+      h("th", { scope: "col" }, "Role"), h("th", { scope: "col" }, "Who he displaces"), A ? h("th", { scope: "col", class: "num" }, "Club points per goal") : null,
+      A ? h("th", { scope: "col", class: "num" }, "90% range") : null, A ? h("th", { scope: "col", class: "num" }, "Minutes") : null])),
+    h("tbody", {}, C.rows.map((r) => h("tr", { class: r.is_current ? "current" : r.formation_gap ? "gap" : "" }, [
+      h("th", { scope: "row" }, [chip(r.team, r.team_id, M.clubs[String(r.team_id)]), r.is_current ? h("span", { class: "tag ok tiny" }, "current club") : null]),
+      h("td", { class: "num" }, r.points == null ? "–" : `${r.points >= 0 ? "+" : "−"}${Math.abs(r.points).toFixed(1)}`),
+      h("td", {}, r.formation_gap ? `No ${C.noun} slot in their formation` : r.role),
+      h("td", { class: "small" }, r.formation_gap || r.is_current ? "–" : r.displaces || "nobody (an open slot)"),
+      A ? h("td", { class: "num" }, r.ppg == null ? "–" : r.ppg.toFixed(2)) : null,
+      A ? h("td", { class: "num" }, r.lo90 == null ? "–" : `${r.lo90.toFixed(1)} to ${r.hi90.toFixed(1)}`) : null,
+      A ? h("td", { class: "num" }, r.minutes == null ? "–" : Math.round(r.minutes).toLocaleString("en-GB")) : null])))])),
+    h("p", { class: "tiny muted" }, A ? `Source: ${C.source}. Unit: ${C.unit}. Description, not validated.` : "Description: model-derived, not yet validated as a forecast of points.")])));
+  return C;
+}

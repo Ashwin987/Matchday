@@ -223,7 +223,9 @@ def test_homepage_stories_follow_their_numbers():
         assert f"{vs.count(v)} {words[v]}" in s2["scout"]
     assert f"{len(vs)} pre-registered designs" in s2["scout"] and "SUCCESS" not in vs
     D = pd.read_parquet(ROOT / "app" / "data" / "par_v2" / "diamonds_2025_26_v2.parquet")
-    top3 = D[D.diamond].sort_values("rank_overall").head(3)
+    import v3
+    D = D[D.diamond].sort_values("rank_overall")
+    top3 = D[[v3.gem_ok(int(p), t) for p, t in zip(D.player_id, D.team)]].head(3)   # v3.3: no player now at a big-six club (current club)
     assert [x["name"] for x in s3["analyst"]["top3"]] == top3.player_name.tolist() and all(n in s3["scout"] for n in top3.player_name)
     r = s3["analyst"]["retro"]
     if r["difference"] > 0 and r["ci95"][0] <= 0:

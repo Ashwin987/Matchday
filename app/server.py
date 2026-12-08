@@ -829,6 +829,8 @@ def plain_language():
 if (DATA / "v3" / "diamonds_pool_2025_26.parquet").exists():
     import v3 as _v3                                            # app/v3.py: story beats and plain sentences (read-only)
     _v3.register(api, sys.modules[__name__])
+    import v33 as _v33                                          # app/v33.py: position profiles, compare, players table, club values (v3.3)
+    _v33.register(api, sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------------------------- API + front end

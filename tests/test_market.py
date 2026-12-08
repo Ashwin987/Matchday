@@ -192,7 +192,8 @@ def test_app_with_and_without_market_data(tmp_path, monkeypatch):
     res = bargains.run(file=f, out=out, archive=tmp_path / "arch", cfg=cfg, today=dt.date(2026, 12, 6))
     monkeypatch.setattr(v3, "MARKET_DIR", out)
     B = c.get("/api/v3/bargains").json()
-    assert B["status"] == "ready" and len(B["rows"]) > 0 and B["tiers"] == res["tiers"]
+    assert B["status"] == "ready" and len(B["rows"]) > 0 and B["tiers"] == res["tiers_total"]       # v3.3: default = total cost (fee + wages)
+    assert c.get("/api/v3/bargains?wages=0").json()["tiers"] == res["tiers"]                       # wages off = the registered fee-only tiers
     r0 = B["rows"][0]
     assert r0["market"]["value_source"] == "TEST ONLY" and "for every £10m" in r0["scout"]
     pid = r0["player_id"]

@@ -10,10 +10,10 @@ function beatCard(b, i) {
   const a = b.analyst || {};
   const unit = (t) => h("span", { class: "small muted", style: "font-family:var(--font-body);font-size:13px" }, t);
   let big = null;
-  if (b.id === "level") big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.par38, 1, ""), unit(" pts / season vs a fringe player")]);
+  if (b.id === "level") big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.par38, 1, ""), unit(" pts / season vs a fringe player (league standard; the same at every club)")]);
   else if (b.id === "minutes" && b.label) big = h("div", { class: "big", "aria-hidden": "true" }, [h("span", { class: "gold" }, b.label.charAt(0).toUpperCase() + b.label.slice(1)),
     a.minutes != null ? unit(` ${Math.round(a.minutes / 10) * 10} min`) : null]);
-  else if (b.id === "adds" && a.club_points != null) big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.club_points, 1, "+"), unit(" pts / season")]);
+  else if (b.id === "adds" && a.club_points != null) big = h("div", { class: "big", "aria-hidden": "true" }, [num(a.club_points, 1, a.club_points >= 0 ? "+" : ""), unit(` pts / season at ${b.title.replace(/^What he adds to /, "")}`)]);
   if (b.formation_gap) big = h("div", { class: "big", "aria-hidden": "true" }, h("span", { class: "gold" }, "Formation gap"));
   const flagged = b.id === "risk" && a.flagged;
   return h("article", { class: `beat${flagged ? " flagged" : ""}`, "aria-labelledby": `beat-${b.id}` }, [
@@ -32,10 +32,11 @@ function beatCard(b, i) {
     A && a.note ? h("p", { class: "tiny muted" }, a.note) : null]);
 }
 
-async function simulator(el, O) {
+async function simulator(el, O, params) {
   const box = h("section", { class: "hero", "aria-labelledby": "sim-h" });
   const out = h("div", { "aria-live": "polite" });
-  const def = O.players.find((p) => p.player_id === 123761) || O.players[0];
+  const want = params ? +params.get("player") : 0;
+  const def = O.players.find((p) => p.player_id === want) || O.players.find((p) => p.player_id === 123761) || O.players[0];
   let player = def, club = (O.clubs.find((c) => c.team === "Arsenal") || O.clubs[0]).team_id;
   const run = async () => {
     try {
@@ -75,10 +76,10 @@ function leaders(L, M) {
     h("div", { class: "val" }, [num(r.PAR, 1), h("div", { class: "tiny muted" }, A ? `PAR v2 [${n1(r.PAR_lo)}, ${n1(r.PAR_hi)}] · ${Math.round(r.minutes)} min` : "points")])])));
 }
 
-export async function render(el) {
+export async function render(el, _rest, params) {
   const [H, O, M] = await Promise.all([get("/v3/hub"), get("/v3/sim-options"), meta()]);
   O.players.forEach((p) => { p.key = p.key || fold(p.name); });
-  await simulator(el, O);
+  await simulator(el, O, params);
   // story cards
   el.append(sectionTitle("Stories", "Start here"), h("div", { class: "grid3" }, H.stories.map((s) => h("a", { class: "story", href: s.href }, [
     h("div", { class: "kicker" }, { turnovers: "Risk vs reward", departure: "Club dependency", bargain: "Transfer Room" }[s.id]), h("h3", {}, s.title),

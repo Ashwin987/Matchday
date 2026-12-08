@@ -1,6 +1,7 @@
 import { get } from "../api.js";
 import { h } from "../svg.js";
 import { analyst, chip, kitStyle, meta, n1, n3, numList, photoSlot, sg, tabs, verdictChip } from "../ui.js";
+const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
 // TRANSFER ROOM: two tabs. "Hidden gems (by performance)" (game cards, filters, sort; the card flips to the Analyst numbers) and
 // "Bargains (value for money)" (waits for hand-entered market values; DESCRIPTIVE).
@@ -15,7 +16,8 @@ function card(r, M) {
       h("div", { style: "text-align:right" }, [h("div", { class: "display", style: "font-size:15px;letter-spacing:.06em" }, r.group), h("div", { class: "tiny muted" }, `#${r.rank_overall}`)])]),
     h("div", { style: "display:grid;place-items:center;margin:4px 0" }, photoSlot({ name: r.player_name, initials: r.initials, photo: r.photo, col, size: 76 })),
     h("h3", { style: "text-align:center;font-size:20px" }, r.player_name),
-    h("div", { class: "row", style: "justify-content:center" }, [chip(r.team, r.team_id, col), h("span", { class: "tag" }, `age ${r.age}`)]),
+    h("div", { class: "row", style: "justify-content:center" }, [r.club_now && r.club_now !== r.team ? h("span", { class: "tag" }, r.club_now) : chip(r.team, r.team_id, col), h("span", { class: "tag" }, `age ${r.age}`)]),
+    r.form_note ? h("p", { class: "tiny muted", style: "text-align:center" }, r.form_note) : null,
     h("p", { class: "small", style: "margin-top:8px" }, r.scout),
     h("p", { class: "small" }, ["Plays like: ", h("strong", {}, r.plays_like || "–")]),
     marketLine(r.market),
@@ -31,7 +33,7 @@ function card(r, M) {
       ...(r.played_900_next != null ? { "next season": r.played_900_next ? (r.top20_next ? "top 20% of position" : "not top 20%") : "under 900 min" } : {}) }),
     h("p", { class: "tiny muted", style: "margin-top:8px" }, r.market ? r.market.scout : "Value not available."),
     h("div", { style: "margin-top:8px;text-align:right" }, btn("Card"))]);
-  wrap.append(h("div", { class: "flip-in" }, [front, back]));
+  wrap.append(...nn(h("div", { class: "flip-in" }, [front, back])));
   wrap.addEventListener("transitionend", () => { const on = wrap.classList.contains("flipped"); front.setAttribute("aria-hidden", String(on)); back.setAttribute("aria-hidden", String(!on)); });
   const obs = new MutationObserver(() => { const on = wrap.classList.contains("flipped"); front.setAttribute("aria-hidden", String(on)); back.setAttribute("aria-hidden", String(!on));
     front.inert = on; back.inert = !on; });
@@ -47,80 +49,111 @@ export function marketLine(mk) {
   return h("div", { class: "small" }, [h("div", {}, mk.status === "entered" ? h("strong", {}, mk.value_text) : h("span", { class: "muted" }, mk.value_text || "Value not available")),
     mk.contract_text ? h("span", { class: `tag${mk.expiring ? " risk" : ""}` }, mk.contract_text) : null,
     mk.wage_text ? h("div", { class: "tiny muted" }, mk.wage_text) : null,
-    mk.flag && mk.flag.excluded ? h("span", { class: "tag risk" }, "Left the Premier League") : null]);
+    mk.flag && mk.flag.excluded ? h("span", { class: "tag risk" }, mk.flag.club_per_notes ? `No 2026-27 minutes — source lists him at ${mk.flag.club_per_notes}` : "No 2026-27 minutes") : null]);
 }
 
-function bargainCard(r, M) {
-  const col = M.clubs[String(r.team_id)];
-  return h("article", { class: "panel", style: kitStyle(col), "aria-label": `${r.player_name}, ${r.team}` }, [
-    h("div", { class: "row", style: "justify-content:space-between" }, [h("strong", { class: "display", style: "font-size:18px" }, r.player_name), r.tier ? h("span", { class: `tag${r.tier === "Bargain" ? " ok" : r.tier === "Premium" ? " risk" : ""}` }, r.tier) : null]),
-    h("div", { class: "row tiny muted" }, [chip(r.team, r.team_id, col), ...[M.group_noun[r.group], r.age != null ? `age ${r.age}` : null,
-      r.club_now && r.club_now !== r.team ? `2025-26 club; now at ${r.club_now}` : null].filter(Boolean).map((x) => h("span", {}, x))]),
-    marketLine(r.market), h("p", { class: "small" }, r.scout),
-    analyst() ? numList({ "forecast PAR/38": r.par38, "value for money (PAR/38 per £10m)": r.value_for_money, tier: r.tier || "–" }) : null,
-    h("a", { href: `#/player/${r.player_id}`, class: "small" }, "Player card →")]);
+// v3.3 (K2): age filter shared by bargains and hidden gems; state lives in the URL (?age_min=&age_max=)
+const AGE_BUTTONS = [["All ages", "", ""], ["Under 25", "", "24"], ["25–30", "25", "30"], ["31+", "31", ""]];
+function ageFilter(st, onChange) {
+  const btns = AGE_BUTTONS.map(([t, lo, hi]) => h("button", { type: "button", class: "ghost small", "aria-pressed": String(st.age_min === lo && st.age_max === hi),
+    onclick: () => { st.age_min = lo; st.age_max = hi; onChange(); } }, t));
+  const inp = (label, k) => h("label", { class: "small" }, [label, h("input", { type: "number", min: "15", max: "45", inputmode: "numeric", value: st[k], style: "width:64px",
+    "aria-label": label.trim(), onchange: (e) => { st[k] = e.target.value; onChange(); } })]);
+  return h("div", { class: "row", role: "group", "aria-label": "Age filter" }, [...btns, inp(" Age from ", "age_min"), inp(" to ", "age_max")]);
+}
+const m1 = (v) => (v == null ? "–" : `£${(v / 1e6).toFixed(1)}m`);
+
+function bargainRow(r, M) {
+  return h("tr", {}, [h("td", { class: "num" }, String(r.rank)),
+    h("th", { scope: "row" }, [h("a", { href: `/player/${r.player_id}` }, r.player_name), h("div", { class: "tiny muted" }, M.group_noun[r.group])]),
+    h("td", {}, [h("div", {}, r.club_now), r.form_note ? h("div", { class: "tiny muted" }, r.form_note) : null]),
+    h("td", { class: "num" }, r.age == null ? "–" : String(Math.round(r.age))),
+    h("td", { class: "num" }, r.par38 == null ? "–" : r.par38.toFixed(1)),
+    h("td", { class: "num" }, m1(r.fee_gbp)),
+    h("td", { class: "num" }, r.wage_missing ? h("span", { class: "tag tiny" }, "wage not available") : m1(r.wage_gbp)),
+    h("td", { class: "num" }, m1(r.total_gbp)),
+    h("td", { class: "num" }, h("strong", {}, r.pts_per_10m == null ? "–" : r.pts_per_10m.toFixed(2))),
+    h("td", {}, r.tier ? h("span", { class: `tag${r.tier === "Bargain" ? " ok" : r.tier === "Premium" ? " risk" : ""}` }, r.tier) : "–")]);
 }
 
-async function bargainsPanel(panel, M) {
-  const B = await get("/v3/bargains");
-  panel.append(h("h2", { style: "margin-top:0" }, B.title), h("div", { class: "row", style: "gap:8px" }, [verdictChip(B.verdict, B.verdict_plain), h("span", { class: "small muted" }, B.label)]));
-  if (B.status !== "ready") {
-    panel.append(h("div", { class: "callout", role: "status", style: "margin-top:12px" }, [h("strong", {}, B.message), h("p", { class: "small muted" }, analyst() ? B.detail : "Estimated values, contracts and wages have not been entered yet. Until then, players show \"Value not available\".")]));
-    return;
-  }
-  panel.append(h("p", { class: "small" }, `Value for money: forecast league points a season for every £10m of estimated value. Sources: ${B.sources.value}; ${B.sources.wage}.`),
-    h("p", { class: "small muted" }, B.young_note),
-    h("p", { class: "small muted" }, `${B.n_no_value} of ${B.n_pool} players in the forecast pool have no estimated value, so they cannot be ranked here. `
-      + `${B.n_left_pl} players who have left the Premier League are not listed (their cards keep the flag).`),
-    ...(analyst() ? [h("p", { class: "tiny muted" }, `Tiers: ${Object.entries(B.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}; EUR→GBP ${B.eur_to_gbp} (user setting, ${B.rate_date}).`)] : []),
-    h("div", { class: "dgrid" }, B.rows.map((r) => bargainCard(r, M))));
+async function bargainsPanel(panel, M, params) {
+  const st = { age_min: params.get("age_min") || "", age_max: params.get("age_max") || "", wages: params.get("wages") };
+  const body = h("div", { "aria-live": "polite" });
+  const draw = async () => {
+    const q = new URLSearchParams();
+    if (st.age_min) q.set("age_min", st.age_min);
+    if (st.age_max) q.set("age_max", st.age_max);
+    if (st.wages === "0") q.set("wages", "0");
+    history.replaceState(null, "", `/bargains${q.toString() ? `?${q}` : ""}`);
+    const B = await get(`/v3/bargains${q.toString() ? `?${q}` : ""}`);
+    if (B.status !== "ready") {
+      body.replaceChildren(...nn(h("div", { class: "callout", role: "status", style: "margin-top:12px" }, [h("strong", {}, B.message), h("p", { class: "small muted" }, analyst() ? B.detail : "Estimated values, contracts and wages have not been entered yet. Until then, players show \"Value not available\".")])));
+      return;
+    }
+    const wages = h("label", { class: "small" }, [h("input", { type: "checkbox", checked: B.include_wages, onchange: (e) => { st.wages = e.target.checked ? null : "0"; draw(); } }), " Include wages"]);
+    body.replaceChildren(...nn(
+      h("div", { class: "controls" }, [ageFilter(st, draw), wages]),
+      h("p", { class: "small" }, [h("strong", {}, B.showing), ". ", B.basis]),
+      h("p", { class: "small muted" }, `${B.coverage} Sources: ${B.sources.value}; ${B.sources.wage}.`),
+      h("p", { class: "small muted" }, `${B.n_left_pl} players with no 2026-27 minutes are not listed (the source lists them at another club; this could be injury).`),
+      h("p", { class: "small muted" }, B.young_note),
+      analyst() ? h("p", { class: "tiny muted" }, `Tiers: ${Object.entries(B.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}; EUR→GBP ${B.eur_to_gbp} (user setting, ${B.rate_date}). ${B.cost_rule_label || ""}`) : null,
+      h("div", { class: "tw" }, h("table", { class: "btable" }, [h("thead", {}, h("tr", {}, ["#", "Player", "Current club", "Age", "PAR/38", "Fee", "Wages a year", B.include_wages ? "Total cost" : "Cost (fee only)", "Pts per £10m", "Tier"]
+        .map((t, i) => h("th", { scope: "col", class: [0, 3, 4, 5, 6, 7, 8].includes(i) ? "num" : "" }, t)))), h("tbody", {}, B.rows.map((r) => bargainRow(r, M)))])),
+      analyst() && B.left_pl.length ? h("details", { class: "drawer" }, [h("summary", {}, `Not listed (${B.left_pl.length})`), h("ul", { class: "small" }, B.left_pl.map((x) => h("li", {}, `${x.name} (${x.club}): ${x.text}`)))]) : null));
+  };
+  panel.append(...nn(h("h2", { style: "margin-top:0" }, "Bargains (value for money)"), h("div", { class: "row", style: "gap:8px" }, [verdictChip("DESCRIPTIVE", "Description"), h("span", { class: "small muted" }, "Value for money from our forecast, estimated values (FootballTransfers) and estimated wages (Salary Sport); not validated.")]), body));
+  await draw();
 }
 
 export async function render(el, _r, params) {
   const season = params.get("season") || "2025-26";
-  const tab = params.get("tab") === "bargains" ? "bargains" : "gems";
+  const tab = location.pathname.startsWith("/bargains") || params.get("tab") === "bargains" ? "bargains" : "gems";
   const M = await meta();
   const panel = h("div", { id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${tab}` });
   const tl = tabs([["gems", "Hidden gems (by performance)"], ["bargains", "Bargains (value for money)"]], tab, (t, kb) => {
     if (t === tab) return;
-    location.hash = t === "bargains" ? "#/transfer?tab=bargains" : `#/transfer?season=${encodeURIComponent(season)}`;
+    history.pushState(null, "", t === "bargains" ? "/bargains" : `/transfer?season=${encodeURIComponent(season)}`); dispatchEvent(new PopStateEvent("popstate"));
     if (kb) setTimeout(() => { const b = document.getElementById(`tab-${t}`); if (b) b.focus(); }, 300);
   }, "Transfer Room lists");
   const inner = h("div", { class: "tabbody" });
-  panel.append(inner);
-  el.append(h("div", { class: "kicker" }, "Transfer Room"), h("h1", {}, tab === "bargains" ? "Bargains" : "Hidden gems"), tl, panel);
-  if (tab === "bargains") { await bargainsPanel(inner, M); return; }
+  panel.append(...nn(inner));
+  el.append(...nn(h("div", { class: "kicker" }, "Transfer Room"), h("h1", {}, tab === "bargains" ? "Bargains" : "Hidden gems"), tl, panel));
+  if (tab === "bargains") { await bargainsPanel(inner, M, params); return; }
   await gemsPanel(inner, season, params, M);
 }
 
 async function gemsPanel(el, season, params, M) {
-  const T = await get(`/v3/transfer?season=${encodeURIComponent(season)}`);
-  const st = { group: params.get("group") || "", age: params.get("age") || "", club: params.get("club") || "", sort: params.get("sort") || "score" };
-  el.append(h("h2", { style: "margin-top:0" }, T.title),
+  const st = { group: params.get("group") || "", club: params.get("club") || "", sort: params.get("sort") || "score", age_min: params.get("age_min") || "", age_max: params.get("age_max") || "" };
+  const q0 = () => { const q = new URLSearchParams({ season }); if (st.age_min) q.set("age_min", st.age_min); if (st.age_max) q.set("age_max", st.age_max); return q; };
+  let T = await get(`/v3/transfer?${q0()}`);
+  el.append(...nn(h("h2", { style: "margin-top:0" }, T.title),
     T.list_note ? h("p", { class: "small", style: "color:var(--gold)" }, T.list_note) : null,
     h("div", { class: "callout", role: "note" }, [h("div", { class: "row" }, [verdictChip(T.banner_verdict, T.banner_verdict_plain), h("strong", {}, T.banner)]),
       analyst() ? h("p", { class: "tiny muted" }, `${T.banner_analyst.diamonds.top20}/${T.banner_analyst.diamonds.n_900_next} hidden gems vs ${T.banner_analyst.non_diamonds.top20}/${T.banner_analyst.non_diamonds.n_900_next} others in their position's top 20% next season; difference ${sg(T.banner_analyst.difference, 2)}, 95% [${sg(T.banner_analyst.ci95[0], 2)}, ${sg(T.banner_analyst.ci95[1], 2)}]`) : null]),
-    h("p", { class: "small muted" }, analyst() ? `${T.rule} Score: ${T.score} ${T.k_note}.` : "Young players outside the big six, ranked by what our forecast says they would be worth over a fringe player of their position."));
-  const ages = [...new Set(T.rows.map((r) => r.age))].sort((a, b) => a - b);
-  const clubs = [...new Set(T.rows.map((r) => r.team))].sort();
+    h("p", { class: "small muted" }, analyst() ? `${T.rule} Score: ${T.score} ${T.k_note}. Big-six eligibility uses the CURRENT club (2026-27 rounds 1-10, else the estimated-value source).` : "Young players outside the big six (by their current club), ranked by what our forecast says they would be worth over a fringe player of their position."),
+    T.signed.length ? h("p", { class: "small" }, ["Already signed by a big-six club, so no longer listed: ", ...T.signed.map((x, i) => h("span", {}, `${i ? "; " : ""}${x.player_name} (${x.text})`))]) : null));
+  const clubs = [...new Set(T.rows.map((r) => r.club_now || r.team))].sort();
   const grid = h("div", { class: "dgrid", "aria-live": "polite" });
   const count = h("span", { class: "small muted" });
-  const draw = () => {
-    let rows = T.rows.filter((r) => (!st.group || r.group === st.group) && (!st.age || r.age <= +st.age) && (!st.club || r.team === st.club));
+  const ageBox = h("div");
+  const draw = async (refetch = false) => {
+    if (refetch) T = await get(`/v3/transfer?${q0()}`);
+    let rows = T.rows.filter((r) => (!st.group || r.group === st.group) && (!st.club || (r.club_now || r.team) === st.club));
     const key = { score: (r) => -r.score_par38, age: (r) => r.age, ovr: (r) => -(r.ovr ?? -1), name: (r) => r.player_name }[st.sort];
     rows = rows.slice().sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
-    grid.replaceChildren(...rows.map((r) => card(r, M)));
-    count.textContent = `${rows.length} of ${T.rows.length} hidden gems`;
-    history.replaceState(null, "", `#/transfer?${new URLSearchParams({ season, ...Object.fromEntries(Object.entries(st).filter(([, v]) => v)) })}`);
+    grid.replaceChildren(...nn(...rows.map((r) => card(r, M))));
+    count.textContent = `Showing ${rows.length} of ${T.n_all} hidden gems`;
+    ageBox.replaceChildren(...nn(ageFilter(st, () => draw(true))));
+    history.replaceState(null, "", `/transfer?${new URLSearchParams({ season, ...Object.fromEntries(Object.entries(st).filter(([, v]) => v)) })}`);
   };
   const sel = (label, k, opts) => h("label", {}, [label, h("select", { onchange: (e) => { st[k] = e.target.value; draw(); } }, opts.map(([v, t]) => h("option", { value: v, selected: String(v) === String(st[k]) }, t)))]);
-  el.append(h("div", { class: "controls", role: "group", "aria-label": "Filter and sort" }, [
+  el.append(...nn(h("div", { class: "controls", role: "group", "aria-label": "Filter and sort" }, [
     sel("Position", "group", [["", "all"], ...["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"].map((g) => [g, M.group_noun[g]])]),
-    sel("Age up to", "age", [["", "any"], ...ages.map((a) => [a, String(a)])]),
     sel("Club", "club", [["", "all"], ...clubs.map((c) => [c, c])]),
     sel("Sort", "sort", [["score", "forecast value"], ["ovr", "OVR"], ["age", "youngest"], ["name", "name"]]),
-    h("label", {}, ["List", h("select", { onchange: (e) => { location.hash = `#/transfer?season=${encodeURIComponent(e.target.value)}`; } },
-      T.seasons.map((x) => h("option", { value: x, selected: x === season }, x)))]), count]));
-  el.append(grid);
-  draw();
+    h("label", {}, ["List", h("select", { onchange: (e) => { history.pushState(null, "", `/transfer?season=${encodeURIComponent(e.target.value)}`); dispatchEvent(new PopStateEvent("popstate")); } },
+      T.seasons.map((x) => h("option", { value: x, selected: x === season }, x)))]), count]), ageBox));
+  el.append(...nn(grid));
+  await draw();
 }

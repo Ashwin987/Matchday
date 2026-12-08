@@ -1,0 +1,508 @@
+{
+ "note": "App v3.3 single label map (src/metric_labels_v33.py); every metric key in app/data/positions_v31/relevance_final.json",
+ "categories": [
+  "Ball-winning",
+  "Aerial & box defending",
+  "Progression",
+  "Creation",
+  "Shooting",
+  "Dribbling",
+  "Goalkeeping",
+  "Risks",
+  "Context"
+ ],
+ "metrics": {
+  "aerial_above_exp_p90": {
+   "label": "Headers won above expected per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "Aerial duels he wins per 90 beyond what an average player would win in the same duels (xDuel model)"
+  },
+  "aerial_above_exp_per_duel": {
+   "label": "Header win rate above expected (points per 100 duels)",
+   "unit": "per100",
+   "category": "Aerial & box defending",
+   "meaning": "How much more often he wins an aerial duel than an average player would in the same duel (xDuel model)"
+  },
+  "aerial_win_pct": {
+   "label": "Headers won (%)",
+   "unit": "pct",
+   "category": "Aerial & box defending",
+   "meaning": "share of his aerial duels he wins"
+  },
+  "aerials_opp_box_won_p90": {
+   "label": "Headers won in the opponent box per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "Aerials won in the opponent box in an average 90 minutes on the pitch"
+  },
+  "aerials_own_box_won_p90": {
+   "label": "Headers won in own box per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "headers he wins inside his own box"
+  },
+  "aerials_won_p90": {
+   "label": "Headers won per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "Aerials won in an average 90 minutes on the pitch"
+  },
+  "ball_winning_value_p90": {
+   "label": "Value of balls won per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "value of the possessions he wins back"
+  },
+  "box_touches_p90": {
+   "label": "Touches in the opponent box per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "Touches in the opponent box in an average 90 minutes on the pitch"
+  },
+  "clearances_own_box_p90": {
+   "label": "Clearances in own box per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "clearances from inside his own box"
+  },
+  "clearances_p90": {
+   "label": "Clearances per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "Clearances in an average 90 minutes on the pitch"
+  },
+  "clearances_padj": {
+   "label": "Clearances per 90 (adjusted for possession)",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "Clearances per 1,000 opponent touches, so players whose team defends less are not penalised"
+  },
+  "crosses_p90": {
+   "label": "Crosses per 90",
+   "unit": "per90",
+   "category": "Creation",
+   "meaning": "Crosses in an average 90 minutes on the pitch"
+  },
+  "def_actions_own_box_p90": {
+   "label": "Defensive actions in own box per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "tackles, interceptions, clearances and blocks inside his own box"
+  },
+  "def_actions_own_box_padj": {
+   "label": "Defensive actions in own box per 90 (adjusted for possession)",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "defensive actions inside his own box, adjusted for possession"
+  },
+  "dribbled_past_above_exp_p90": {
+   "label": "Times dribbled past above expected per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "How often per 90 he is dribbled past beyond what an average defender facing the same take-ons would be"
+  },
+  "dribbled_past_p90": {
+   "label": "Times dribbled past per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "How often per 90 an opponent dribbles past him"
+  },
+  "errors_goal_p90": {
+   "label": "Errors leading to a goal per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "Mistakes per 90 that lead straight to a goal against"
+  },
+  "errors_shot_p90": {
+   "label": "Errors leading to a shot per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "Mistakes per 90 that hand the opponent a shot"
+  },
+  "fouls_p90": {
+   "label": "Fouls committed per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Fouls he commits per 90"
+  },
+  "gains_p90": {
+   "label": "Value gained per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "value his successful actions add to his team's chance of scoring, per 90"
+  },
+  "gk_claims_punches_p90": {
+   "label": "Claims and punches per 90",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "crosses he catches or punches away"
+  },
+  "gk_cross_claim_rate": {
+   "label": "Crosses claimed (%)",
+   "unit": "pct",
+   "category": "Goalkeeping",
+   "meaning": "Share of crosses into his box that he catches or punches"
+  },
+  "gk_goals_prevented_model_p90": {
+   "label": "Goals prevented per 90 (experimental model)",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "Goals prevented per 90 using the PSxG model that was not kept; exploratory only"
+  },
+  "gk_goals_prevented_p90": {
+   "label": "Goals prevented per 90",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "Post-shot expected goals faced minus goals conceded per 90; noisy over one season"
+  },
+  "gk_goals_prevented_per_sot": {
+   "label": "Goals prevented per 100 shots on target",
+   "unit": "per100",
+   "category": "Goalkeeping",
+   "meaning": "Goals he prevents beyond expectations per 100 shots on target faced; noisy over one season"
+  },
+  "gk_goals_prevented_v2model_p90": {
+   "label": "Goals prevented per 90 (shot-quality model v2)",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "goals he kept out beyond what the shots on target were worth (newer shot model)"
+  },
+  "gk_launch_share": {
+   "label": "Passes kicked long (%)",
+   "unit": "pct",
+   "category": "Goalkeeping",
+   "meaning": "Share of his passes that are long balls; describes style"
+  },
+  "gk_long_pcoe_per100": {
+   "label": "Long-pass completion above expected (per 100 long passes)",
+   "unit": "per100",
+   "category": "Goalkeeping",
+   "meaning": "The goalkeeper's long passes completed per 100 beyond what the xPass model expects"
+  },
+  "gk_prog_passes_p90": {
+   "label": "Progressive passes per 90",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "Progressive passes in an average 90 minutes on the pitch"
+  },
+  "gk_psxg_p90": {
+   "label": "Shot quality faced on target per 90",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "Post-shot expected goals of the shots on target he faces per 90"
+  },
+  "gk_save_pct_vs_exp": {
+   "label": "Save rate above expected (%)",
+   "unit": "pct",
+   "category": "Goalkeeping",
+   "meaning": "His save percentage minus the save percentage expected from the shots he faced"
+  },
+  "gk_sot_faced_p90": {
+   "label": "Shots on target faced per 90",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "Shots on target faced in an average 90 minutes on the pitch"
+  },
+  "gk_sweeper_outside_p90": {
+   "label": "Actions outside the box per 90",
+   "unit": "per90",
+   "category": "Goalkeeping",
+   "meaning": "Defensive actions he makes outside his box per 90; describes style more than quality"
+  },
+  "goals_minus_xg_p90": {
+   "label": "Goals above expected per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "Non-penalty goals minus expected goals per 90; noisy over one season"
+  },
+  "ground_above_exp_p90": {
+   "label": "Ground duels won above expected per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Ground duels he wins per 90 beyond what an average player would in the same duels (xDuel model)"
+  },
+  "headed_clearance_share": {
+   "label": "Clearances made with the head (%)",
+   "unit": "pct",
+   "category": "Aerial & box defending",
+   "meaning": "Headed clearances, as a percentage of the relevant actions"
+  },
+  "high_regains_p90": {
+   "label": "High regains (won back in the final third) per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "High regains (final-third wins) in an average 90 minutes on the pitch"
+  },
+  "high_regains_padj": {
+   "label": "High regains per 90 (adjusted for possession)",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "balls he wins back in the final third, adjusted for how much his team has the ball"
+  },
+  "interceptions_own_half_p90": {
+   "label": "Interceptions in own half per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "passes he cuts out in his own half"
+  },
+  "interceptions_p90": {
+   "label": "Interceptions per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Interceptions in an average 90 minutes on the pitch"
+  },
+  "interceptions_padj": {
+   "label": "Interceptions per 90 (adjusted for possession)",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Interceptions per 1,000 opponent touches, so players whose team defends less are not penalised"
+  },
+  "key_passes_open_p90": {
+   "label": "Open-play key passes per 90",
+   "unit": "per90",
+   "category": "Creation",
+   "meaning": "passes that set up a shot in open play"
+  },
+  "key_passes_setpiece_p90": {
+   "label": "Set-piece key passes per 90",
+   "unit": "per90",
+   "category": "Creation",
+   "meaning": "corners and free kicks that set up a shot"
+  },
+  "losses_size_p90": {
+   "label": "Value lost per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "value his failed actions cost his team, per 90"
+  },
+  "np_shots_p90": {
+   "label": "Non-penalty shots per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "Non-penalty shots in an average 90 minutes on the pitch"
+  },
+  "npxg_p90": {
+   "label": "Non-penalty expected goals per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "Expected goals of his non-penalty shots per 90: how good his chances were, not whether they went in"
+  },
+  "passes_final_third_p90": {
+   "label": "Passes into the final third per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "Passes into the final third in an average 90 minutes on the pitch"
+  },
+  "passes_into_box_p90": {
+   "label": "Passes into the box per 90",
+   "unit": "per90",
+   "category": "Creation",
+   "meaning": "Passes into the box in an average 90 minutes on the pitch"
+  },
+  "pcoe_long_per100": {
+   "label": "Long-pass completion above expected (per 100 long passes)",
+   "unit": "per100",
+   "category": "Progression",
+   "meaning": "Long passes completed per 100 beyond what the xPass model expects"
+  },
+  "pcoe_per100": {
+   "label": "Pass completion above expected (per 100 passes)",
+   "unit": "per100",
+   "category": "Progression",
+   "meaning": "Passes completed per 100 beyond what the xPass model expects given how hard his passes were"
+  },
+  "prog_carries_p90": {
+   "label": "Progressive carries per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "Progressive carries in an average 90 minutes on the pitch"
+  },
+  "prog_passes_p90": {
+   "label": "Progressive passes per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "Progressive passes in an average 90 minutes on the pitch"
+  },
+  "promising_above_exp_p90": {
+   "label": "Promising attacks ended above expected per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "promising attacks he ended, compared with what his situations would predict"
+  },
+  "promising_ended_p90": {
+   "label": "Promising attacks ended by his loss per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "attacks that reached a dangerous area and ended with his lost ball or failed action"
+  },
+  "pv_carrying_p90": {
+   "label": "Carrying value per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "Possession value his carries with the ball add per 90"
+  },
+  "pv_defending_p90": {
+   "label": "Defending value per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Total possession value of his defensive actions per 90"
+  },
+  "pv_dribbling_p90": {
+   "label": "Dribbling value per 90",
+   "unit": "per90",
+   "category": "Dribbling",
+   "meaning": "Possession value his take-ons add per 90"
+  },
+  "pv_passing_p90": {
+   "label": "Passing value per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "Possession value his passes add per 90: how much more likely his team is to score after them"
+  },
+  "pv_shooting_p90": {
+   "label": "Shooting value per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "Possession value of his shots per 90 (a shot's chance of scoring compared with the attack it ended)"
+  },
+  "recoveries_final_p90": {
+   "label": "Recoveries in final third per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Recoveries in final third in an average 90 minutes on the pitch"
+  },
+  "recoveries_mid_p90": {
+   "label": "Recoveries in middle third per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Recoveries in middle third in an average 90 minutes on the pitch"
+  },
+  "recoveries_own_p90": {
+   "label": "Recoveries in own third per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Recoveries in own third in an average 90 minutes on the pitch"
+  },
+  "recoveries_p90": {
+   "label": "Ball recoveries per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Ball recoveries in an average 90 minutes on the pitch"
+  },
+  "recoveries_padj": {
+   "label": "Ball recoveries per 90 (adjusted for possession)",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Ball recoveries per 1,000 opponent touches, so players whose team defends less are not penalised"
+  },
+  "sca_p90": {
+   "label": "Shot-creating actions per 90",
+   "unit": "per90",
+   "category": "Creation",
+   "meaning": "Actions (passes, take-ons, fouls won) that lead directly to a shot, per 90"
+  },
+  "set_piece_npxg_p90": {
+   "label": "Set-piece expected goals per 90",
+   "unit": "per90",
+   "category": "Shooting",
+   "meaning": "quality of the chances he gets from set pieces"
+  },
+  "shots_blocked_p90": {
+   "label": "Shots blocked per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "Shots blocked in an average 90 minutes on the pitch"
+  },
+  "tackles_won_p90": {
+   "label": "Tackles won per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Tackles won in an average 90 minutes on the pitch"
+  },
+  "tackles_won_padj": {
+   "label": "Tackles won per 90 (adjusted for possession)",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Tackles won per 1,000 opponent touches, so players whose team defends less are not penalised"
+  },
+  "take_on_success": {
+   "label": "Take-ons completed (%)",
+   "unit": "pct",
+   "category": "Dribbling",
+   "meaning": "Take-on success: the share of his attempts that succeed"
+  },
+  "take_ons_p90": {
+   "label": "Take-ons attempted per 90",
+   "unit": "per90",
+   "category": "Dribbling",
+   "meaning": "Take-ons attempted in an average 90 minutes on the pitch"
+  },
+  "threat_removed_p90": {
+   "label": "Danger stopped per 90",
+   "unit": "per90",
+   "category": "Ball-winning",
+   "meaning": "Possession value his tackles, interceptions and clearances take away from the opponent's attack, per 90"
+  },
+  "turnover_cost_mid_third_p90": {
+   "label": "Turnover cost in middle third per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "the danger of balls he loses in the middle third"
+  },
+  "turnover_cost_own_half_p90": {
+   "label": "Turnover cost in own half per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "the danger of balls he loses in his own half"
+  },
+  "turnover_cost_own_third_p90": {
+   "label": "Turnover cost in own third per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "the danger of balls he loses in his own third"
+  },
+  "turnover_cost_p90": {
+   "label": "Turnover cost per 90",
+   "unit": "per90",
+   "category": "Risks",
+   "meaning": "the danger his lost balls hand the opponent (expected goals conceded), per 90"
+  },
+  "turnover_cost_per100": {
+   "label": "Turnover cost per 100 touches",
+   "unit": "per100",
+   "category": "Risks",
+   "meaning": "the danger his lost balls hand the opponent, per 100 touches"
+  },
+  "turnovers_p90": {
+   "label": "Ball losses per 90",
+   "unit": "per90",
+   "category": "Progression",
+   "meaning": "How many times per 90 he loses the ball through a failed pass, take-on, miscontrol or being dispossessed"
+  },
+  "unusualness": {
+   "label": "Unusual profile (distance from the typical player of his position)",
+   "unit": "score",
+   "category": "Context",
+   "meaning": "how far his mix of actions is from the typical player of his position"
+  },
+  "xa_p90": {
+   "label": "Expected assists per 90",
+   "unit": "per90",
+   "category": "Creation",
+   "meaning": "Expected goals of the shots his passes set up, per 90 (non-penalty)"
+  },
+  "xg_blocked_p90": {
+   "label": "Expected goals blocked per 90",
+   "unit": "per90",
+   "category": "Aerial & box defending",
+   "meaning": "xG blocked in an average 90 minutes on the pitch"
+  },
+  "xg_per_shot": {
+   "label": "Expected goals per shot",
+   "unit": "ratio",
+   "category": "Shooting",
+   "meaning": "The average expected-goal value of his non-penalty shots"
+  }
+ }
+}

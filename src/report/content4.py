@@ -144,7 +144,10 @@ def market(doc, P):
           f"and valued at no more than £{P.rx(B, 'rules/tiers/Bargain', r'GBP (\d+)m')}m are Bargains. Players in the bottom quarter, or valued "
           f"above £{P.rx(B, 'rules/tiers/Premium', r'GBP (\d+)m')}m, are Premium. Players with a forecast at or below zero are 'not recommended on "
           f"performance'. Contracts with at most {P.v(B, 'rules/contract/expiring_if_months_at_most', 'd')} months left are flagged as expiring. "
-          f"Wages are shown as an annual estimate and never enter the score. Euro values are converted at a fixed rate the user sets with its date; "
+          f"Under the registered rule wages were cost context only. A later user setting (App v3.3, outside the rules hash) makes the default "
+          f"ranking points per £10m of total cost: estimated value plus a full year of the estimated gross weekly wage, with the same quartile tiers on "
+          f"that figure and the price limits still on the fee; a missing wage ranks on the fee alone, and an 'Include wages' switch returns to "
+          f"the registered fee-only ranking. Euro values are converted at a fixed rate the user sets with its date; "
           f"scoring refuses to run until it is set. The list is DESCRIPTIVE.")
     doc.table("template", "Market-value template: players per priority (one: hidden-gem-eligible in 2025-26; two: leading players by PAR v2 not already "
               "listed; three: the current top two per position group at every club, not already listed).", ["Priority", "Players"],

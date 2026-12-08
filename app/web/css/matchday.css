@@ -406,3 +406,38 @@ body[data-page="home"] .foot { display: none; }
 .mchart .ci { stroke: var(--text); stroke-width: 2; } .mchart .pt { fill: var(--gold); }
 .mchart .cl { stroke: var(--gold); stroke-width: 1.5; fill: none; } .mchart .box { fill: none; stroke: var(--line); }
 .relm h4 { margin: 12px 0 4px; }
+
+/* v3.3: position profiles, compare, players table, club values, bargains table */
+.pbar-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 90px; }
+.pbar { display: inline-block; width: 90px; height: 7px; border-radius: 4px; background: var(--line); overflow: hidden; vertical-align: middle; }
+.pbar i { display: block; height: 100%; border-radius: 4px; background: var(--gold); }
+.pbar.hi i { background: var(--good); }
+.pbar.mid i { background: var(--gold); }
+.pbar.lo i { background: var(--bad); }
+.pbar.ctx i { background: var(--neutral); }
+.pnum { min-width: 22px; text-align: right; color: var(--muted); }
+.mcat h3 { margin: 16px 0 6px; font-size: 15px; }
+.mlist { display: grid; gap: 2px; }
+.mrow { display: grid; grid-template-columns: minmax(180px, 2.2fr) 80px 130px minmax(110px, 1fr); gap: 4px 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.mrow .mmean { grid-column: 1 / -1; }
+.mrow.noisy { opacity: .85; }
+.mrow .mlab { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mval { text-align: right; font-variant-numeric: tabular-nums; }
+.plist { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.pline .pbar { width: 100%; max-width: 220px; }
+.ovr-note { margin-top: 6px; max-width: 640px; }
+table.cmp td.leader { background: var(--gold-soft); font-weight: 600; }
+table.cmp tr.ctxrow th { color: var(--muted); }
+table.cmp td .pbar, table.ptable td .pbar { width: 70px; }
+table.ptable th button, table.ptable th button.ghost { font-size: 12px; padding: 2px 4px; text-align: right; white-space: normal; }
+table.ptable th.sorted button { color: var(--gold); }
+tr.rowlink { cursor: pointer; }
+tr.rowlink:hover, tr.rowlink:focus { background: var(--raised); outline: none; }
+table.cvt tr.current { background: var(--gold-soft); }
+table.cvt tr.gap td { color: var(--muted); }
+table.btable td, table.btable th { white-space: nowrap; }
+@media (max-width: 640px) {
+  .mrow { grid-template-columns: 1fr 70px; }
+  .mrow .pbar-wrap, .mrow .mrel { grid-column: 1 / -1; }
+}
+button.ghost[aria-pressed="true"] { background: var(--blue); color: var(--bg); border-color: var(--blue); }

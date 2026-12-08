@@ -3,7 +3,9 @@
     python src/bargains.py            runs only if data/market/market_values.csv exists, the check passes and the EUR->GBP rate is set;
                                       archives app/data/market/ (sha256) to app/data_archive/pre_bargains/<UTC>/ and writes app/data/market/bargains.json
 
-DESCRIPTIVE: no validation claim. Wages are cost context only (annual, 'estimate'), never part of the score. Players by player_id.
+DESCRIPTIVE: no validation claim. Players by player_id. Registered rule: wages are cost context only. v3.3 user setting
+(config/bargains.json user_settings.total_cost, outside settings_sha256): also ranks by total cost = fee + weekly wage x 52 (tier_total,
+value_for_money_total); the fee-only figures (tier, value_for_money) are still written.
 """
 import datetime as dt
 import hashlib
@@ -120,24 +122,33 @@ def score(df: pd.DataFrame, body: dict, flags: dict | None = None) -> dict:
             e["forecast_basis"] = "M0 forecast" if bool(F.loc[pid, "m0_ok"]) and F.loc[pid, "group"] != "GK" else "shrunk own value (no M0 forecast)"
             if mv:
                 e["value_for_money"] = e["par38"] / (e["market_value_gbp"] / TEN_M)
+                wage = e.get("annual_wage_gbp")                           # v3.3 user setting: total cost = fee + weekly wage x 52 (gross)
+                e["total_cost_gbp"] = e["market_value_gbp"] + (wage or 0.0)
+                e["wage_missing"] = not wage
+                e["value_for_money_total"] = e["par38"] / (e["total_cost_gbp"] / TEN_M)
         out[pid] = e
     tierable = [e for e in out.values() if "value_for_money" in e and e["par38"] > 0 and not e.get("excluded")]   # v3.2: left the PL -> not ranked
     for e in out.values():
         if "market_value_gbp" in e and "par38" in e and e["par38"] <= 0 and not e.get("excluded"):
-            e["tier"] = "Not recommended on performance"
-    if tierable:
-        v = np.array([e["value_for_money"] for e in tierable])
+            e["tier"] = e["tier_total"] = "Not recommended on performance"
+
+    def tiers_by(field, tier_key):
+        if not tierable:
+            return None, None
+        v = np.array([e[field] for e in tierable])
         q25, q75 = float(np.percentile(v, 25)), float(np.percentile(v, 75))
         for e in tierable:
-            gbp = e["market_value_gbp"]
-            if e["value_for_money"] <= q25 or gbp > 80 * 1_000_000:
-                e["tier"] = "Premium"
-            elif e["value_for_money"] >= q75 and gbp <= 40 * 1_000_000:
-                e["tier"] = "Bargain"
+            gbp = e["market_value_gbp"]                                 # the GBP 40m / 80m price limits stay on the fee
+            if e[field] <= q25 or gbp > 80 * 1_000_000:
+                e[tier_key] = "Premium"
+            elif e[field] >= q75 and gbp <= 40 * 1_000_000:
+                e[tier_key] = "Bargain"
             else:
-                e["tier"] = "Fair price"
-    else:
-        q25 = q75 = None
+                e[tier_key] = "Fair price"
+        return q25, q75
+
+    q25, q75 = tiers_by("value_for_money", "tier")                     # registered rule: fee only
+    tq25, tq75 = tiers_by("value_for_money_total", "tier_total")       # v3.3 user setting: fee + 52 x weekly wage
     for e in out.values():
         if "value_for_money" in e:
             e["plain"] = f"about {e['value_for_money']:.1f} league points a season for every £10m"
@@ -145,7 +156,14 @@ def score(df: pd.DataFrame, body: dict, flags: dict | None = None) -> dict:
     for e in out.values():
         if "tier" in e:
             tiers[e["tier"]] = tiers.get(e["tier"], 0) + 1
+    tiers_total = {}
+    for e in out.values():
+        if "tier_total" in e:
+            tiers_total[e["tier_total"]] = tiers_total.get(e["tier_total"], 0) + 1
+    tc = body["user_settings"].get("total_cost", {})
     return {"settings_sha256": body["settings_sha256"], "eur_to_gbp": r, "rate_date": rdate, "quartiles": {"q25": q25, "q75": q75},
+            "quartiles_total": {"q25": tq25, "q75": tq75}, "tiers_total": tiers_total,
+            "include_wages_default": bool(tc.get("include_wages_default", False)), "total_cost_rule": tc.get("rule"), "total_cost_label": tc.get("label"),
             "tiers": tiers, "n_with_value": sum(1 for e in out.values() if "market_value_gbp" in e), "verdict": "DESCRIPTIVE",
             "n_excluded_left_pl": sum(1 for e in out.values() if e.get("excluded")),
             "sources": {"value": "Estimated value (FootballTransfers ETV)", "wage": "Estimated wage (Salary Sport)",
