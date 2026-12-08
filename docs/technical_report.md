@@ -1394,6 +1394,7 @@ Table 43 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 82c8c2c | 2026-12-07 | Report rebuilt at final commit |
 | 8dda9d9 | 2026-12-07 | Final audit: correct the wording-fix count in the summary (document only) |
 | f35ae6a | 2026-12-08 | v4 pre-registration: game state config and score-adjustment test (before results) |
+| 74bf63f | 2026-12-08 | v4: game state, team behaviour by state (shots + xG), Teams & styles (clusters, manager changes), score-adjusted ratings (CV test), exploratory player game-state view |
 
 Table 44 is generated from the repository at build time.
 
@@ -1534,4 +1535,4 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 10 Game state and team style | 374 | config/game_state_prereg_v1.json, config/game_state_v1.json, data/game_state/, data/teams_v4/ |
 | 11 Discussion | 1 | app/data/ |
 | 12 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 519 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 522 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
