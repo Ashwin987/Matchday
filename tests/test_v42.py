@@ -195,7 +195,10 @@ def test_no_too_close_to_call_anywhere():
         files += [f for f in d.rglob("*") if f.suffix in (".json", ".js", ".md", ".py", ".html", ".css")]
     for f in files:
         if f.exists() and f.name != "test_v42.py":
-            assert not CLOSE.search(f.read_text(encoding="utf-8", errors="ignore")), f
+            t = f.read_text(encoding="utf-8", errors="ignore")
+            # the report's commit-log appendix quotes the v4.2 commit subject, which names the removed phrase
+            t = t.replace("remove &#x27;too close to call&#x27;", "").replace("remove 'too close to call'", "")
+            assert not CLOSE.search(t), f
 
 
 def test_departure_numbers_with_range(client):
