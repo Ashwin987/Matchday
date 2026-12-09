@@ -1,0 +1,1074 @@
+{
+ "rules": {
+  "name": "OVR v2: position-specific overall rating",
+  "label": "descriptive rating; weights are a design choice set before results",
+  "written": "2026-12-08, before any OVR v2 value was computed",
+  "source_matrix": {
+   "file": "data/positions/relevance_final.json",
+   "settings_sha256": "f0b42c1063aa37def92b63e716361f10dc15f50055db4bfe8520da6a07e1051e",
+   "rule": "areas use only the group's USED measures with role strength or risk (never noisy, not relevant or context measures); where both the per-90 and the opponent-touch-adjusted (per 1,000 opponent touches, *_padj) version of a measure are USED for the group, only the adjusted one is used"
+  },
+  "on_ball_value": {
+   "metric": "value_p90",
+   "definition": "pv-v1.2 value per 90 (the old OVR's input, data/par/ratings.parquet value_p90); named an area in the brief, so it is used although it is not in the USED matrix"
+  },
+  "groups": {
+   "GK": {
+    "areas": [
+     {
+      "key": "shot_stopping",
+      "label": "Shot-stopping",
+      "weight": 40,
+      "measures": [
+       {
+        "metric": "gk_goals_prevented_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       },
+       {
+        "metric": "gk_goals_prevented_per_sot",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       }
+      ]
+     },
+     {
+      "key": "distribution",
+      "label": "Distribution",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "passes_final_third_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8458325043778538
+       },
+       {
+        "metric": "gk_long_pcoe_per100",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7422402280713924
+       },
+       {
+        "metric": "gk_prog_passes_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.827542436851196
+       }
+      ]
+     },
+     {
+      "key": "claiming_sweeping",
+      "label": "Claiming and sweeping",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "gk_cross_claim_rate",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6580673491532395
+       },
+       {
+        "metric": "gk_claims_punches_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4689597313734259
+       },
+       {
+        "metric": "gk_sweeper_outside_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7680367174150032
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Errors",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "errors_shot_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.4794595593304545
+       }
+      ]
+     }
+    ],
+    "not_used": {}
+   },
+   "CB": {
+    "areas": [
+     {
+      "key": "ball_winning",
+      "label": "Ball-winning",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "tackles_won_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6494275057072607
+       },
+       {
+        "metric": "interceptions_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6287011211427573
+       },
+       {
+        "metric": "recoveries_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5768116372742318
+       },
+       {
+        "metric": "interceptions_own_half_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6297451509606318
+       }
+      ]
+     },
+     {
+      "key": "aerial_box",
+      "label": "Aerial and box defending",
+      "weight": 30,
+      "measures": [
+       {
+        "metric": "aerials_won_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9108798778421556
+       },
+       {
+        "metric": "aerial_win_pct",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7002144687390061
+       },
+       {
+        "metric": "aerial_above_exp_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7487487703986013
+       },
+       {
+        "metric": "aerial_above_exp_per_duel",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7090508445577154
+       },
+       {
+        "metric": "clearances_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8361657921053521
+       },
+       {
+        "metric": "clearances_own_box_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8052154217815835
+       },
+       {
+        "metric": "def_actions_own_box_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7819782426395359
+       },
+       {
+        "metric": "aerials_own_box_won_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5014820948029766
+       },
+       {
+        "metric": "shots_blocked_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.752175087557558
+       },
+       {
+        "metric": "xg_blocked_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6001647673640499
+       }
+      ]
+     },
+     {
+      "key": "passing_progression",
+      "label": "Passing and progression",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "prog_passes_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8974282235849479
+       },
+       {
+        "metric": "passes_final_third_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8995118284745516
+       },
+       {
+        "metric": "pv_passing_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8232315206532963
+       }
+      ]
+     },
+     {
+      "key": "on_ball_value",
+      "label": "On-ball value",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Risks",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "dribbled_past_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.5077064129472412
+       },
+       {
+        "metric": "turnover_cost_own_third_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.45729350537432645
+       }
+      ]
+     }
+    ],
+    "not_used": {
+     "tackles_won_p90": "per-90 version; the opponent-touch-adjusted tackles_won_padj (per 1,000 opponent touches) is used instead",
+     "interceptions_p90": "per-90 version; the opponent-touch-adjusted interceptions_padj (per 1,000 opponent touches) is used instead",
+     "clearances_p90": "per-90 version; the opponent-touch-adjusted clearances_padj (per 1,000 opponent touches) is used instead",
+     "aerials_opp_box_won_p90": "attacking set-piece threat; none of the centre-back areas in the brief covers it",
+     "def_actions_own_box_p90": "per-90 version; the opponent-touch-adjusted def_actions_own_box_padj (per 1,000 opponent touches) is used instead",
+     "set_piece_npxg_p90": "attacking set-piece threat; none of the centre-back areas in the brief covers it"
+    }
+   },
+   "FB": {
+    "areas": [
+     {
+      "key": "defending",
+      "label": "Defending",
+      "weight": 30,
+      "measures": [
+       {
+        "metric": "tackles_won_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5115363554945508
+       },
+       {
+        "metric": "interceptions_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4854354000176556
+       },
+       {
+        "metric": "recoveries_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8664310968244017
+       },
+       {
+        "metric": "aerials_won_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8663430374095875
+       },
+       {
+        "metric": "aerial_above_exp_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5452887983723758
+       }
+      ]
+     },
+     {
+      "key": "progression",
+      "label": "Progression",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "prog_passes_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8741264498598056
+       },
+       {
+        "metric": "prog_carries_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9286362853109223
+       },
+       {
+        "metric": "passes_final_third_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8678688994564707
+       },
+       {
+        "metric": "pv_passing_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7436160281202727
+       },
+       {
+        "metric": "pv_carrying_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7917144165797618
+       }
+      ]
+     },
+     {
+      "key": "creation",
+      "label": "Creation",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "passes_into_box_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5654206375268152
+       },
+       {
+        "metric": "crosses_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9322129728382316
+       },
+       {
+        "metric": "xa_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6280820768437724
+       },
+       {
+        "metric": "sca_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7036798563393993
+       },
+       {
+        "metric": "key_passes_open_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5185225275990774
+       },
+       {
+        "metric": "box_touches_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8717256388268911
+       }
+      ]
+     },
+     {
+      "key": "on_ball_value",
+      "label": "On-ball value",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Risks",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "dribbled_past_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.7069302838986247
+       },
+       {
+        "metric": "turnover_cost_own_half_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.6744043483988901
+       }
+      ]
+     }
+    ],
+    "not_used": {
+     "recoveries_p90": "per-90 version; the opponent-touch-adjusted recoveries_padj (per 1,000 opponent touches) is used instead",
+     "gains_p90": "value gained is the positive half of on-ball value (pv-v1.2); on-ball value has its own area (and strikers' weights have none), so it is not counted again"
+    }
+   },
+   "DM/CM": {
+    "areas": [
+     {
+      "key": "ball_winning",
+      "label": "Ball-winning",
+      "weight": 30,
+      "measures": [
+       {
+        "metric": "tackles_won_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7418014324585079
+       },
+       {
+        "metric": "interceptions_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5383727275043656
+       },
+       {
+        "metric": "recoveries_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8291206535352195
+       },
+       {
+        "metric": "recoveries_mid_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6837036933413979
+       },
+       {
+        "metric": "high_regains_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7169281308993031
+       },
+       {
+        "metric": "ball_winning_value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.5875703306194826
+       }
+      ]
+     },
+     {
+      "key": "progression",
+      "label": "Progression",
+      "weight": 30,
+      "measures": [
+       {
+        "metric": "prog_passes_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.901846336699375
+       },
+       {
+        "metric": "prog_carries_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9065720103332198
+       },
+       {
+        "metric": "passes_final_third_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8956052708948443
+       },
+       {
+        "metric": "pcoe_per100",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6491628594524759
+       },
+       {
+        "metric": "pv_passing_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8208310411369398
+       },
+       {
+        "metric": "pv_carrying_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8625899082252578
+       }
+      ]
+     },
+     {
+      "key": "creation",
+      "label": "Creation",
+      "weight": 15,
+      "measures": [
+       {
+        "metric": "passes_into_box_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8753379939718655
+       },
+       {
+        "metric": "xa_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7779050948454774
+       },
+       {
+        "metric": "sca_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9004180624922296
+       },
+       {
+        "metric": "key_passes_open_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7694383869745642
+       }
+      ]
+     },
+     {
+      "key": "on_ball_value",
+      "label": "On-ball value",
+      "weight": 15,
+      "measures": [
+       {
+        "metric": "value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Risks",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "dribbled_past_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.6834764399523132
+       },
+       {
+        "metric": "turnover_cost_own_third_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.5213974516665445
+       },
+       {
+        "metric": "turnover_cost_mid_third_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.8213911145115975
+       }
+      ]
+     }
+    ],
+    "not_used": {
+     "tackles_won_p90": "per-90 version; the opponent-touch-adjusted tackles_won_padj (per 1,000 opponent touches) is used instead",
+     "interceptions_p90": "per-90 version; the opponent-touch-adjusted interceptions_padj (per 1,000 opponent touches) is used instead",
+     "recoveries_p90": "per-90 version; the opponent-touch-adjusted recoveries_padj (per 1,000 opponent touches) is used instead",
+     "gains_p90": "value gained is the positive half of on-ball value (pv-v1.2); on-ball value has its own area (and strikers' weights have none), so it is not counted again"
+    }
+   },
+   "AM": {
+    "areas": [
+     {
+      "key": "creation",
+      "label": "Creation",
+      "weight": 30,
+      "measures": [
+       {
+        "metric": "passes_final_third_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9368455082167372
+       },
+       {
+        "metric": "passes_into_box_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8505687925124477
+       },
+       {
+        "metric": "xa_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.830730867512683
+       },
+       {
+        "metric": "sca_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7977330606644318
+       },
+       {
+        "metric": "key_passes_open_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7476781315336634
+       },
+       {
+        "metric": "pv_passing_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7206854354821165
+       }
+      ]
+     },
+     {
+      "key": "shooting",
+      "label": "Shooting",
+      "weight": 20,
+      "measures": [
+       {
+        "metric": "npxg_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8458850168341071
+       },
+       {
+        "metric": "np_shots_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8603763435492655
+       },
+       {
+        "metric": "pv_shooting_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6035257372528076
+       },
+       {
+        "metric": "box_touches_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9100184580858692
+       }
+      ]
+     },
+     {
+      "key": "progression_dribbling",
+      "label": "Progression and dribbling",
+      "weight": 20,
+      "measures": [
+       {
+        "metric": "prog_carries_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9219982396135308
+       },
+       {
+        "metric": "pv_carrying_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7961444684526704
+       },
+       {
+        "metric": "take_ons_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.924805016583226
+       },
+       {
+        "metric": "take_on_success",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.542198341439903
+       },
+       {
+        "metric": "pv_dribbling_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.739595095028485
+       }
+      ]
+     },
+     {
+      "key": "pressing",
+      "label": "Pressing",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "recoveries_final_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4932667247264128
+       },
+       {
+        "metric": "high_regains_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7578161342492721
+       }
+      ]
+     },
+     {
+      "key": "on_ball_value",
+      "label": "On-ball value",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Risks",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "turnover_cost_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.8660045748565248
+       },
+       {
+        "metric": "turnover_cost_per100",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.9374755775982245
+       }
+      ]
+     }
+    ],
+    "not_used": {
+     "high_regains_p90": "per-90 version; the opponent-touch-adjusted high_regains_padj (per 1,000 opponent touches) is used instead",
+     "gains_p90": "value gained is the positive half of on-ball value (pv-v1.2); on-ball value has its own area (and strikers' weights have none), so it is not counted again"
+    }
+   },
+   "W": {
+    "areas": [
+     {
+      "key": "creation",
+      "label": "Creation",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "passes_into_box_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8348458098027608
+       },
+       {
+        "metric": "crosses_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9357108036726812
+       },
+       {
+        "metric": "xa_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6171306780100023
+       },
+       {
+        "metric": "sca_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8444350779713216
+       },
+       {
+        "metric": "key_passes_open_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6654158460170834
+       },
+       {
+        "metric": "pv_passing_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4152293093266336
+       }
+      ]
+     },
+     {
+      "key": "shooting",
+      "label": "Shooting",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "npxg_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6961387549536684
+       },
+       {
+        "metric": "np_shots_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.807520502459475
+       },
+       {
+        "metric": "box_touches_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.908827525652498
+       }
+      ]
+     },
+     {
+      "key": "dribbling_carrying",
+      "label": "Dribbling and carrying",
+      "weight": 25,
+      "measures": [
+       {
+        "metric": "prog_carries_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.9273245441242236
+       },
+       {
+        "metric": "pv_carrying_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8442132708445953
+       },
+       {
+        "metric": "take_ons_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.8946091617256442
+       },
+       {
+        "metric": "pv_dribbling_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4049321515580746
+       }
+      ]
+     },
+     {
+      "key": "pressing",
+      "label": "Pressing",
+      "weight": 5,
+      "measures": [
+       {
+        "metric": "high_regains_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4709495434018948
+       },
+       {
+        "metric": "ball_winning_value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6919343986492441
+       }
+      ]
+     },
+     {
+      "key": "on_ball_value",
+      "label": "On-ball value",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "value_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": null
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Risks",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "turnover_cost_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.8396415877801637
+       },
+       {
+        "metric": "turnover_cost_per100",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.8756012808638021
+       },
+       {
+        "metric": "promising_above_exp_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.555845890760181
+       }
+      ]
+     }
+    ],
+    "not_used": {
+     "gains_p90": "value gained is the positive half of on-ball value (pv-v1.2); on-ball value has its own area (and strikers' weights have none), so it is not counted again"
+    }
+   },
+   "ST": {
+    "areas": [
+     {
+      "key": "shooting",
+      "label": "Shooting",
+      "weight": 40,
+      "measures": [
+       {
+        "metric": "npxg_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6196455750821694
+       },
+       {
+        "metric": "np_shots_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6642864963701945
+       },
+       {
+        "metric": "box_touches_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7658594678062377
+       }
+      ]
+     },
+     {
+      "key": "linkup_aerial",
+      "label": "Link-up and aerial",
+      "weight": 20,
+      "measures": [
+       {
+        "metric": "aerials_won_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.906276892937426
+       },
+       {
+        "metric": "aerial_above_exp_per_duel",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.602754357969383
+       },
+       {
+        "metric": "pcoe_per100",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.7179190943406846
+       }
+      ]
+     },
+     {
+      "key": "creation",
+      "label": "Creation",
+      "weight": 15,
+      "measures": [
+       {
+        "metric": "sca_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6269821686756203
+       },
+       {
+        "metric": "key_passes_open_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4020676661113976
+       }
+      ]
+     },
+     {
+      "key": "pressing",
+      "label": "Pressing",
+      "weight": 15,
+      "measures": [
+       {
+        "metric": "recoveries_final_p90",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.4724212053812721
+       },
+       {
+        "metric": "high_regains_padj",
+        "role": "strength",
+        "direction": "higher is good",
+        "reliability": 0.6305577337041334
+       }
+      ]
+     },
+     {
+      "key": "risks",
+      "label": "Risks",
+      "weight": 10,
+      "measures": [
+       {
+        "metric": "promising_above_exp_p90",
+        "role": "risk",
+        "direction": "higher is bad",
+        "reliability": 0.5107428388649712
+       }
+      ]
+     }
+    ],
+    "not_used": {
+     "high_regains_p90": "per-90 version; the opponent-touch-adjusted high_regains_padj (per 1,000 opponent touches) is used instead",
+     "gains_p90": "value gained is the positive half of on-ball value (pv-v1.2); on-ball value has its own area (and strikers' weights have none), so it is not counted again"
+    }
+   }
+  },
+  "scoring": {
+   "measure_percentile": "par.pctile(value, values of the peer pool): the peer pool is the same group and season, peers only (900+ minutes in the group, units.peer); risk measures (direction 'higher is bad') are flipped: 100 - percentile",
+   "area_score": "mean of the available measure percentiles in the area (a missing measure is skipped)",
+   "composite": "weighted mean of the available area scores with the weights above (weights of missing areas are dropped and the rest renormalised; the number of areas used is recorded)",
+   "ovr_v2": "percentile of the composite among the composites of the same peer pool (par.pctile), rounded, capped at 99",
+   "non_peers": "units under 900 minutes are scored against the same pool and marked provisional (low_minutes), as for the old OVR",
+   "small_pool": "pools under 20 players (small-pool rule, app v3.4): no OVR v2 is shown, values only",
+   "season": "each season against its own pool, 2026-27 rounds 1-10 included (no borrowing of 2025-26 peers)"
+  },
+  "goalkeeper_shot_stopping": {
+   "measures": [
+    "gk_goals_prevented_p90",
+    "gk_goals_prevented_per_sot"
+   ],
+   "shrinkage": "each value is shrunk toward 0 by its noise: shrunk = x * tau2 / (tau2 + se2), se2 = the variance of x over the match-bootstrap draws of that goalkeeper, tau2 = max(0, variance of x across the season's peer goalkeepers - mean se2 of those peers); the shrunk values are then ranked as above",
+   "display": "always shown with its range (raw goals prevented per 90 and its 90% match-bootstrap range)"
+  },
+  "uncertainty": {
+   "method": "bootstrap by match: for each unit, its matches for that club are resampled with replacement (same number of matches) and every measure is recomputed from the summed match counts (positions v2.1 compute; turnover cost, promising and value gained/lost from the per-match sums of src/position_relevance.py); in each draw the unit's measure values are ranked against the peers' point values, then areas, composite and OVR v2 as above (as for the old OVR, which ranked value draws against peer values)",
+   "on_ball_value_draws": "value_p90 + (draw - point) of (value gained - value lost) per 90 from the same resampled matches, so on-ball value moves with the other measures in each draw",
+   "promising_above_exp_p90": "computed from the unit's own matches for that club (per-match promising ended minus expected) for the point value and the draws",
+   "draws": 200,
+   "seed": 20261209,
+   "interval": "5th and 95th percentile of the draws, rounded, capped at 99 (the 90% likely range)"
+  },
+  "checks_reported_not_tuned": {
+   "a": "top 10 per position for 2025-26: OVR v2 and the old value-based rating side by side",
+   "b": "old vs new for Saliba, Gabriel (Magalhães), van Dijk, Senesi, Humphreys, Rice, Wharton, Bruno Fernandes, Saka, Haaland, Raya (2025-26)",
+   "c": "split-half reliability per position: development seasons, units with 1800+ minutes, matches alternated by date into two halves; in each half every measure, area, composite and rating is recomputed and ranked within that half's units of the same group and season; Pearson r of the halves' ratings with the Spearman-Brown correction 2r/(1+r) and a 90% interval from 1,000 resamples of units; the old OVR the same way with value per 90 per half from value gained minus value lost",
+   "d": "Spearman correlation of OVR v2 (and of the old OVR) with PAR per 90 (PAR v2 / minutes x 90) per position, 2025-26 peers",
+   "no_tuning": "the weights, areas and measures are not changed after seeing these checks"
+  },
+  "names": {
+   "ovr_v2": "OVR",
+   "old": "On-ball value rating (the old OVR: percentile of pv-v1.2 value per 90 within the position group)",
+   "card_line": "OVR combines the measures that matter for his position, weighted as listed; the bars show single measures."
+  }
+ },
+ "settings_sha256": "b889cf28113711bf45c0cca7dec74a0d899074b881d1e5e530e2fda655075e47"
+}
