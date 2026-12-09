@@ -42,6 +42,8 @@ def test_no_area_ratings_on_player_payloads(client, pid, season):
 
 def test_no_area_ratings_on_cards_and_value_rows(client):
     t = json.dumps(client.get("/api/v3/cards").json(), ensure_ascii=False)
+    import ovr_v2_read                                                 # v4.3: the required goalkeeper line names shot-stopping; it is not an area rating
+    t = t.replace(ovr_v2_read.GK_NOTE, "")
     assert not any(a in t for a in AREA)
     V = client.get("/api/value/player/430774").json()
     assert all("blocks" not in r for r in V["rows"])
@@ -85,7 +87,7 @@ def test_ovr_follows_the_pool_rule(client):
     R = pd.read_parquet(APP / "data" / "par" / "ratings.parquet")
     assert (R.ovr_n_peers.dropna() >= 20).all()                       # every OVR pool has 20+ peers, so OVR is shown everywhere
     o = client.get("/api/v33/profile/430774?season=2025-26").json()["ovr"]                # v4.2: OVR v2; old value is the on-ball value rating
-    assert o["onball"]["rating"] == 99 and o["version"] == "v2"
+    assert o["onball"]["rating"] == 99 and o["version"] in ("v2", "v2-a1")              # v4.3: amendment 1 where adopted
 
 
 def test_browser_final_checks():

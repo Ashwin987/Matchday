@@ -17,6 +17,8 @@ IMG = APP / "web" / "img" / "players"
 PHOTO_EXT = (".jpg", ".png", ".webp")
 MIN_MINUTES = 900
 FOOTER = "Data: [DATA SOURCE & LICENCE]"
+GK_NOTE = ("Shot-stopping isn't included: over one season, differences between keepers are smaller than the noise. "
+           "This rating covers distribution, claiming and errors.")     # v4.3: same text as src/ovr_v2_read.GK_NOTE (checked by tests)
 GROUP_NOUN = {"GK": "goalkeeper", "CB": "centre-back", "FB": "full-back", "DM/CM": "central midfielder", "AM": "attacking midfielder",
               "W": "winger", "ST": "striker"}
 
@@ -66,7 +68,8 @@ def v31_tables():
     key = ["season", "player_id", "team_id"]
     CA = pd.read_parquet(d / "card_attributes_v31.parquet").set_index(key).sort_index()
     s42 = APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet"       # v4.2: the v3.1 summary rule re-applied with OVR v2
-    SS = pd.read_parquet(s42 if s42.exists() else d / "scout_summaries_v31.parquet").set_index(key).sort_index()
+    s43 = APP / "data" / "ovr_v43" / "scout_summaries_v43.parquet"      # v4.3: with the adopted OVR per group
+    SS = pd.read_parquet(s43 if s43.exists() else s42 if s42.exists() else d / "scout_summaries_v31.parquet").set_index(key).sort_index()
     lang = {m["key"]: m.get("plain_name") for m in json.loads((APP / "content" / "plain_language_v3.json").read_text(encoding="utf-8"))["metrics"]}
     cat = json.loads((ROOT / "data" / "positions_v2_1" / "catalogue.json").read_text(encoding="utf-8"))["metrics"]
     new = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]["new_metrics"]
@@ -115,7 +118,8 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
             "team_id": int(u.team_id), "group": u.group, "noun": GROUP_NOUN[u.group], "minutes": float(u.minutes),
             "age": int(age.iloc[-1]) if len(age) else None, "colours": {"primary": col["primary"], "secondary": col["secondary"]},
             "ovr": fnum(r.ovr), "ovr_lo90": fnum(r.ovr_lo90), "ovr_hi90": fnum(r.ovr_hi90), "blocks": blocks,
-            "onball_ovr": fnum(r.get("onball_ovr")),
+            "onball_ovr": fnum(r.get("onball_ovr")), "ovr_version": r.get("ovr_version"),
+            "gk_note": GK_NOTE if u.group == "GK" else None,                 # v4.3
             "summary": summary,
             "photo": f"/web/img/players/{ph.name}" if ph else None, "photo_file": str(ph) if ph else None,
             "market": None,                                          # v4.2: value, contract and wage moved to the player's Contract tab

@@ -167,8 +167,9 @@ class V3:
             self.risk31 = pd.read_parquet(pr / "risk_profile_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.scout31 = pd.read_parquet(pr / "scout_summaries_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             s42 = APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet"   # v4.2: the same rule re-applied with OVR v2
-            if s42.exists():
-                self.scout31 = pd.read_parquet(s42).set_index(["season", "player_id", "team_id"]).sort_index()
+            s43 = APP / "data" / "ovr_v43" / "scout_summaries_v43.parquet"  # v4.3: with the adopted OVR per group
+            if s43.exists() or s42.exists():
+                self.scout31 = pd.read_parquet(s43 if s43.exists() else s42).set_index(["season", "player_id", "team_id"]).sort_index()
             self.cards31 = pd.read_parquet(pr / "card_attributes_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.units31 = pd.read_parquet(pr / "unit_metrics_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.stories31 = json.loads((pr / "story_picks.json").read_text(encoding="utf-8"))

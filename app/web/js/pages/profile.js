@@ -74,12 +74,15 @@ export function ovrNote(Pr) {
   if (!Pr || !Pr.ovr) return null;
   const O = Pr.ovr;
   const kids = [h("p", { class: "tiny muted" }, O.card_line)];
+  if (O.gk_note) kids.push(h("p", { class: "tiny", "data-note": "gk" }, O.gk_note));            // v4.3: goalkeeper cards and Analyst view
   if (analyst()) {
+    if (O.st_note) kids.push(h("p", { class: "tiny", "data-note": "st" }, O.st_note));         // v4.3: striker cards, Analyst view
+    if (O.version_line) kids.push(h("p", { class: "tiny", "data-note": "version" }, [h("strong", {}, `${O.version_name}. `), O.version_line]));
     kids.push(h("p", { class: "tiny" }, O.rule));
     if (O.areas && O.areas.length) kids.push(h("table", { class: "tiny", "aria-label": "OVR areas and weights" }, [
       h("thead", {}, h("tr", {}, ["Area", "Weight", "Score (0-100)", "Measures"].map((x) => h("th", { style: "text-align:left" }, x)))),
       h("tbody", {}, O.areas.map((a) => h("tr", {}, [h("td", {}, a.label), h("td", { style: "text-align:right" }, `${a.weight}%`),
-        h("td", { style: "text-align:right" }, a.score == null ? "–" : String(Math.round(a.score))), h("td", {}, a.measures.join(", ") + (a.risk ? " (lower is better; flipped)" : ""))])))]));
+        h("td", { style: "text-align:right" }, a.score == null ? "–" : String(Math.round(a.score))), h("td", {}, a.measures.join(", ") + (a.risk ? " (lower is better; flipped)" : "") + (a.note ? ` (${a.note})` : ""))])))]));
     if (O.onball) kids.push(h("p", { class: "tiny" }, `${O.onball.name}: ${O.onball.rating} (90% range ${Math.round(O.onball.lo90)}-${Math.round(O.onball.hi90)}). ${O.onball.rule}`));
     kids.push(h("p", { class: "tiny muted" }, `OVR: ${O.label}.`));
   }

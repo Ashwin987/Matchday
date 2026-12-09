@@ -183,8 +183,46 @@ def ovr_cfg() -> dict | None:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
 
 
+@lru_cache(maxsize=1)
+def ovr43() -> dict | None:
+    """v4.3: OVR v2 amendment 1 config and the per-group adopt/keep decision (app/data/ovr_v43/)."""
+    d = APP / "data" / "ovr_v43"
+    if not (d / "checks.json").exists():
+        return None
+    chk = json.loads((d / "checks.json").read_text(encoding="utf-8"))
+    return {"config": json.loads((d / "ovr_v2_amendment_1_config.json").read_text(encoding="utf-8")),
+            "decision": {r["group"]: r for r in chk["decision"]}, "corr": {r["group"]: r.get("par_corr_final") for r in chk["decision"]}}
+
+
+import ovr_v2_read  # noqa: E402  (src/, on the path via server.py)
+GK_NOTE, ST_NOTE = ovr_v2_read.GK_NOTE, ovr_v2_read.ST_NOTE
+ST_CORR_MIN = 0.5
+
+
+def ovr_version(group: str) -> dict:
+    """v4.3: which OVR version a position group uses, and why (the amendment's acceptance rule, applied per group)."""
+    A = ovr43()
+    if A is None:
+        return {"key": "v2", "name": "OVR v2", "line": None}
+    d = A["decision"][group]
+    noun = v3.GROUP_PLURAL[group][:1].upper() + v3.GROUP_PLURAL[group][1:]
+    if d["adopt"]:
+        return {"key": "v2-a1", "name": "OVR v2 amendment 1",
+                "line": (f"{noun} use OVR v2 amendment 1 (post-hoc): defending, aerial, claiming and pressing areas use only context-free measures "
+                         f"(success rates, above expected per duel, per 1,000 opponent touches). Adopted. Acceptance test: {d['reason']}.")}
+    return {"key": "v2", "name": "OVR v2",
+            "line": (f"{noun} keep OVR v2: the post-hoc amendment 1 (context-free defending measures) was not adopted. Acceptance test: {d['reason']}.")}
+
+
+def st_note_applies() -> bool:
+    A = ovr43()
+    c = A["corr"].get("ST") if A else None
+    return c is not None and c < ST_CORR_MIN
+
+
 def ovr_explain(x) -> dict | None:
-    """v4.2: OVR = OVR v2 (position-specific areas, config/ovr_v2.json); the old OVR is the 'On-ball value rating'."""
+    """v4.2: OVR = OVR v2 (position-specific areas, config/ovr_v2.json); the old OVR is the 'On-ball value rating'.
+    v4.3: per group, the adopted version (OVR v2 amendment 1 where it passed its acceptance rule)."""
     R = d33().ratings
     k = (x.season, int(x.player_id), int(x.team_id))
     C = ovr_cfg()
@@ -194,10 +232,13 @@ def ovr_explain(x) -> dict | None:
     if pd.isna(r.ovr) or small_pool(int(r.ovr_n_peers)):
         return None
     noun = v3.GROUP_PLURAL[x.group]
-    G = C["rules"]["groups"][x.group]
+    ver = ovr_version(x.group)
+    G = (ovr43()["config"] if ver["key"] == "v2-a1" else C)["rules"]["groups"][x.group]
     areas = [{"key": a["key"], "label": a["label"], "weight": a["weight"], "score": _f(r.get(f"area::{a['key']}")),
               "measures": [v3.metric_name(m["metric"]) if m["metric"] != "value_p90" else "Value per 90 (pv-v1.2)" for m in a["measures"]],
-              "risk": a["key"] == "risks"} for a in G["areas"]]
+              "risk": a["key"] == "risks",
+              "note": ("every keeper scores 50: goals prevented is shrunk to zero because differences between keepers are smaller than the "
+                       "noise, so this area does not change the ranking" if a["key"] == "shot_stopping" else None)} for a in G["areas"]]
     onball = None
     if pd.notna(r.onball_ovr):
         onball = {"name": "On-ball value rating", "rating": int(r.onball_ovr), "lo90": _f(r.onball_ovr_lo90), "hi90": _f(r.onball_ovr_hi90),
@@ -206,13 +247,14 @@ def ovr_explain(x) -> dict | None:
                            f"among {int(r.onball_ovr_n_peers)} {noun} with 900+ minutes in {r.onball_ovr_peer_season}: value {r.value_p90:.4f} per 90.")}
     parts = "; ".join(f"{a['label']} {a['weight']}" for a in areas)
     return {"ovr": int(r.ovr), "ovr_pct": _f(r.ovr_pct), "n_peers": int(r.ovr_n_peers), "peer_season": x.season,
-            "lo90": _f(r.ovr_lo90), "hi90": _f(r.ovr_hi90), "version": "v2", "label": C["rules"]["label"],
-            "card_line": C["rules"]["names"]["card_line"], "areas": areas, "onball": onball,
+            "lo90": _f(r.ovr_lo90), "hi90": _f(r.ovr_hi90), "version": ver["key"], "version_name": ver["name"], "version_line": ver["line"],
+            "label": C["rules"]["label"], "card_line": C["rules"]["names"]["card_line"], "areas": areas, "onball": onball,
+            "gk_note": GK_NOTE if x.group == "GK" else None, "st_note": ST_NOTE if x.group == "ST" and st_note_applies() else None,
             "rule": (f"OVR = weighted mean of his area scores ({parts}), ranked among {int(r.ovr_n_peers)} {noun} with 900+ minutes in {x.season}, "
                      "rounded and capped at 99. Each area score is the mean percentile of its measures (risk measures flipped so higher = better); "
                      "only measures that repeat reliably for his position are used, with the version adjusted for opponent touches where there is one. "
                      f"90% range ({int(r.ovr_lo90)}-{int(r.ovr_hi90)}) from resampling his matches. Descriptive rating; weights are a design choice set "
-                     "before results (config/ovr_v2.json).")}
+                     "before results (config/ovr_v2.json" + ("; amendment 1, post-hoc: config/ovr_v2_amendment_1.json" if ver["key"] == "v2-a1" else "") + ").")}
 
 
 def hybrid_note(x) -> str | None:

@@ -133,6 +133,9 @@ def render(c: dict, path: Path) -> Path:
         for j, line in enumerate(textwrap.wrap(c["summary"], 62)[:3]):
             txt(ax, 110, y + j * 38, line, 27, T["muted"])
         y += min(3, len(textwrap.wrap(c["summary"], 62))) * 38 + 10
+    if c.get("gk_note"):                                             # v4.3: goalkeeper cards say what the rating covers
+        for j, line in enumerate(textwrap.wrap(c["gk_note"], 80)):
+            txt(ax, 110, y + j * 30, line, 21, T["text"])
     # footer
     txt(ax, 70, H - 52, c["footer"], 26, T["muted"])
     txt(ax, W - 70, H - 52, f"PAR v2 · {c['minutes']:,.0f} minutes", 22, T["muted"], ha="right")
@@ -192,6 +195,8 @@ def main(pids=None, out=None):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a not in ("--v3_1", "--v4_2")]
-    out = ROOT / "reports" / "cards" / ("v4_2" if "--v4_2" in sys.argv else "v3_1") if ("--v3_1" in sys.argv or "--v4_2" in sys.argv) else None
+    flags = ("--v3_1", "--v4_2", "--v4_3")
+    args = [a for a in sys.argv[1:] if a not in flags]
+    tag = next((f[2:] for f in flags if f in sys.argv), None)
+    out = ROOT / "reports" / "cards" / tag if tag else None
     main([int(x) for x in args] or None, out=out)

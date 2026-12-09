@@ -40,13 +40,13 @@ def spec_blocks(F: dict) -> dict:
     return spec
 
 
-def summaries(ovr_col: str) -> pd.DataFrame:
+def summaries(ovr_col: str, ratings: Path | None = None) -> pd.DataFrame:
     F = json.loads((ROOT / "data" / "positions" / "relevance_final.json").read_text(encoding="utf-8"))
     cut = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]["apply"]["flag_from_pct"]
     spec = spec_blocks(F)
     SS = pd.read_parquet(ROOT / "data" / "positions" / "scout_summaries_v31.parquet")
     UM = pd.read_parquet(ROOT / "data" / "positions" / "unit_metrics_v31.parquet").set_index(KEY)
-    O = pd.read_parquet(OUT / "ovr_v2.parquet").set_index(KEY)
+    O = pd.read_parquet(ratings or OUT / "ovr_v2.parquet").set_index(KEY)     # v4.3: any ratings file with the same keys
     rows = []
     for r in SS.to_dict("records"):
         k = (r["season"], r["player_id"], r["team_id"])

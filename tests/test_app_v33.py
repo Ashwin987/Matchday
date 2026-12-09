@@ -135,9 +135,9 @@ def test_ovr_explained(client):
     P = client.get("/api/v33/profile/430774?season=2025-26").json()
     o = P["ovr"]
     import pandas as pd
-    o2 = pd.read_parquet(ROOT / "data" / "ovr_v2" / "ovr_v2.parquet")
-    w = o2[(o2.player_id == 430774) & (o2.season == "2025-26")].iloc[0]      # v4.2: OVR is OVR v2; the old 99 is the on-ball value rating
-    assert o["ovr"] == round(w.ovr_v2) and o["n_peers"] == 77 and o["ovr_pct"] == pytest.approx(w.ovr_v2_pct)
+    o2 = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")
+    w = o2[(o2.player_id == 430774) & (o2.season == "2025-26")].iloc[0]      # v4.3: OVR is the adopted version; the old 99 is the on-ball value rating
+    assert o["ovr"] == round(w.ovr_final) and o["n_peers"] == 77 and o["ovr_pct"] == pytest.approx(w.ovr_final_pct)
     assert o["onball"]["rating"] == 99
     assert "position" in o["rule"].lower() and o["card_line"]
 

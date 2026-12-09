@@ -344,49 +344,76 @@ def build():
 
     # ------------------------------------------------------------------------------------------ 7 positions / OVR
     c = Card("positions", "Positions and the 0-99 rating (OVR)", "ovr-v2", "Exploratory",
-             "Descriptive rating; weights are a design choice set before results.")
+             "Descriptive rating; weights are a design choice set before results. Amendment 1 is post-hoc.")
     OV = "data/ovr_v2/ovr_v2.parquet"                                   # v4.2: OVR v2 (config/ovr_v2.json, committed before results)
     CK = "data/ovr_v2/checks.json"
+    A1 = "data/ovr_v2_amend1/ovr_amend1.parquet"                        # v4.3: amendment 1 (config/ovr_v2_amendment_1.json, post-hoc)
+    AK = "data/ovr_v2_amend1/checks.json"
+    AC = "config/ovr_v2_amendment_1.json"
     mm = v("data/positions_v2/settings.json", "min_peer_minutes", ",.0f")
     ri = {g: i for i, g in enumerate(["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"])}
     rel = lambda g, w: t(v(CK, f"reliability/{ri[g]}/{w}_reliability", ".2f"))  # noqa: E731
+    dec = lambda g, f, fmt=".2f": t(v(AK, f"decision/{ri[g]}/{f}", fmt))  # noqa: E731
     ci = {g: i for i, g in enumerate(["AM", "CB", "DM/CM", "FB", "GK", "ST", "W"])}
     i_st, i_am = ci["ST"], ci["AM"]
     sal, sen = "@season=2025-26&player_id=361822&team_id=13", "@season=2025-26&player_id=328330&team_id=183"
+    amin, adrop = t(v(AC, "rules/acceptance/min_reliability", ".2f")), t(v(AC, "rules/acceptance/max_drop_vs_v2", ".2f"))
     c.summary("Position group and a 0–99 overall rating (OVR) within it",
               "Weighted mean of area scores built from the measures that matter for the position; percentile within group and season",
-              f"Peers with ≥ {t(mm)} minutes per season and group", f"Split-half reliability, centre-backs {rel('CB', 'ovr_v2')} (on-ball value rating {rel('CB', 'old_ovr')})",
+              f"Peers with ≥ {t(mm)} minutes per season and group",
+              f"Split-half reliability, centre-backs {dec('CB', 'reliability_a1')} (amendment 1, used), OVR v2 {rel('CB', 'ovr_v2')}, "
+              f"on-ball value rating {rel('CB', 'old_ovr')}",
               EXPL)
     c.what("Each player's position group and a 0–99 overall rating: his position's areas (for a centre-back: ball-winning, aerial and box defending, "
            "passing, on-ball value and risks), each scored from the measures that matter for the position, weighted and ranked against regulars "
-           f"of his group (≥ {t(mm)} minutes) in the same season, with a 90% likely range.",
+           f"of his group (≥ {t(mm)} minutes) in the same season, with a 90% likely range. Centre-backs, full-backs, central and attacking "
+           "midfielders and wingers use amendment 1 (defending measures that do not depend on how much the team defends); goalkeepers and "
+           "strikers keep OVR v2.",
            "OVR v2 = percentile of Σ w<sub>a</sub> · area<sub>a</sub> among same-season group peers; area = mean measure percentile (risk measures flipped); "
            "only USED strength and risk measures, opponent-touch-adjusted versions where both are used; range from a bootstrap by match. "
+           "Amendment 1 (post-hoc): in ball-winning, defending, aerial/box-defending, claiming/sweeping and pressing areas, only success rates, "
+           "above-expected per duel and per-1,000-opponent-touch measures; raw per-90 counts there are dropped; weights unchanged. "
            "The earlier OVR (percentile of pv-v1.2 value per 90) is kept as the On-ball value rating.")
     c.how("Areas, measures and weights per position were fixed in config/ovr_v2.json and committed before any value was computed; goalkeepers' "
-          "goals prevented is shrunk toward zero by its noise. Nothing was tuned after the checks.",
+          "goals prevented is shrunk toward zero by its noise. Amendment 1 was written after the OVR v2 results (post-hoc), because raw per-90 "
+          "counts in defending areas reward players whose teams defend more; it and its acceptance rule were committed before any amendment "
+          f"value was computed. A group adopts it only if its split-half reliability is ≥ {amin} and not more than {adrop} below OVR v2's; "
+          "otherwise the group keeps OVR v2. Nothing was tuned after the checks.",
           "OVR = 100 × (peers below + ½ peers equal) / peers, applied to the weighted composite")
     c.why("The earlier rating ranked only on-ball value: for centre-backs it mostly rewarded passing, while defending value is noise. OVR v2 "
-          "combines the measures that matter for each position, as the card's bars do.")
-    c.results(f"Split-half reliability (two halves of each season's matches) of OVR v2 vs the on-ball value rating: goalkeepers {rel('GK', 'ovr_v2')} vs "
-              f"{rel('GK', 'old_ovr')}, centre-backs {rel('CB', 'ovr_v2')} vs {rel('CB', 'old_ovr')}, full-backs {rel('FB', 'ovr_v2')} vs {rel('FB', 'old_ovr')}, "
-              f"central midfielders {rel('DM/CM', 'ovr_v2')} vs {rel('DM/CM', 'old_ovr')}, attacking midfielders {rel('AM', 'ovr_v2')} vs {rel('AM', 'old_ovr')}, "
-              f"wingers {rel('W', 'ovr_v2')} vs {rel('W', 'old_ovr')}, strikers {rel('ST', 'ovr_v2')} vs {rel('ST', 'old_ovr')}. Rank correlation with PAR per 90 "
-              f"(2025-26): from {t(v(CK, f'correlation_with_par_p90/{i_st}/ovr_v2_vs_par_p90', '.2f'))} (strikers) to "
-              f"{t(v(CK, f'correlation_with_par_p90/{i_am}/ovr_v2_vs_par_p90', '.2f'))} (attacking midfielders); the on-ball value rating "
-              "is PAR per 90 re-ranked, so its correlation is about 1 by construction.",
-              m())
-    c.players([f"William Saliba 2025-26: OVR {t(v(OV, 'ovr_v2' + sal, 'int'))} (on-ball value rating {t(v(OV, 'onball_ovr' + sal, 'int'))}).",
-               f"Marcos Senesi 2025-26: OVR {t(v(OV, 'ovr_v2' + sen, 'int'))} (on-ball value rating {t(v(OV, 'onball_ovr' + sen, 'int'))})."],
-              [f"Saliba: OVR {t(v(OV, 'ovr_v2' + sal, 'int'))} (90% likely range {t(v(OV, 'ovr_v2_lo90' + sal, 'int'))}–{t(v(OV, 'ovr_v2_hi90' + sal, 'int'))}); "
-               f"aerial and box defending {t(v(OV, 'area::aerial_box' + sal, '.0f'))}, ball-winning {t(v(OV, 'area::ball_winning' + sal, '.0f'))}, "
-               f"passing and progression {t(v(OV, 'area::passing_progression' + sal, '.0f'))}.",
-               f"Senesi: OVR {t(v(OV, 'ovr_v2' + sen, 'int'))} (90% likely range {t(v(OV, 'ovr_v2_lo90' + sen, 'int'))}–{t(v(OV, 'ovr_v2_hi90' + sen, 'int'))})."],
+          "combines the measures that matter for each position, as the card's bars do; amendment 1 removes the team-context bias of raw "
+          "defending counts where that does not cost reliability.")
+    c.results(f"Split-half reliability (two halves of each season's matches), OVR v2 vs amendment 1: goalkeepers {dec('GK', 'reliability_v2')} vs "
+              f"not estimable (halves correlate {dec('GK', 'r_a1')}): keeps OVR v2; centre-backs {dec('CB', 'reliability_v2')} vs {dec('CB', 'reliability_a1')}: adopts; "
+              f"full-backs {dec('FB', 'reliability_v2')} vs {dec('FB', 'reliability_a1')}: adopts; central midfielders {dec('DM/CM', 'reliability_v2')} vs "
+              f"{dec('DM/CM', 'reliability_a1')}: adopts; attacking midfielders {dec('AM', 'reliability_v2')} vs {dec('AM', 'reliability_a1')}: adopts; "
+              f"wingers {dec('W', 'reliability_v2')} vs {dec('W', 'reliability_a1')}: adopts; strikers {dec('ST', 'reliability_v2')} vs "
+              f"{dec('ST', 'reliability_a1')}: keeps OVR v2. The on-ball value rating's reliability: goalkeepers {rel('GK', 'old_ovr')}, centre-backs "
+              f"{rel('CB', 'old_ovr')}, full-backs {rel('FB', 'old_ovr')}, central midfielders {rel('DM/CM', 'old_ovr')}, attacking midfielders "
+              f"{rel('AM', 'old_ovr')}, wingers {rel('W', 'old_ovr')}, strikers {rel('ST', 'old_ovr')}. Rank correlation with PAR per 90 (2025-26) of "
+              f"the rating used: centre-backs {dec('CB', 'par_corr_final')} (OVR v2 {dec('CB', 'par_corr_v2')}), full-backs {dec('FB', 'par_corr_final')} "
+              f"(OVR v2 {dec('FB', 'par_corr_v2')}), strikers {dec('ST', 'par_corr_final')}, attacking midfielders {dec('AM', 'par_corr_final')}; the on-ball "
+              "value rating is PAR per 90 re-ranked, so its correlation is about 1 by construction.",
+              m("reliability", "Spearman"))
+    c.players([f"William Saliba 2025-26: OVR {t(v(A1, 'ovr_final' + sal, 'int'))} (OVR v2 {t(v(OV, 'ovr_v2' + sal, 'int'))}; on-ball value rating "
+               f"{t(v(OV, 'onball_ovr' + sal, 'int'))}).",
+               f"Marcos Senesi 2025-26: OVR {t(v(A1, 'ovr_final' + sen, 'int'))} (OVR v2 {t(v(OV, 'ovr_v2' + sen, 'int'))}; on-ball value rating "
+               f"{t(v(OV, 'onball_ovr' + sen, 'int'))})."],
+              [f"Saliba: OVR {t(v(A1, 'ovr_final' + sal, 'int'))} (90% likely range {t(v(A1, 'ovr_final_lo90' + sal, 'int'))}–"
+               f"{t(v(A1, 'ovr_final_hi90' + sal, 'int'))}); aerial and box defending {t(v(A1, 'area_a1::aerial_box' + sal, '.0f'))}, ball-winning "
+               f"{t(v(A1, 'area_a1::ball_winning' + sal, '.0f'))}, passing and progression {t(v(A1, 'area_a1::passing_progression' + sal, '.0f'))}.",
+               f"Senesi: OVR {t(v(A1, 'ovr_final' + sen, 'int'))} (90% likely range {t(v(A1, 'ovr_final_lo90' + sen, 'int'))}–"
+               f"{t(v(A1, 'ovr_final_hi90' + sen, 'int'))}); OVR v2 {t(v(OV, 'ovr_v2' + sen, 'int'))}."],
               "90 means his weighted areas beat about 90% of regulars in his group. A wide range means fewer minutes or an uneven season.",
-              "It is not a comparison across positions; the weights are a design choice, not an estimate.")
-    c.limits("Goalkeepers' goals prevented is shrunk to zero in both full seasons (its season-to-season noise is larger than the spread between keepers), "
-             "so shot-stopping does not separate keepers. Aerial and box defending counts actions per 90, which favours centre-backs who have more "
-             "defending to do; centre-backs in dominant teams (Saliba) score low there. Pools under 20 players get no rating.", [], [])
+              "It is not a comparison across positions; the weights are a design choice, not an estimate. Goalkeepers: shot-stopping isn't "
+              "included: over one season, differences between keepers are smaller than the noise; the rating covers distribution, claiming and "
+              "errors. Strikers: the striker rating tracks overall value only loosely; use it alongside npxG and points above replacement.")
+    c.limits("Goalkeepers: shot-stopping isn't included: over one season, differences between keepers are smaller than the noise, so goals "
+             "prevented is shrunk to zero and every keeper scores the same there; the rating covers distribution, claiming and errors. Goals "
+             "prevented is shown separately with its 90% range. Strikers: the rating tracks overall value only loosely (rank correlation with "
+             f"PAR per 90 {dec('ST', 'par_corr_final')}); use it alongside npxG and points above replacement. Centre-backs: with context-free "
+             f"defending measures Saliba still rates {t(v(A1, 'ovr_final' + sal, 'int'))}, so his low rating is not only a volume effect. Amendment 1 is "
+             "post-hoc: written after seeing OVR v2's results. Pools under 20 players get no rating.", [], [])
     cards.append(c)
 
     # ------------------------------------------------------------------------------------------ 8 relevance

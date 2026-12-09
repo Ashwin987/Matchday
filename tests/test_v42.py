@@ -109,11 +109,12 @@ def test_old_ratings_file_unchanged_by_overlay():
 
 # ------------------------------------------------------------------------------------------------ Part 1.4: app readers
 def test_card_big_number_is_ovr_v2_and_old_is_onball(client):
-    r = O[(O.player_id == SALIBA) & (O.season == "2025-26")].iloc[0]
+    A = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")                       # v4.3: the adopted version per group
+    r = A[(A.player_id == SALIBA) & (A.season == "2025-26")].iloc[0]
     c = client.get(f"/api/v3/card/{SALIBA}").json()
-    assert c["ovr"] == round(r.ovr_v2) and c["onball_ovr"] == round(r.onball_ovr)
+    assert c["ovr"] == round(r.ovr_final) and c["onball_ovr"] == round(r.onball_ovr)
     p = client.get(f"/api/v33/profile/{SALIBA}").json()["ovr"]
-    assert p["version"] == "v2" and p["ovr"] == round(r.ovr_v2)
+    assert p["version"] == ("v2-a1" if r.version == "amendment 1" else "v2") and p["ovr"] == round(r.ovr_final)
     assert p["onball"]["name"] == "On-ball value rating"
     assert p["card_line"] == "OVR combines the measures that matter for his position, weighted as listed; the bars show single measures."
     assert [(a["key"], a["weight"]) for a in p["areas"]] == list(WEIGHTS["CB"].items())
@@ -121,7 +122,8 @@ def test_card_big_number_is_ovr_v2_and_old_is_onball(client):
 
 def test_players_table_ovr_is_v2(client):
     t = client.get("/api/v33/players", params={"group": "CB", "season": "2025-26"}).json()
-    o = O[(O.season == "2025-26")].set_index(["player_id", "team_id"]).ovr_v2
+    A = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")                       # v4.3: the adopted version per group
+    o = A[(A.season == "2025-26")].set_index(["player_id", "team_id"]).ovr_final
     n = 0
     for row in t["rows"]:
         k = (row["player_id"], row["team_id"])

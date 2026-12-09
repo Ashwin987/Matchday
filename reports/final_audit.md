@@ -549,6 +549,80 @@ CB Guéhi 99/91, FB Reece James 99/85, DM/CM Rodri 99/94, AM Cherki 98/95, W Sak
 
 ---
 
+## v4.3: OVR v2 amendment 1 (post-hoc), goalkeeper and striker labels
+
+### Amendment 1 (post-hoc; written after the OVR v2 results, before any amendment value was computed)
+
+- **Config:** config/ovr_v2_amendment_1.json, committed alone in c537d16 ("OVR v2 amendment 1 config (post-hoc, before results)").
+  Rules sha256 6d85da85a40f04e1a89e3ac3643647c884c0efb91009a741a39a29d5ffbb10f6 (file sha256
+  e1ffa4bdf52293e5136c2f0a296121e7f7bfa72c52e478bcfff9055967a0c0d5). Amends config/ovr_v2.json (b889cf28…).
+- **Reason:** in OVR v2, raw per-90 volume counts in defending, aerial and pressing areas reward players whose teams spend more time
+  defending (e.g. aerials and clearances for centre-backs in deep teams).
+- **Rule (one for every group):** in ball-winning, defending, aerial/box-defending, claiming/sweeping and pressing areas, only context-free
+  measures (success rates, above expected per duel, per 1,000 opponent touches). A raw per-90 count is replaced by its context-free version
+  where that version is USED for the group, and dropped otherwise. Attacking areas (shooting, creation, progression, on-ball value), risks,
+  goalkeeper distribution and shot-stopping, and the striker link-up/aerial area are unchanged; weights unchanged. Tackle success is not in
+  the measure catalogue. **No measure is added** (every USED context-free measure of a covered area was already in OVR v2).
+- **Removed:** GK claiming/sweeping: gk_claims_punches_p90, gk_sweeper_outside_p90. CB ball-winning: recoveries_p90,
+  interceptions_own_half_p90; CB aerial/box: aerials_won_p90, aerial_above_exp_p90, clearances_own_box_p90, aerials_own_box_won_p90,
+  shots_blocked_p90, xg_blocked_p90. FB defending: tackles_won_p90, interceptions_p90, aerials_won_p90, aerial_above_exp_p90 (their
+  context-free versions are not USED for full-backs). DM/CM ball-winning: recoveries_mid_p90, high_regains_p90, ball_winning_value_p90.
+  AM pressing: recoveries_final_p90. W pressing: ball_winning_value_p90. ST pressing: recoveries_final_p90.
+- **Acceptance rule (in the same config, before computing):** adopt for a group only if split-half reliability ≥ 0.60 and not more than
+  0.05 below OVR v2's; otherwise keep OVR v2. Mechanical, per group.
+- **Outputs** (src/ovr_v2_amend1.py, reusing src/ovr_v2.py's functions): data/ovr_v2_amend1/. OVR v2 recomputed in the same run equals
+  data/ovr_v2/ exactly (ratings and reliabilities). data/ovr_v2/ and every frozen output unchanged.
+
+| Group | Reliability OVR v2 | Reliability amendment 1 (90% interval) | PAR per 90: v2 | PAR per 90: amendment 1 | Decision |
+|---|---|---|---|---|---|
+| GK | 0.44 | not estimable (split-half r −0.11) | 0.67 | 0.55 | keeps OVR v2 |
+| CB | 0.83 | 0.82 (0.74 to 0.88) | 0.74 | 0.72 | adopts amendment 1 |
+| FB | 0.61 | 0.79 (0.70 to 0.86) | 0.70 | 0.61 | adopts amendment 1 |
+| DM/CM | 0.83 | 0.82 (0.74 to 0.88) | 0.81 | 0.81 | adopts amendment 1 |
+| AM | 0.73 | 0.74 (0.53 to 0.86) | 0.87 | 0.87 | adopts amendment 1 |
+| W | 0.82 | 0.82 (0.72 to 0.88) | 0.83 | 0.82 | adopts amendment 1 |
+| ST | 0.50 | 0.56 (0.24 to 0.77) | 0.32 | 0.32 | keeps OVR v2 (below 0.60) |
+
+**Named players, 2025-26** (on-ball value rating / OVR v2 / amendment 1, 90% range; ← used): Saliba 61 / 35 / 35 (20–60) ←;
+Gabriel 49 / 59 / 66 (30–86) ←; van Dijk 78 / 85 / 91 (79–99) ←; Senesi 99 / 98 / 86 (77–99) ←; Humphreys 79 / 26 / 16 (3–36) ←;
+Guéhi (Palace) 94 / 84 / 82 (59–96) ←, (Man City) 91 / 99 / 96 (78–99) ←; Fofana 59 / 96 / 89 (66–99) ←; Rice 93 / 98 / 99 (95–99) ←;
+Wharton 99 / 89 / 85 (71–95) ←; Haaland 96 / 99 ← / 99; R. Jiménez 4 / 74 ← / 85; Igor Jesus 21 / 82 ← / 79; Raya 66 / 82 ← / 86.
+
+**Top 10 of each adopting group, 2025-26** (amendment 1 / OVR v2): in data/ovr_v2_amend1/checks.json and the report (Table "ovra1top").
+Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98/98, W Saka 99/99.
+
+### App and labels
+
+- The app uses the adopted version per group (src/ovr_v2_read.py overlay; app/data/ovr_v43/). The Analyst view says which version the
+  group uses and the acceptance test result; area scores and weights are the adopted version's. Scout summaries rebuilt with the adopted
+  OVR (the rebuild with OVR v2 reproduces all 764 v4.2 summaries; 48 change). Game cards re-rendered to reports/cards/v4_3/ (491).
+- Goalkeepers (cards in both views, Analyst view, image cards, /models, report): "Shot-stopping isn't included: over one season,
+  differences between keepers are smaller than the noise. This rating covers distribution, claiming and errors." The Analyst areas table
+  notes that every keeper scores 50 on shot-stopping. Goals prevented is shown separately with its 90% range and "noisy over one season".
+- Strikers: the striker group's correlation with PAR per 90 stays 0.32 (< 0.5), so striker cards (Analyst view), /models, the report's
+  limitations and Known limitations carry: "The striker rating tracks overall value only loosely; use it alongside npxG and points above
+  replacement."
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 740 passed, 0 failed (6 min 43 s). New: tests/test_v43.py (11 tests).
+  Changed, because they check OVR values: tests/test_v42.py (card and Players table OVR = the adopted version), tests/test_app_v33.py
+  (Wharton's OVR = the adopted version), tests/test_app_v34.py::test_ovr_follows_the_pool_rule (version "v2" or "v2-a1"),
+  tests/test_app_v3.py::test_player_overview_sentences (summaries rebuilt with the adopted OVR). One further change, not an OVR value:
+  tests/test_app_v34.py::test_no_area_ratings_on_cards_and_value_rows ignores the required goalkeeper sentence, which names
+  "Shot-stopping" but is not an area rating. None checks a frozen output.
+- **Hashes** (src/final_audit_hashes.py): registered rules 24/24 (new: config/ovr_v2_amendment_1.json), amendments 4/4, registered outputs
+  1,302/1,302 (new: the four data/ovr_v2_amend1 manifest entries), references 19/19, input snapshots 48,598/48,615 (the same 17 as in M2).
+  Full before/after hash of config, data, app/data, app/data_archive, reports, docs and app/content (snapshot taken before any v4.3
+  change): 0 frozen or model outputs changed; changed files are app/content/model_results_v32.json, the report, docs/technical_report.md
+  and this audit; new files are the amendment config, data/ovr_v2_amend1/, app/data/ovr_v43/, cards and screenshots; nothing removed.
+- **Browser pass** (python app/screens_v43.py; reports/app_screens/v4_3/): Saliba, Senesi, Gabriel, Raya, Haaland, R. Jiménez (Overview and
+  All measures), the Players table for centre-backs and for strikers sorted by OVR, and /models, at 1440 and 390 px in Scout and Analyst:
+  60 loads, 0 problems, 0 console errors, 0 external requests.
+- **Report:** 0 [CITATION NEEDED]; rebuilt at the final commit.
+
+---
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.
@@ -562,7 +636,7 @@ CB Guéhi 99/91, FB Reece James 99/85, DM/CM Rodri 99/94, AM Cherki 98/95, W Sak
 - **Trailing-team shot and xG effects depend on method.** The regression finds a rise in a losing team's shots and npxG; the simple same-team check does not.
 - **No player clearly changes once game state is accounted for.** After the false-discovery-rate correction (post-hoc), no player's shift survives.
 - **Single manager changes cannot be judged.** Once match-to-match noise and the ratings' own uncertainty are counted, no style change is clear; four changes have too few matches to judge.
-- **OVR v2 is a descriptive rating.** Its weights are a design choice set before results, not estimated; it is not a prediction of value.
-- **Goalkeeper shot-stopping is flat.** The between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26, so the shrinkage sets shot-stopping to 50 for every keeper; goalkeeper OVR v2 rests on distribution, claiming and risks.
-- **Centre-back aerial and box defending counts volume.** Actions per 90 favour defenders in teams that defend deep, so OVR v2 still ranks Saliba (35) far below Senesi (98). Not tuned: the weights were fixed before results.
-- **Striker OVR v2 tracks PAR weakly.** Its correlation with PAR per 90 is 0.32, and its split-half reliability (0.50) is no better than the old rating's.
+- **OVR is a descriptive rating.** Its weights are a design choice set before results, not estimated; it is not a prediction of value. Amendment 1 (v4.3) is post-hoc: written after the OVR v2 results, adopted per group by a rule fixed before it was computed.
+- **Goalkeepers: shot-stopping isn't included.** Over one season, differences between keepers are smaller than the noise (the between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26), so the shrinkage sets shot-stopping to 50 for every keeper. The rating covers distribution, claiming and errors; goals prevented is shown separately with its 90% range and "noisy over one season". Goalkeepers keep OVR v2 (amendment 1's split-half reliability was not estimable).
+- **Centre-back ratings and team context.** OVR v2's aerial and box defending counted actions per 90, which favours defenders in deep teams. Amendment 1 (post-hoc, v4.3) uses only context-free defending measures and was adopted for centre-backs, but Saliba still rates 35 (Senesi 86), so his low rating is not only a volume effect.
+- **The striker rating tracks overall value only loosely; use it alongside npxG and points above replacement.** Its rank correlation with PAR per 90 is 0.32 (2025-26), and its split-half reliability (0.50) is no better than the old rating's. Strikers keep OVR v2 (amendment 1's reliability, 0.56, was below 0.60).

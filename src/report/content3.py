@@ -50,7 +50,12 @@ def ch10(doc, P):
         "**Reused test season.** 2026-27's first rounds were scored for more than one version of some models; later results on them are labelled as "
         "second looks, and clean tests are registered on later rounds.",
         "**Measurement choices.** Possession value assigns large defensive credit to restarts and penalties; the rating variants remove the most "
-        "visible artefacts, and the system-fit conclusions were re-checked on the latest variant (Section 8.5)."])
+        "visible artefacts, and the system-fit conclusions were re-checked on the latest variant (Section 8.5).",
+        "**Overall rating (OVR).** OVR is a descriptive rating whose weights are a design choice; amendment 1 (context-free defending measures) "
+        "is post-hoc and was adopted per position by a rule fixed before it was computed. Goalkeepers: shot-stopping isn't included, because "
+        "over one season differences between keepers are smaller than the noise; the rating covers distribution, claiming and errors. Strikers: "
+        f"the striker rating tracks overall value only loosely (rank correlation with PAR per 90 "
+        f"{P.v('data/ovr_v2_amend1/checks.json', 'decision/6/par_corr_final', '.2f')}); use it alongside npxG and points above replacement."])
     doc.sec("Ethics and data rights")
     doc.p("The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and "
           "low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data "

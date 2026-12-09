@@ -587,6 +587,118 @@ OVR v2 repeats better than the on-ball value rating for centre-backs (0.83 again
 Limits. OVR v2 is a descriptive rating; the weights are a design choice set before results, not estimates. Goalkeepers' goals prevented is shrunk all the way to zero in both full seasons, because its match-to-match noise is larger than the spread between keepers, so shot-stopping does not separate keepers and goalkeeper OVR rests on distribution, claiming and errors. Aerial and box defending counts actions per 90, which favours centre-backs who have more defending to do: centre-backs in dominant teams score low there (William Saliba: 24 on that area, OVR v2 35). Pools of fewer players than the small-pool rule allows (most groups in the partial 2026-27 season) get no rating.
 
 
+### 7.3.1 Amendment 1 (post-hoc): context-free defending measures
+
+Amendment 1 is post-hoc: it was written after the OVR v2 results were seen. Its reason: in OVR v2, raw per 90 volume counts in defending, aerial and pressing areas reward players whose teams spend more time defending (for example aerials and clearances for centre-backs in deep teams), the same team-context problem the change to OVR was meant to remove. One rule applies to every position group: in ball-winning, defending, aerial and box-defending, claiming and sweeping, and pressing areas, only context-free measures are used (success rates, above-expected measures per duel, and versions per thousand opponent touches), and a raw count per 90 with no context-free version used for the group is dropped. Attacking areas and all weights are unchanged. No measure is added: every context-free measure used for a group was already in OVR v2 (Table 16). The rule and its acceptance test were committed in config/ovr_v2_amendment_1.json before any amendment value was computed.
+
+
+**Table 16.** Amendment 1: the measures kept and removed in each covered area (no measure added; weights unchanged).
+
+| Position | Area | Measures used | Removed (raw per-90 counts) |
+|---|---|---|---|
+| Goalkeepers | claiming and sweeping | gk cross claim rate | gk claims punches p90, gk sweeper outside p90 |
+| Centre-backs | ball-winning | tackles won padj, interceptions padj | recoveries p90, interceptions own half p90 |
+| Centre-backs | aerial and box defending | aerial win pct, aerial above exp per duel, clearances padj, def actions own box padj | aerials won p90, aerial above exp p90, clearances own box p90, aerials own box won p90, shots blocked p90, xg blocked p90 |
+| Full-backs | defending | recoveries padj | tackles won p90, interceptions p90, aerials won p90, aerial above exp p90 |
+| Central midfielders | ball-winning | tackles won padj, interceptions padj, recoveries padj | recoveries mid p90, high regains p90, ball winning value p90 |
+| Attacking midfielders | pressing | high regains padj | recoveries final p90 |
+| Wingers | pressing | high regains padj | ball winning value p90 |
+| Strikers | pressing | high regains padj | recoveries final p90 |
+
+Acceptance rule, set before computing: a group adopts amendment 1 only if its split-half reliability is at least 0.60 and not more than 0.05 below OVR v2's for that group; otherwise the group keeps OVR v2. The decision is mechanical and per group (Table 17). OVR v2 was recomputed in the same run and matches its saved values exactly. Table 18 compares the named players and Table 19 lists the top ten of each adopting position.
+
+
+**Table 17.** Amendment 1 against OVR v2 per position: split-half reliability (development seasons) and rank correlation with PAR per 90 (2025-26), with the mechanical decision.
+
+| Position | Reliability OVR v2 | Reliability amendment 1 | PAR per 90: OVR v2 | PAR per 90: amendment 1 | Decision |
+|---|---|---|---|---|---|
+| Goalkeepers | 0.44 | not estimable (halves correlate -0.11) | 0.67 | 0.55 | keeps OVR v2 |
+| Centre-backs | 0.83 | 0.82 | 0.74 | 0.72 | adopts amendment 1 |
+| Full-backs | 0.61 | 0.79 | 0.70 | 0.61 | adopts amendment 1 |
+| Central midfielders | 0.83 | 0.82 | 0.81 | 0.81 | adopts amendment 1 |
+| Attacking midfielders | 0.73 | 0.74 | 0.87 | 0.87 | adopts amendment 1 |
+| Wingers | 0.82 | 0.82 | 0.83 | 0.82 | adopts amendment 1 |
+| Strikers | 0.50 | 0.56 | 0.32 | 0.33 | keeps OVR v2 |
+
+
+**Table 18.** Named players, 2025-26: on-ball value rating (the earlier OVR), OVR v2 and amendment 1 (with its 90% range); the last column is the version the app uses for his group. Players with two clubs in the season have one row per club.
+
+| Player | Club | Group | On-ball value rating | OVR v2 | Amendment 1 | Used |
+|---|---|---|---|---|---|---|
+| Saliba | Arsenal | CB | 61 | 35 | 35 (20–60) | amendment 1 |
+| Gabriel | Arsenal | CB | 49 | 59 | 66 (30–86) | amendment 1 |
+| van Dijk | Liverpool | CB | 78 | 85 | 91 (79–99) | amendment 1 |
+| Senesi | Bournemouth | CB | 99 | 98 | 86 (77–99) | amendment 1 |
+| Humphreys | Burnley | CB | 79 | 26 | 16 (3–36) | amendment 1 |
+| Guéhi | Crystal Palace | CB | 94 | 84 | 82 (59–96) | amendment 1 |
+| Guéhi | Man City | CB | 91 | 99 | 96 (78–99) | amendment 1 |
+| Fofana | Chelsea | CB | 59 | 96 | 89 (66–99) | amendment 1 |
+| Rice | Arsenal | DM/CM | 93 | 98 | 99 (95–99) | amendment 1 |
+| Wharton | Crystal Palace | DM/CM | 99 | 89 | 85 (71–95) | amendment 1 |
+| Haaland | Man City | ST | 96 | 99 | 99 (89–99) | OVR v2 |
+| R. Jiménez | Fulham | ST | 4 | 74 | 85 (44–92) | OVR v2 |
+| Igor Jesus | Nottingham Forest | ST | 21 | 82 | 79 (39–89) | OVR v2 |
+| Raya | Arsenal | GK | 66 | 82 | 86 (40–99) | OVR v2 |
+
+
+**Table 19.** Top ten per adopting position by amendment 1, 2025-26, with its 90% range and the player's OVR v2.
+
+| Position | Player | Club | Amendment 1 | 90% range | OVR v2 |
+|---|---|---|---|---|---|
+| Centre-backs | Joachim Andersen | Fulham | 99 | 83–99 | 88 |
+|  | Tosin Adarabioyo | Chelsea | 98 | 64–99 | 82 |
+|  | Marc Guéhi | Man City | 96 | 78–99 | 99 |
+|  | Cristian Romero | Tottenham | 95 | 67–99 | 94 |
+|  | Ibrahima Konaté | Liverpool | 94 | 77–99 | 86 |
+|  | Fabian Schär | Newcastle | 92 | 71–99 | 95 |
+|  | Virgil van Dijk | Liverpool | 91 | 79–99 | 85 |
+|  | Wesley Fofana | Chelsea | 89 | 66–99 | 96 |
+|  | Emmanuel Agbadou | Wolves | 88 | 60–99 | 92 |
+|  | Marcos Senesi | Bournemouth | 86 | 77–99 | 98 |
+| Full-backs | Antonee Robinson | Fulham | 99 | 76–99 | 96 |
+|  | Reece James | Chelsea | 98 | 63–99 | 99 |
+|  | Rayan Aït-Nouri | Man City | 96 | 52–99 | 98 |
+|  | Álex Jiménez | Bournemouth | 94 | 71–99 | 88 |
+|  | Lewis Hall | Newcastle | 93 | 76–99 | 83 |
+|  | Maxim De Cuyper | Brighton | 91 | 59–99 | 80 |
+|  | Jeremie Frimpong | Liverpool | 90 | 51–99 | 63 |
+|  | Pedro Porro | Tottenham | 88 | 70–98 | 91 |
+|  | Diogo Dalot | Man Utd | 87 | 56–99 | 93 |
+|  | Tino Livramento | Newcastle | 85 | 56–95 | 56 |
+| Central midfielders | Declan Rice | Arsenal | 99 | 95–99 | 98 |
+|  | Rodri | Man City | 98 | 81–99 | 99 |
+|  | Curtis Jones | Liverpool | 97 | 88–99 | 94 |
+|  | Elliot Anderson | Nottingham Forest | 95 | 87–99 | 97 |
+|  | Youri Tielemans | Aston Villa | 94 | 73–99 | 92 |
+|  | Martin Ødegaard | Arsenal | 93 | 83–95 | 95 |
+|  | Lewis Cook | Bournemouth | 92 | 35–99 | 90 |
+|  | Moisés Caicedo | Chelsea | 90 | 73–95 | 86 |
+|  | Bruno Guimarães | Newcastle | 89 | 73–95 | 93 |
+|  | Mateus Fernandes | West Ham | 88 | 70–95 | 88 |
+| Attacking midfielders | Rayan Cherki | Man City | 98 | 93–99 | 98 |
+|  | Florian Wirtz | Liverpool | 95 | 86–99 | 95 |
+|  | Bruno Fernandes | Man Utd | 91 | 86–93 | 88 |
+|  | Cole Palmer | Chelsea | 88 | 58–93 | 91 |
+|  | Mikkel Damsgaard | Brentford | 84 | 41–90 | 81 |
+|  | Xavi Simons | Tottenham | 81 | 31–93 | 84 |
+|  | Bryan Mbeumo | Man Utd | 78 | 38–86 | 74 |
+|  | Justin Kluivert | Bournemouth | 74 | 31–90 | 71 |
+|  | Yéremy Pino | Crystal Palace | 71 | 31–86 | 78 |
+|  | Dominik Szoboszlai | Liverpool | 67 | 38–86 | 67 |
+| Wingers | Bukayo Saka | Arsenal | 99 | 98–99 | 99 |
+|  | Jérémy Doku | Man City | 97 | 91–98 | 95 |
+|  | Estêvão | Chelsea | 95 | 67–98 | 97 |
+|  | Alejandro Garnacho | Chelsea | 94 | 67–98 | 94 |
+|  | Mohamed Salah | Liverpool | 92 | 78–98 | 92 |
+|  | David Brooks | Bournemouth | 90 | 63–98 | 90 |
+|  | Jack Grealish | Everton | 88 | 55–98 | 88 |
+|  | Anthony Gordon | Newcastle | 86 | 49–95 | 86 |
+|  | Cody Gakpo | Liverpool | 85 | 51–91 | 85 |
+|  | Rayan | Bournemouth | 83 | 45–95 | 81 |
+
+Limits. Goalkeepers keep OVR v2: shot-stopping isn't included, because over one season differences between keepers are smaller than the noise; the rating covers distribution, claiming and errors, and goals prevented is shown separately with its 90% range and the label 'noisy over one season'. Strikers keep OVR v2, and the striker rating tracks overall value only loosely (rank correlation with PAR per 90 0.32); use it alongside npxG and points above replacement. With context-free defending measures William Saliba still rates 35, so his low rating is not only a volume effect. Amendment 1 is post-hoc, and its adoption was decided by a rule fixed before the amendment was computed, not by these tables.
+
+
 ## 7.4 Risk profiles and turnover danger
 
 Risk profiles describe gains, losses, turnovers and counters conceded per 90 against group peers (Figure 14). Turnover danger asks whether a player's turnovers lead to more opponent danger than their locations and types predict: expected danger comes from a model of the turnover's location, type, phase, game state and both teams' styles, kept only if it beats a zone-by-type baseline in every fold. For opponent shots in the rest of the possession the model won 5 of five folds and was kept; for npxG it won 3 and the baseline was used. Player-level actual-minus-expected danger is not reliable: the split-half correlation of npxG above expected per 90 is 0.051 (Spearman-Brown 0.097). It is reported as DESCRIPTIVE only.
@@ -600,7 +712,7 @@ Risk profiles describe gains, losses, turnovers and counters conceded per 90 aga
 ## 7.5 Transitions after turnovers
 
 
-**Table 16.** Outcomes in the ten seconds (or the opponent's possession) after a turnover: share of turnover-level variance (actual minus expected) explained by team-season and player random intercepts in a crossed mixed model, the team's share of the between-unit variance, and split-half reliability of player and team measures.
+**Table 20.** Outcomes in the ten seconds (or the opponent's possession) after a turnover: share of turnover-level variance (actual minus expected) explained by team-season and player random intercepts in a crossed mixed model, the team's share of the between-unit variance, and split-half reliability of player and team measures.
 
 | Outcome | Team share | Player share | Team / (team + player) | Player r | Team r |
 |---|---|---|---|---|---|
@@ -613,13 +725,13 @@ Risk profiles describe gains, losses, turnovers and counters conceded per 90 aga
 | shot_a | 0.0006 | 0.0007 | 0.50 | 0.13 | 0.44 |
 | xg_a | 0.0013 | 0.0000 | 1.00 | 0.07 | 0.44 |
 
-Table 16 shows that team and player together explain almost none of the variation after a turnover: the largest combined share for any outcome is 0.7%. Only the final-third outcome reaches moderate player reliability. Event data record on-ball actions only, so off-ball rest-defence positioning is not observed: “Event data record on-ball actions only: the defending team's shape, distances and runs without the ball (rest-defence positioning) are not observed; these measures describe what happened next on the ball.”. A plain-language sentence written before these results claimed that the team matters more than the player; it contradicted the shares and was replaced by a generated sentence (Section 4.8).
+Table 20 shows that team and player together explain almost none of the variation after a turnover: the largest combined share for any outcome is 0.7%. Only the final-third outcome reaches moderate player reliability. Event data record on-ball actions only, so off-ball rest-defence positioning is not observed: “Event data record on-ball actions only: the defending team's shape, distances and runs without the ball (rest-defence positioning) are not observed; these measures describe what happened next on the ball.”. A plain-language sentence written before these results claimed that the team matters more than the player; it contradicted the shares and was replaced by a generated sentence (Section 4.8).
 
 
 ## 7.6 Promising attacks ended
 
 
-**Table 17.** Promising attacks ended: split-half reliability of attacks ended per 90 for each candidate threshold of the possession's maximum P(scores), with 90% bootstrap intervals.
+**Table 21.** Promising attacks ended: split-half reliability of attacks ended per 90 for each candidate threshold of the possession's maximum P(scores), with 90% bootstrap intervals.
 
 | Threshold | Split-half r | Lower 90% | Upper 90% |
 |---|---|---|---|
@@ -629,15 +741,15 @@ Table 16 shows that team and player together explain almost none of the variatio
 | 0.12 | 0.328 | 0.233 | 0.424 |
 | 0.2 | 0.135 | 0.040 | 0.242 |
 
-A possession is promising when its maximum P(scores) reaches a threshold and it ends without a shot; the player whose failed action or turnover ended it is credited. The rule chose the threshold with the highest reliability (Table 17), 0.03. The count per 90 is stable, but the count above expectation is not (r 0.298), so only the former is shown in the plain view.
+A possession is promising when its maximum P(scores) reaches a threshold and it ends without a shot; the player whose failed action or turnover ended it is credited. The rule chose the threshold with the highest reliability (Table 21), 0.03. The count per 90 is stable, but the count above expectation is not (r 0.298), so only the former is shown in the plain view.
 
 
 ## 7.7 What matters for each position
 
-Earlier versions judged every player on every metric in his group's catalogue, so a centre-back could be flagged for failed take-ons and a goalkeeper for turnovers. A table of what matters for each position was written first, from football reasoning alone (596ea9ad7727…, committed before any data were read): for every group and metric it says whether the metric is a strength, a risk, context or not relevant, and why. A data check then kept a relevant metric only if it repeats: split-half reliability (alternate matches, Spearman-Brown corrected, development seasons, players with at least 1,800 minutes) of at least 0.4. Relevant metrics below the floor are labelled noisy and shown only in the Analyst view. Goalkeepers' goals prevented is always used, as the one direct measure of shot-stopping. The spread of each metric and its rank correlation with points above replacement per 90 are reported but do not enter the rule (Table 18). Table 19 lists the risk metrics that survive the check.
+Earlier versions judged every player on every metric in his group's catalogue, so a centre-back could be flagged for failed take-ons and a goalkeeper for turnovers. A table of what matters for each position was written first, from football reasoning alone (596ea9ad7727…, committed before any data were read): for every group and metric it says whether the metric is a strength, a risk, context or not relevant, and why. A data check then kept a relevant metric only if it repeats: split-half reliability (alternate matches, Spearman-Brown corrected, development seasons, players with at least 1,800 minutes) of at least 0.4. Relevant metrics below the floor are labelled noisy and shown only in the Analyst view. Goalkeepers' goals prevented is always used, as the one direct measure of shot-stopping. The spread of each metric and its rank correlation with points above replacement per 90 are reported but do not enter the rule (Table 22). Table 23 lists the risk metrics that survive the check.
 
 
-**Table 18.** What matters for each position: metrics used (by role), relevant but too noisy (reliability below the floor), and not relevant, per position group.
+**Table 22.** What matters for each position: metrics used (by role), relevant but too noisy (reliability below the floor), and not relevant, per position group.
 
 | Group | Used | Strengths | Risks | Context | Noisy | Not relevant |
 |---|---|---|---|---|---|---|
@@ -650,7 +762,7 @@ Earlier versions judged every player on every metric in his group's catalogue, s
 | ST | 19 | 12 | 1 | 6 | 7 | 71 |
 
 
-**Table 19.** Risk metrics used per position group, with split-half reliability. Turnover cost replaces the raw turnover count.
+**Table 23.** Risk metrics used per position group, with split-half reliability. Turnover cost replaces the raw turnover count.
 
 | Group | Risk metric | Direction | Reliability |
 |---|---|---|---|
@@ -679,10 +791,10 @@ Turnover cost is the danger a player's lost balls hand the opponent: the sum ove
 
 ### 7.7.2 Where the matrix is used
 
-Panels, risk profiles, the plain-language summaries, the 'Watch out for' line, game-card attributes, stories and Transfer Room tags use only the used metrics of a player's group. Game-card attributes are the four used strengths with the highest reliability (Table 20). 545 of 764 plain-language summaries changed; a typical change replaces 'loses the ball often' with where his lost balls are costly.
+Panels, risk profiles, the plain-language summaries, the 'Watch out for' line, game-card attributes, stories and Transfer Room tags use only the used metrics of a player's group. Game-card attributes are the four used strengths with the highest reliability (Table 24). 545 of 764 plain-language summaries changed; a typical change replaces 'loses the ball often' with where his lost balls are costly.
 
 
-**Table 20.** Game-card attributes per position group (four used strengths, highest reliability first).
+**Table 24.** Game-card attributes per position group (four used strengths, highest reliability first).
 
 | Group | Attributes |
 |---|---|
@@ -708,7 +820,7 @@ $$ M_0: y_{pm}=\alpha_{r(p)}+\delta d_p+\beta^\top\mathbf{x}_{pm}+u_p+\varepsilo
 M1 adds role-specific slopes θ on own-team style; M2 adds player-specific random slopes v. By the keep rule M1 must beat M0, and M2 must beat M1, in every fold.
 
 
-**Table 21.** System fit v1: model kept by the keep rule for each outcome, whether M1 beat M0 in all folds, and the mean fold RMSE of M0 and M1.
+**Table 25.** System fit v1: model kept by the keep rule for each outcome, whether M1 beat M0 in all folds, and the mean fold RMSE of M0 and M1.
 
 | Outcome | Kept | M1 beats M0 in all folds | M0 mean RMSE | M1 mean RMSE |
 |---|---|---|---|---|
@@ -719,13 +831,13 @@ M1 adds role-specific slopes θ on own-team style; M2 adds player-specific rando
 | y5_npxg_xa_p90 | M0 | False | 0.2292 | 0.2292 |
 | y6_def_adj_p90 | M0 | False | 3.6707 | 3.6761 |
 
-M0 was kept for every outcome (Table 21), so the registered verdict is FAILURE. An identification check refitted M1 with own-team style replaced by its opponent-induced component: of 45 role-by-axis terms, 21 kept their sign; 3 intervals in the main fit and 1 in the opponent-induced fit excluded zero, about what chance produces across this many terms, so the check gives no consistent role-by-style pattern.
+M0 was kept for every outcome (Table 25), so the registered verdict is FAILURE. An identification check refitted M1 with own-team style replaced by its opponent-induced component: of 45 role-by-axis terms, 21 kept their sign; 3 intervals in the main fit and 1 in the opponent-induced fit excluded zero, about what chance produces across this many terms, so the check gives no consistent role-by-style pattern.
 
 
 ## 8.2 The mover test
 
 
-**Table 22.** Pre-registered mover test (primary outcome: rating value per 90 after the move): RMSE of each forecast with 95% bootstrap intervals. B1 = pre-move value, B2 = new team's role average, B3 = the best of the registered shrinkage baselines.
+**Table 26.** Pre-registered mover test (primary outcome: rating value per 90 after the move): RMSE of each forecast with 95% bootstrap intervals. B1 = pre-move value, B2 = new team's role average, B3 = the best of the registered shrinkage baselines.
 
 | Method | RMSE | Lower 95% | Upper 95% |
 |---|---|---|---|
@@ -734,17 +846,17 @@ M0 was kept for every outcome (Table 21), so the registered verdict is FAILURE. 
 | B2 | 0.0836 | 0.0641 | 0.1046 |
 | B3 | 0.0687 | 0.0540 | 0.0857 |
 
-Players who changed club between consecutive seasons with enough minutes on both sides (n = 52) were forecast from their pre-move data by the kept model M0, which has no team terms, and by three baselines (Table 22, Figure 15). M0 had the lowest RMSE of every method; the registered success condition required the 95% interval of its difference to the best baseline to lie below zero. The difference was -0.0072 with interval [-0.0148, 0.0007], so the verdict is FAILURE. For the secondary outcomes M0 also had the lowest pooled RMSE except for carries, where the B3 baseline was lower (Appendix C). The exploratory M1 forecast was worse than M0 (difference +0.0031, interval [-0.0002, +0.0064]).
+Players who changed club between consecutive seasons with enough minutes on both sides (n = 52) were forecast from their pre-move data by the kept model M0, which has no team terms, and by three baselines (Table 26, Figure 15). M0 had the lowest RMSE of every method; the registered success condition required the 95% interval of its difference to the best baseline to lie below zero. The difference was -0.0072 with interval [-0.0148, 0.0007], so the verdict is FAILURE. For the secondary outcomes M0 also had the lowest pooled RMSE except for carries, where the B3 baseline was lower (Appendix C). The exploratory M1 forecast was worse than M0 (difference +0.0031, interval [-0.0002, +0.0064]).
 
 
 ![Figure 15](../reports/visuals/movers/mover_rmse_by_method.png)
 
 **Figure 15.** Mover test: RMSE of post-move value forecasts by method with bootstrap intervals. Data: per-mover forecasts and outcomes (pre-registered test).
 
-**Variance diagnostic.** Across movers the actual post-move values have a standard deviation of 0.0799, the M0 forecasts 0.0475: shrinkage compresses the forecasts to 59% of the actual spread, so errors are dominated by the movers whose value changed most. Table 23 lists the largest misses.
+**Variance diagnostic.** Across movers the actual post-move values have a standard deviation of 0.0799, the M0 forecasts 0.0475: shrinkage compresses the forecasts to 59% of the actual spread, so errors are dominated by the movers whose value changed most. Table 27 lists the largest misses.
 
 
-**Table 23.** Largest absolute M0 forecast errors in the mover test (rating value per 90).
+**Table 27.** Largest absolute M0 forecast errors in the mover test (rating value per 90).
 
 | Player | From | To | Pre-move | M0 forecast | Actual |
 |---|---|---|---|---|---|
@@ -766,14 +878,14 @@ v2 attacked identification directly. **Design A** (control function): a team's i
 $$ s_{km}=\pi^\top\mathbf{z}_m+v_{km},\quad y_{pm}=\dots+\theta_{rk}s_{km}+\rho\hat v_{km}+\varepsilon_{pm} \qquad (8) $$
 
 
-**Table 24.** First-stage strength of the instruments (cluster-robust Wald statistic divided by the number of instruments) for the pooled axis terms. own1 / own2 = the team's in-match axis 1 / axis 2.
+**Table 28.** First-stage strength of the instruments (cluster-robust Wald statistic divided by the number of instruments) for the pooled axis terms. own1 / own2 = the team's in-match axis 1 / axis 2.
 
 | Endogenous term | Axis-1 instruments F | Axis-2 instruments F |
 |---|---|---|
 | own1 | 7.96 | 1.24 |
 | own2 | 0.59 | 1.35 |
 
-The registered strength rule was “first stage of the pooled axis-k term (the axis-k main endogenous term, which is the role-1 slope's regressor): cluster-robust (by match) Wald statistic of the 8 axis-k instruments (b_k and b_k x role) divided by 8 = F. F >= 10 = STRONG; otherwise the axis is reported as WEAK and no causal claim is made for it. The same F is reported for every first stage (descriptive)”. Neither pooled axis term reached it with its own instruments (Table 24, Figure 16), so the verdict is NOT TESTABLE (both axes WEAK) (Staiger and Stock, 1997). **Design B** (event study): around 15 mid-season manager changes (159 players), the change in player output was compared with a placebo distribution of breakpoints in teams without a change (Table 25).
+The registered strength rule was “first stage of the pooled axis-k term (the axis-k main endogenous term, which is the role-1 slope's regressor): cluster-robust (by match) Wald statistic of the 8 axis-k instruments (b_k and b_k x role) divided by 8 = F. F >= 10 = STRONG; otherwise the axis is reported as WEAK and no causal claim is made for it. The same F is reported for every first stage (descriptive)”. Neither pooled axis term reached it with its own instruments (Table 28, Figure 16), so the verdict is NOT TESTABLE (both axes WEAK) (Staiger and Stock, 1997). **Design B** (event study): around 15 mid-season manager changes (159 players), the change in player output was compared with a placebo distribution of breakpoints in teams without a change (Table 29).
 
 
 ![Figure 16](../reports/visuals/system_fit_v2/first_stage_strength.png)
@@ -781,7 +893,7 @@ The registered strength rule was “first stage of the pooled axis-k term (the a
 **Figure 16.** First stage: team in-match style against the opponent's pre-match induced effect on that axis, with the strength statistic. Data: development player-matches.
 
 
-**Table 25.** Manager-change event study: estimated change in each outcome per unit change of the team's style on axis 1 or on axis 2 (ds1, ds2) against the 2.5th and 97.5th percentiles of placebo estimates.
+**Table 29.** Manager-change event study: estimated change in each outcome per unit change of the team's style on axis 1 or on axis 2 (ds1, ds2) against the 2.5th and 97.5th percentiles of placebo estimates.
 
 | Outcome \| axis change | Estimate | Placebo 2.5% | Placebo 97.5% |
 |---|---|---|---|
@@ -826,7 +938,7 @@ All system-fit analyses used pv-v1.1. Re-running them on pv-v1.2 (EXPLORATORY; r
 ## 8.6 Synthesis
 
 
-**Table 26.** System-fit designs, the question each answers and its recorded verdict.
+**Table 30.** System-fit designs, the question each answers and its recorded verdict.
 
 | Design | Verdict | Question |
 |---|---|---|
@@ -838,7 +950,7 @@ All system-fit analyses used pv-v1.1. Re-running them on pv-v1.2 (EXPLORATORY; r
 | System fit v3 H-B: mismatch costs value | SUCCESS | Does mismatch with the new team cost value? |
 | System fit v3 robustness | EXPLORATORY | Are H-A and H-B about the new team? |
 
-Table 26 brings the designs together. Four designs aimed at a system effect on value found none; the two that succeeded on profiles were explained, in exploratory checks, by the role norm and by unusualness rather than by the new team. Within the precision available, quality travels and the system does not measurably change it.
+Table 30 brings the designs together. Four designs aimed at a system effect on value found none; the two that succeeded on profiles were explained, in exploratory checks, by the role norm and by unusualness rather than by the new team. Within the precision available, quality travels and the system does not measurably change it.
 
 
 # 9 Value to the club
@@ -874,10 +986,10 @@ PAR per 38 matches replaces m/90 by 38. The replacement level is the value of fr
 
 $$ r_g=\frac{M R_{\mathrm{raw}}+\lambda G}{M+\lambda} \qquad (11) $$
 
-Table 27 gives the replacement levels per group.
+Table 31 gives the replacement levels per group.
 
 
-**Table 27.** Replacement levels (PAR v2): fringe players per group, their raw rate, the group mean and the shrunk replacement level, value per 90.
+**Table 31.** Replacement levels (PAR v2): fringe players per group, their raw rate, the group mean and the shrunk replacement level, value per 90.
 
 | Group | Fringe players | Raw fringe rate | Group mean | Replacement (v2) |
 |---|---|---|---|---|
@@ -913,14 +1025,14 @@ Per club and season the app reports summed PAR, the most valuable player and his
 ## 9.6 Diamonds and the retro check
 
 
-**Table 28.** Retro check of the 2024-25 diamonds list (built with 2024-25 data only): share of players in the top 20% of their position by value per 90 in 2025-26 among those with at least 900 minutes, diamonds against other eligible players, with the Newcombe 95% interval of the difference.
+**Table 32.** Retro check of the 2024-25 diamonds list (built with 2024-25 data only): share of players in the top 20% of their position by value per 90 in 2025-26 among those with at least 900 minutes, diamonds against other eligible players, with the Newcombe 95% interval of the difference.
 
 | List rule | Diamonds in top group | Diamonds n | Others in top group | Others n | Difference | Lower 95% | Upper 95% |
 |---|---|---|---|---|---|---|---|
 | v1 rule (outside the season's top six) | 6 | 21 | 0 | 10 | +0.286 | -0.029 | +0.500 |
 | v2 rule (outside the big six) | 5 | 20 | 0 | 4 | +0.250 | -0.259 | +0.469 |
 
-Diamonds are players aged 24 or under outside the leading clubs, ranked by forecast PAR per 38 from the mover-test M0 model (356 players with at least 900 minutes in 2025-26; 66 eligible under the v1 rule). The retro check (Table 28) is positive under both rules but its interval includes zero: an early sign, not proven (EXPLORATORY). Figure 22 shows the 2025-26 list.
+Diamonds are players aged 24 or under outside the leading clubs, ranked by forecast PAR per 38 from the mover-test M0 model (356 players with at least 900 minutes in 2025-26; 66 eligible under the v1 rule). The retro check (Table 32) is positive under both rules but its interval includes zero: an early sign, not proven (EXPLORATORY). Figure 22 shows the 2025-26 list.
 
 
 ![Figure 22](../reports/visuals/par/diamonds_cards_2025-26.png)
@@ -935,10 +1047,10 @@ The simulator's forecast per 90 is the same at every club, because no system-fit
 
 ### 9.7.1 Squad depth and expected minutes
 
-A group's slot count is the minutes-weighted average number of its players on the pitch: eleven times its share of all minutes, over the development seasons (Table 29; the seven add up to 11.0). One club's slots are computed the same way from that club's own minutes. A player's minutes share is his minutes divided by the club's minutes in his group, so the shares within one club-season group add up to one. Available minutes over a season are the club's slots times 38 matches times L = 99.9 on-pitch minutes per match (stoppage time included) (Equation 12).
+A group's slot count is the minutes-weighted average number of its players on the pitch: eleven times its share of all minutes, over the development seasons (Table 33; the seven add up to 11.0). One club's slots are computed the same way from that club's own minutes. A player's minutes share is his minutes divided by the club's minutes in his group, so the shares within one club-season group add up to one. Available minutes over a season are the club's slots times 38 matches times L = 99.9 on-pitch minutes per match (stoppage time included) (Equation 12).
 
 
-**Table 29.** Slots per position group: the minutes-weighted average number of players of the group on the pitch, development seasons.
+**Table 33.** Slots per position group: the minutes-weighted average number of players of the group on the pitch, development seasons.
 
 | Group | Slots |
 |---|---|
@@ -953,10 +1065,10 @@ A group's slot count is the minutes-weighted average number of its players on th
 
 $$ A_{cg}=s_{cg}\cdot 38\cdot L,\quad \sigma_i=\frac{m_i}{\sum_{j\in cg} m_j} \qquad (12) $$
 
-The minutes model was trained on the 297 players who stayed at the same club (17 clubs) from 2024-25 to 2025-26. It predicts the next-season share from his rank in the club's group (by value per 90 shrunk toward the group-season mean with 900 pseudo-minutes), the club's slot count for the group, the number of players in it, his age and his prior share. A gradient-boosted model was compared with a baseline (a linear fit on the prior share alone) in club-grouped five-fold cross-validation. The keep rule required it to beat the baseline in every fold; it did so in 2 (Table 30), so the baseline is used (mean absolute error 0.114 against 0.116). Intervals come from the out-of-fold residuals (the lower and upper twentieth: -0.211 and +0.248 of the group's minutes).
+The minutes model was trained on the 297 players who stayed at the same club (17 clubs) from 2024-25 to 2025-26. It predicts the next-season share from his rank in the club's group (by value per 90 shrunk toward the group-season mean with 900 pseudo-minutes), the club's slot count for the group, the number of players in it, his age and his prior share. A gradient-boosted model was compared with a baseline (a linear fit on the prior share alone) in club-grouped five-fold cross-validation. The keep rule required it to beat the baseline in every fold; it did so in 2 (Table 34), so the baseline is used (mean absolute error 0.114 against 0.116). Intervals come from the out-of-fold residuals (the lower and upper twentieth: -0.211 and +0.248 of the group's minutes).
 
 
-**Table 30.** Minutes model: club-grouped five-fold cross-validation, mean absolute error of the next-season minutes share. The candidate (HistGradientBoosting) had to beat the baseline (prior share alone) in all folds to be kept.
+**Table 34.** Minutes model: club-grouped five-fold cross-validation, mean absolute error of the next-season minutes share. The candidate (HistGradientBoosting) had to beat the baseline (prior share alone) in all folds to be kept.
 
 | Fold | Train rows | Test rows | Test clubs | MAE candidate | MAE baseline | Candidate better |
 |---|---|---|---|---|---|---|
@@ -977,13 +1089,13 @@ $$ U=\sum_{i:\,v_i<v}(v-v_i)\cdot\frac{t_i}{90}\cdot k,\quad \mathrm{CV}_c=U\cdo
 
 ### 9.7.3 Points per goal by club
 
-The match-level Poisson model of Section 9.1 gives each team-season's expected points over its fixtures and how much one more goal of expected difference adds. Each club's factor f is its marginal value divided by the league mean (0.627). A bootstrap of matches (200 refits) gives its standard error, and the factor is shrunk toward one with weight τ²/(τ² + se²), τ² = 0.0041 (Equation 14). Club points per goal = b × f* (Table 31, Figure 23). The marginal values reproduce the PAR sensitivity model exactly (largest difference 0.0). Clubs with no development season use b.
+The match-level Poisson model of Section 9.1 gives each team-season's expected points over its fixtures and how much one more goal of expected difference adds. Each club's factor f is its marginal value divided by the league mean (0.627). A bootstrap of matches (200 refits) gives its standard error, and the factor is shrunk toward one with weight τ²/(τ² + se²), τ² = 0.0041 (Equation 14). Club points per goal = b × f* (Table 35, Figure 23). The marginal values reproduce the PAR sensitivity model exactly (largest difference 0.0). Clubs with no development season use b.
 
 
 $$ f^{*}_c=1+w_c(f_c-1),\quad w_c=\frac{\tau^2}{\tau^2+se_c^2} \qquad (14) $$
 
 
-**Table 31.** Club points per goal of difference (2026-27 clubs): the development season used, the Poisson factor f, the shrinkage weight w and the shrunk points per goal with its 90% interval (bootstrap of matches and the sampling error of b).
+**Table 35.** Club points per goal of difference (2026-27 clubs): the development season used, the Poisson factor f, the shrinkage weight w and the shrunk points per goal with its 90% interval (bootstrap of matches and the sampling error of b).
 
 | Club | Season used | f | w | Points per goal | Lower 90% | Upper 90% |
 |---|---|---|---|---|---|---|
@@ -1026,10 +1138,10 @@ The 52 evaluated movers of the mover test give a check of the minutes rule. This
 
 ### 9.7.5 Three examples
 
-Table 32 and Figure 25 show the club value of Bruno Fernandes, Declan Rice and Adam Wharton at every 2026-27 club: role label, expected minutes and points added a season with the 90% interval. At a player's current club the value is zero by definition.
+Table 36 and Figure 25 show the club value of Bruno Fernandes, Declan Rice and Adam Wharton at every 2026-27 club: role label, expected minutes and points added a season with the 90% interval. At a player's current club the value is zero by definition.
 
 
-**Table 32.** Club value at every 2026-27 club: role label, expected minutes a season and extra league points with the 90% interval (amendment 1). Zero at the current club, or where he would outrank nobody in his group.
+**Table 36.** Club value at every 2026-27 club: role label, expected minutes a season and extra league points with the 90% interval (amendment 1). Zero at the current club, or where he would outrank nobody in his group.
 
 | Club | Bruno Fernandes | Declan Rice | Adam Wharton |
 |---|---|---|---|
@@ -1062,10 +1174,10 @@ Table 32 and Figure 25 show the club value of Bruno Fernandes, Declan Rice and A
 
 ### 9.7.6 Post-hoc amendment 2: primary-group depth charts and rotation minutes
 
-This amendment was written after the results above were seen (cde740f2bcce…) and is labelled post-hoc amendment throughout. Three problems motivated it. First, depth charts placed a squad member in every group he had a row in, so a player could block minutes in a position he rarely plays; each player now sits only in his primary group (the group of his most-minutes row in his latest season with at least 900 minutes, otherwise his latest season). This removed 59 squad entries; for example Martin Ødegaard moved from AM to DM/CM. The full list is in data/club_value/amendment2/depth_chart_removals.csv. Crystal Palace's Timber is Quinten Timber, a central midfielder; the Arsenal defender is a different player and is not in Palace's squad. Second, a player who outranked nobody was given no minutes; he now takes minutes from lower-ranked players first and the remainder in rotation from those above him, in proportion to their minutes, so no evaluated player gets zero (0 such rows). Third, a club that has no player in a group (a formation gap) cannot be valued for that group: those rows are labelled, excluded from rankings and from 'Where to strengthen'. The results of the registered rule and of amendment 1 are kept unchanged alongside. Table 34, Table 35 and Table 36 show the amended club values of Bruno Fernandes, Declan Rice and Adam Wharton.
+This amendment was written after the results above were seen (cde740f2bcce…) and is labelled post-hoc amendment throughout. Three problems motivated it. First, depth charts placed a squad member in every group he had a row in, so a player could block minutes in a position he rarely plays; each player now sits only in his primary group (the group of his most-minutes row in his latest season with at least 900 minutes, otherwise his latest season). This removed 59 squad entries; for example Martin Ødegaard moved from AM to DM/CM. The full list is in data/club_value/amendment2/depth_chart_removals.csv. Crystal Palace's Timber is Quinten Timber, a central midfielder; the Arsenal defender is a different player and is not in Palace's squad. Second, a player who outranked nobody was given no minutes; he now takes minutes from lower-ranked players first and the remainder in rotation from those above him, in proportion to their minutes, so no evaluated player gets zero (0 such rows). Third, a club that has no player in a group (a formation gap) cannot be valued for that group: those rows are labelled, excluded from rankings and from 'Where to strengthen'. The results of the registered rule and of amendment 1 are kept unchanged alongside. Table 38, Table 39 and Table 40 show the amended club values of Bruno Fernandes, Declan Rice and Adam Wharton.
 
 
-**Table 33.** Mover minutes check (post-hoc amendment, previously used sample, 52 movers): mean absolute error of the predicted share of the group's minutes, difference from 'same share as before' (0.186) and paired bootstrap 95% interval.
+**Table 37.** Mover minutes check (post-hoc amendment, previously used sample, 52 movers): mean absolute error of the predicted share of the group's minutes, difference from 'same share as before' (0.186) and paired bootstrap 95% interval.
 
 | Rule | MAE | Difference | 95% interval |
 |---|---|---|---|
@@ -1073,10 +1185,10 @@ This amendment was written after the results above were seen (cde740f2bcce…) a
 | Amendment 1 | 0.270 | +0.084 | +0.031 to +0.142 |
 | Amendment 2 (post-hoc) | 0.169 | -0.017 | -0.048 to +0.015 |
 
-With amendment 2 the minutes rule is no longer worse than assuming no change, but the improvement is not distinguishable from zero (Table 33); the sample was used to design the amendment, so this is not a test. Formation gaps in the 2026-27 squads: Crystal Palace (W); Hull (AM); Ipswich (AM); Leeds (W); Newcastle (AM); Nottingham Forest (W) (250 player-club rows).
+With amendment 2 the minutes rule is no longer worse than assuming no change, but the improvement is not distinguishable from zero (Table 37); the sample was used to design the amendment, so this is not a test. Formation gaps in the 2026-27 squads: Crystal Palace (W); Hull (AM); Ipswich (AM); Leeds (W); Newcastle (AM); Nottingham Forest (W) (250 player-club rows).
 
 
-**Table 34.** Bruno Fernandes: club value at every 2026-27 club under post-hoc amendment 2: label, expected minutes a season (actual pace at his current club), extra league points with the 90% interval, and whose minutes he takes.
+**Table 38.** Bruno Fernandes: club value at every 2026-27 club under post-hoc amendment 2: label, expected minutes a season (actual pace at his current club), extra league points with the 90% interval, and whose minutes he takes.
 
 | Club | Label | Minutes | Points (90% interval) | Takes minutes from |
 |---|---|---|---|---|
@@ -1102,7 +1214,7 @@ With amendment 2 the minutes rule is no longer worse than assuming no change, bu
 | Tottenham | starter | 2,726 | 5.8 (4.0 to 8.2) | Lucas Bergvall |
 
 
-**Table 35.** Declan Rice: club value at every 2026-27 club under post-hoc amendment 2: label, expected minutes a season (actual pace at his current club), extra league points with the 90% interval, and whose minutes he takes.
+**Table 39.** Declan Rice: club value at every 2026-27 club under post-hoc amendment 2: label, expected minutes a season (actual pace at his current club), extra league points with the 90% interval, and whose minutes he takes.
 
 | Club | Label | Minutes | Points (90% interval) | Takes minutes from |
 |---|---|---|---|---|
@@ -1128,7 +1240,7 @@ With amendment 2 the minutes rule is no longer worse than assuming no change, bu
 | Tottenham | starter | 2,877 | 3.8 (1.6 to 5.4) | Archie Gray, Rodrigo Bentancur, James Maddison, Conor Gallagher |
 
 
-**Table 36.** Adam Wharton: club value at every 2026-27 club under post-hoc amendment 2: label, expected minutes a season (actual pace at his current club), extra league points with the 90% interval, and whose minutes he takes.
+**Table 40.** Adam Wharton: club value at every 2026-27 club under post-hoc amendment 2: label, expected minutes a season (actual pace at his current club), extra league points with the 90% interval, and whose minutes he takes.
 
 | Club | Label | Minutes | Points (90% interval) | Takes minutes from |
 |---|---|---|---|---|
@@ -1165,10 +1277,10 @@ With amendment 2 the minutes rule is no longer worse than assuming no change, bu
 
 ### 9.7.8 Market data: values, contracts and wages
 
-Hidden gems are chosen on performance only. Prices, contracts and wages are entered by hand into a template of 291 players (Table 37); nothing is downloaded. The template lists every hidden-gem-eligible player of 2025-26, the leading players by PAR v2 and the top two of every position group at every club. A checker (src/market_check.py) validates a filled copy without changing it: identifiers, positive numbers, currencies, valid dates, no value date in the future, contract expiry after the value date, and a source for every value. The bargain rules (402856845837…) were committed before any market data existed. Value for money is forecast PAR per 38 matches per £10m of market value (at a given club, club value per £10m). Players in the top quarter for value for money and valued at no more than £40m are Bargains. Players in the bottom quarter, or valued above £80m, are Premium. Players with a forecast at or below zero are 'not recommended on performance'. Contracts with at most 18 months left are flagged as expiring. Under the registered rule wages were cost context only. A later user setting (App v3.3, outside the rules hash) makes the default ranking points per £10m of total cost: estimated value plus a full year of the estimated gross weekly wage, with the same quartile tiers on that figure and the price limits still on the fee; a missing wage ranks on the fee alone, and an 'Include wages' switch returns to the registered fee-only ranking. Euro values are converted at a fixed rate the user sets with its date; scoring refuses to run until it is set. The list is DESCRIPTIVE.
+Hidden gems are chosen on performance only. Prices, contracts and wages are entered by hand into a template of 291 players (Table 41); nothing is downloaded. The template lists every hidden-gem-eligible player of 2025-26, the leading players by PAR v2 and the top two of every position group at every club. A checker (src/market_check.py) validates a filled copy without changing it: identifiers, positive numbers, currencies, valid dates, no value date in the future, contract expiry after the value date, and a source for every value. The bargain rules (402856845837…) were committed before any market data existed. Value for money is forecast PAR per 38 matches per £10m of market value (at a given club, club value per £10m). Players in the top quarter for value for money and valued at no more than £40m are Bargains. Players in the bottom quarter, or valued above £80m, are Premium. Players with a forecast at or below zero are 'not recommended on performance'. Contracts with at most 18 months left are flagged as expiring. Under the registered rule wages were cost context only. A later user setting (App v3.3, outside the rules hash) makes the default ranking points per £10m of total cost: estimated value plus a full year of the estimated gross weekly wage, with the same quartile tiers on that figure and the price limits still on the fee; a missing wage ranks on the fee alone, and an 'Include wages' switch returns to the registered fee-only ranking. Euro values are converted at a fixed rate the user sets with its date; scoring refuses to run until it is set. The list is DESCRIPTIVE.
 
 
-**Table 37.** Market-value template: players per priority (one: hidden-gem-eligible in 2025-26; two: leading players by PAR v2 not already listed; three: the current top two per position group at every club, not already listed).
+**Table 41.** Market-value template: players per priority (one: hidden-gem-eligible in 2025-26; two: leading players by PAR v2 not already listed; three: the current top two per position group at every club, not already listed).
 
 | Priority | Players |
 |---|---|
@@ -1198,7 +1310,7 @@ The reconstructed final score matches the recorded result in 860 of 860 matches.
 ## 10.3 How the league plays by state
 
 
-**Table 38.** League behaviour by display state, all seasons (per 90 minutes of team time in the state). npxG excludes penalties; block height is metres from the team's own goal.
+**Table 42.** League behaviour by display state, all seasons (per 90 minutes of team time in the state). npxG excludes penalties; block height is metres from the team's own goal.
 
 | State | Share of minutes | Shots | npxG | npxG per shot | npxG conceded | Possession | Block height (m) | Directness | PPDA |
 |---|---|---|---|---|---|---|---|---|---|
@@ -1206,15 +1318,15 @@ The reconstructed final score matches the recorded result in 860 of 860 matches.
 | Drawing | 45.3% | 11.73 | 1.162 | 0.099 | 1.162 | 50.0% | 30.9 | 0.135 | 14.2 |
 | Trailing | 27.4% | 12.06 | 1.153 | 0.096 | 1.166 | 54.3% | 32.8 | 0.139 | 12.6 |
 
-Table 38 shows the raw picture. A trailing side shoots more (12.06 against 11.73 per 90 when level) but from worse positions (0.096 npxG per shot against 0.099), so its npxG barely moves. Raw state averages are confounded, though: the teams that spend most time trailing are the weaker ones.
+Table 42 shows the raw picture. A trailing side shoots more (12.06 against 11.73 per 90 when level) but from worse positions (0.096 npxG per shot against 0.099), so its npxG barely moves. Raw state averages are confounded, though: the teams that spend most time trailing are the weaker ones.
 
 
 ## 10.4 Within-team change by state
 
-To compare each team with itself, every metric is regressed on state with team-season fixed effects, minute bucket, home, man advantage and opponent strength, weighted by minutes (per-shot metrics by shots), on 13,880 team × match × cell rows from 60 team-seasons. Intervals come from 1,000 resamples of whole matches. Table 39 puts shots and npxG side by side, as percentages of the team's own drawing level.
+To compare each team with itself, every metric is regressed on state with team-season fixed effects, minute bucket, home, man advantage and opponent strength, weighted by minutes (per-shot metrics by shots), on 13,880 team × match × cell rows from 60 team-seasons. Intervals come from 1,000 resamples of whole matches. Table 43 puts shots and npxG side by side, as percentages of the team's own drawing level.
 
 
-**Table 39.** Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap), with the v4.1 label from the robust-only rule (Table 40). Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.
+**Table 43.** Within-team change relative to drawing (% of the team's drawing level, 90% range from a match bootstrap), with the v4.1 label from the robust-only rule (Table 44). Controls: minute bucket, home, man advantage, opponent strength; team-season fixed effects.
 
 | Metric | Trailing | Label | Leading | Label |
 |---|---|---|---|---|
@@ -1230,10 +1342,10 @@ To compare each team with itself, every metric is regressed on state with team-s
 
 Only effects that two methods agree on are stated as findings (the robust-only rule below). When leading, a team's shots fall by 31.5% and its npxG by 21.5%, but each shot is better (+11.6%): leading teams shoot less, from better positions. They have less of the ball (-19.4%), their block drops (-2.7 m) and they cross far less (-53.3%). When trailing, a team has more of the ball (+17.3%), holds a higher block (+13.9%) and concedes fewer shots (-31.3%) and less npxG (-21.5%). The rise in a trailing team's shots (+8.2%) and npxG (+5.6%) appears in the regression but not in the simple check, so it depends on method and is not stated as a finding; the same holds for the rise in npxG conceded when leading.
 
-**Robust-only rule (post-hoc, v4.1).** Every effect is also estimated by a simpler method: each team is compared with itself within the same minute bucket, with no other controls (state minus drawing, ratio of pooled sums, weighted by the smaller of the two minute totals), with its own 90% range from 1,000 resamples of whole matches. An effect is **robust** if both 90% intervals exclude zero with the same sign, **depends on method** if only one does or they disagree in sign, and **no clear effect** if neither does. Of 38 effects (19 measures, leading and trailing), 23 are robust, 12 depend on method and 3 show no clear effect (Table 40). The leading effects on shots, npxG, chance quality, possession and block height are robust; the trailing effects on shots and npxG depend on method. Removing the opponent-strength, home and man-advantage terms from the regression brings the trailing shot effect close to the simple check: teams tend to trail against stronger opponents, who allow fewer shots, so the rise exists only after adjusting for who the opponent is.
+**Robust-only rule (post-hoc, v4.1).** Every effect is also estimated by a simpler method: each team is compared with itself within the same minute bucket, with no other controls (state minus drawing, ratio of pooled sums, weighted by the smaller of the two minute totals), with its own 90% range from 1,000 resamples of whole matches. An effect is **robust** if both 90% intervals exclude zero with the same sign, **depends on method** if only one does or they disagree in sign, and **no clear effect** if neither does. Of 38 effects (19 measures, leading and trailing), 23 are robust, 12 depend on method and 3 show no clear effect (Table 44). The leading effects on shots, npxG, chance quality, possession and block height are robust; the trailing effects on shots and npxG depend on method. Removing the opponent-strength, home and man-advantage terms from the regression brings the trailing shot effect close to the simple check: teams tend to trail against stronger opponents, who allow fewer shots, so the rise exists only after adjusting for who the opponent is.
 
 
-**Table 40.** Robust-only rule (v4.1, post-hoc): each effect (change vs drawing, in the measure's own unit per 90 or as a share) by the within-team regression and by the simple same-team, same-minute check, each with a 90% bootstrap range, and the resulting label.
+**Table 44.** Robust-only rule (v4.1, post-hoc): each effect (change vs drawing, in the measure's own unit per 90 or as a share) by the within-team regression and by the simple same-team, same-minute check, each with a 90% bootstrap range, and the resulting label.
 
 | Measure | State | Regression (90% range) | Simple check (90% range) | Label |
 |---|---|---|---|---|
@@ -1280,7 +1392,7 @@ Only effects that two methods agree on are stated as findings (the robust-only r
 ## 10.5 Which teams change most
 
 
-**Table 41.** The five team-seasons (full seasons) whose npxG per 90 rises most when trailing, relative to their own drawing level (team-specific contrast from the same regression; at least the minimum minutes trailing and drawing set in `v4_rankings.json`).
+**Table 45.** The five team-seasons (full seasons) whose npxG per 90 rises most when trailing, relative to their own drawing level (team-specific contrast from the same regression; at least the minimum minutes trailing and drawing set in `v4_rankings.json`).
 
 | Team | Season | Change in npxG per 90 | 90% range | Minutes trailing |
 |---|---|---|---|---|
@@ -1290,15 +1402,15 @@ Only effects that two methods agree on are stated as findings (the robust-only r
 | Crystal Palace | 2025-26 | +0.364 | +0.058 to +0.648 | 993 |
 | Nottingham Forest | 2024-25 | +0.354 | +0.049 to +0.674 | 726 |
 
-Team-level contrasts are noisy (Table 41). Including the partial 2026-27 season, the top of the list is Liverpool 2026-27 (+0.862), from only 284 minutes trailing and with a range that includes zero (-0.348 to +1.744). The minimum-minutes rules for these rankings were chosen after seeing the data and are display choices, not tests. At league level the trailing npxG effect depends on method (Table 40), so these team contrasts describe the regression only.
+Team-level contrasts are noisy (Table 45). Including the partial 2026-27 season, the top of the list is Liverpool 2026-27 (+0.862), from only 284 minutes trailing and with a range that includes zero (-0.348 to +1.744). The minimum-minutes rules for these rankings were chosen after seeing the data and are display choices, not tests. At league level the trailing npxG effect depends on method (Table 44), so these team contrasts describe the regression only.
 
 
 ## 10.6 Game management
 
-Game management is measured as npxG conceded per 90 while leading by exactly one, against the expectation for the same opponents and minute buckets (league rate for teams leading by one in that bucket, times the opponent's attacking factor). Negative is better. Table 42 lists the five best and five worst team-seasons with enough minutes a goal up.
+Game management is measured as npxG conceded per 90 while leading by exactly one, against the expectation for the same opponents and minute buckets (league rate for teams leading by one in that bucket, times the opponent's attacking factor). Negative is better. Table 46 lists the five best and five worst team-seasons with enough minutes a goal up.
 
 
-**Table 42.** Game management: npxG conceded per 90 while leading by one vs expected (team-seasons with at least 450 minutes leading by one; 33 eligible).
+**Table 46.** Game management: npxG conceded per 90 while leading by one vs expected (team-seasons with at least 450 minutes leading by one; 33 eligible).
 
 |  | Team-season | Minutes leading by one | Conceded per 90 | Expected per 90 | vs expected |
 |---|---|---|---|---|---|
@@ -1316,10 +1428,10 @@ Game management is measured as npxG conceded per 90 while leading by exactly one
 
 ## 10.7 Style clusters and axes
 
-The style map uses the frozen style-ratings-v1 factors and archetypes. Axis names come from the loadings through a theme dictionary written before results: Possession ↔ direct, High block ↔ deep block, Left-sided ↔ right-sided. Where both poles share a theme or one pole has no strong descriptor, the name falls back to “more ↔ less <theme>” (More ↔ less space conceded deep; More ↔ less direct (directness, progression speed)); this fallback was added after the registered rule produced duplicate names and is post-hoc. Cluster names follow the cluster centres by fixed thresholds of 0.25 standard deviations on the possession, block and directness axes (Table 43).
+The style map uses the frozen style-ratings-v1 factors and archetypes. Axis names come from the loadings through a theme dictionary written before results: Possession ↔ direct, High block ↔ deep block, Left-sided ↔ right-sided. Where both poles share a theme or one pole has no strong descriptor, the name falls back to “more ↔ less <theme>” (More ↔ less space conceded deep; More ↔ less direct (directness, progression speed)); this fallback was added after the registered rule produced duplicate names and is post-hoc. Cluster names follow the cluster centres by fixed thresholds of 0.25 standard deviations on the possession, block and directness axes (Table 47).
 
 
-**Table 43.** Style clusters (style-ratings-v1 archetypes), with points per game and npxG difference per 90 of their members, and members by season.
+**Table 47.** Style clusters (style-ratings-v1 archetypes), with points per game and npxG difference per 90 of their members, and members by season.
 
 | Cluster | Points per game | npxG diff per 90 | Members |
 |---|---|---|---|
@@ -1344,7 +1456,7 @@ All 15 in-season manager changes are shown with style ratings averaged over up t
 A score-adjusted rating reweights each team's per-cell behaviour (three display states × six minute buckets) to the league-average share of minutes in each cell, with a registered fallback for thin cells (team cell value with at least 45 minutes, else its state value plus the league offset, else its overall value plus the league offset). The registered test asked whether adjusted ratings from a team's earlier matches predict its next-match npxG share better than raw ratings, in all five match-grouped cross-validation folds of the development seasons (seed 20261208). It was scored once.
 
 
-**Table 44.** Registered CV of score-adjusted vs raw team ratings: next-match npxG share RMSE per fold (lower is better).
+**Table 48.** Registered CV of score-adjusted vs raw team ratings: next-match npxG share RMSE per fold (lower is better).
 
 | Fold | RMSE raw | RMSE adjusted | Test rows | Adjusted better |
 |---|---|---|---|---|
@@ -1354,10 +1466,10 @@ A score-adjusted rating reweights each team's per-cell behaviour (three display 
 | 3 | 0.17147 | 0.17216 | 242 | False |
 | 4 | 0.17017 | 0.17145 | 258 | False |
 
-Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 44). As registered, adjusted ratings are shown only as exploratory and raw stays the default everywhere. On the secondary targets adjusted was better on axis 1 in 4 folds, axis 2 in 4, axis 3 in 2, axis 4 in 0 and axis 5 in 1; these do not change the verdict. The held-out test on 2026-27 matches after round ten is registered and has not been run.
+Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 48). As registered, adjusted ratings are shown only as exploratory and raw stays the default everywhere. On the secondary targets adjusted was better on axis 1 in 4 folds, axis 2 in 4, axis 3 in 2, axis 4 in 0 and axis 5 in 1; these do not change the verdict. The held-out test on 2026-27 matches after round ten is registered and has not been run.
 
 
-**Table 45.** Exploratory: the team-season that moves most on each measure when score-adjusted (shift = adjusted minus raw; 90% range from a match bootstrap).
+**Table 49.** Exploratory: the team-season that moves most on each measure when score-adjusted (shift = adjusted minus raw; 90% range from a match bootstrap).
 
 | Team | Season | Measure | Shift | 90% range |
 |---|---|---|---|---|
@@ -1365,7 +1477,7 @@ Verdict: **Failed** (FAILURE): adjusted was better in 1 of five folds (Table 44)
 | Tottenham | 2026-27 | High ↔ deep block | +0.323 | -0.051 to +0.798 |
 | Brighton | 2026-27 | npxG share | -0.083 | -0.159 to -0.003 |
 
-Table 45 lists the biggest movers. A side that spent much of its season behind (or ahead) moves most, as expected, but the registered test shows that this correction does not make the ratings more predictive.
+Table 49 lists the biggest movers. A side that spent much of its season behind (or ahead) moves most, as expected, but the registered test shows that this correction does not make the ratings more predictive.
 
 
 ## 10.10 Players by game state (exploratory)
@@ -1377,7 +1489,7 @@ For 761 player-seasons with at least 900 minutes for one team, output per 90 is 
 The p-value uses the standard plus-one correction (amendment 1, written after the first output, 28f3e6e9b3a5…). The formula first written allowed a p-value of zero, and with it 15 shifts passed, 11 of them goalkeepers with no shots, chances or counted turnovers, whose 'shift' is the fallback rule's league offset rather than a change in the player. A normal approximation (bootstrap mean over bootstrap standard deviation) passes 3, all of the same goalkeeper kind. With 1,000 resamples the smallest possible p is 0.002, so the test cannot resolve very small effects; no outfield player's numbers change clearly under any of the three versions.
 
 
-**Table 46.** Uncorrected, likely noise: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the metric across players, among shifts whose 90% range excludes zero before any correction). Not one survives the false-discovery-rate correction.
+**Table 50.** Uncorrected, likely noise: the ten player-seasons that move most when adjusted (largest shift in standard deviations of the metric across players, among shifts whose 90% range excludes zero before any correction). Not one survives the false-discovery-rate correction.
 
 | Player | Team-season | Metric | Raw | Adjusted | Shift (SD) |
 |---|---|---|---|---|---|
@@ -1392,7 +1504,7 @@ The p-value uses the standard plus-one correction (amendment 1, written after th
 | Toti Gomes | Wolves 2025-26 | Turnover cost per 90 | 0.073 | 0.057 | 0.68 |
 | Martin Ødegaard | Arsenal 2025-26 | xA per 90 | 0.254 | 0.209 | 0.68 |
 
-Ranked without the interval filter, the list is led by xA and npxG-per-shot shifts resting on a handful of chances (Igor Thiago, xA per 90, range -0.030 to +0.295), which is noise; Table 46 keeps the shifts whose uncorrected range excludes zero, none of which survives the correction.
+Ranked without the interval filter, the list is led by xA and npxG-per-shot shifts resting on a handful of chances (Igor Thiago, xA per 90, range -0.030 to +0.295), which is noise; Table 50 keeps the shifts whose uncorrected range excludes zero, none of which survives the correction.
 
 
 ## 10.11 Limitations
@@ -1424,6 +1536,7 @@ The measurement models (xG, xPass, possession value, style ratings) were tested 
 - **Post-hoc analyses.** The robustness checks of v3, the pv-v1.2 sensitivity re-runs, the PAR amendment and the power analysis were defined after outcomes were known. Each is labelled EXPLORATORY or as an amendment, the registered results are reported unchanged, and the hypotheses they suggest are registered for fresh data.
 - **Reused test season.** 2026-27's first rounds were scored for more than one version of some models; later results on them are labelled as second looks, and clean tests are registered on later rounds.
 - **Measurement choices.** Possession value assigns large defensive credit to restarts and penalties; the rating variants remove the most visible artefacts, and the system-fit conclusions were re-checked on the latest variant (Section 8.5).
+- **Overall rating (OVR).** OVR is a descriptive rating whose weights are a design choice; amendment 1 (context-free defending measures) is post-hoc and was adopted per position by a rule fixed before it was computed. Goalkeepers: shot-stopping isn't included, because over one season differences between keepers are smaller than the noise; the rating covers distribution, claiming and errors. Strikers: the striker rating tracks overall value only loosely (rank correlation with PAR per 90 0.32); use it alongside npxG and points above replacement.
 
 
 ## 11.3 Ethics and data rights
@@ -1433,10 +1546,10 @@ The data concern identifiable professional players' public on-field actions. Res
 
 # 12 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 47).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 51).
 
 
-**Table 47.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 51.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -1480,7 +1593,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 48.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 52.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -1496,13 +1609,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 48 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 52 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 49.** Repository commit log, oldest first (hash, date, subject).
+**Table 53.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -1584,14 +1697,16 @@ Table 48 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 1358981 | 2026-12-08 | Report rebuilt at final commit |
 | 4734103 | 2026-12-08 | OVR v2 config (before results) |
 | 5a31a35 | 2026-12-08 | v4.2: position-specific OVR v2, Contract tab, proven-only Results, remove 'too close to call', About links |
+| 57c5ced | 2026-12-08 | Report rebuilt at final commit |
+| c537d16 | 2026-12-08 | OVR v2 amendment 1 config (post-hoc, before results) |
 
-Table 49 is generated from the repository at build time.
+Table 53 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 50.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 54.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -1607,7 +1722,7 @@ Table 49 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 51.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 55.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -1631,7 +1746,7 @@ Table 49 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 52.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 56.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -1653,13 +1768,13 @@ Table 49 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 50, Table 51 and Table 52 give the full versions of results summarised in the chapters.
+Table 54, Table 55 and Table 56 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 53.** Software environment at build time (read from the running interpreter).
+**Table 57.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -1678,7 +1793,7 @@ Table 50, Table 51 and Table 52 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 53 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 57 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -1705,10 +1820,10 @@ Table 53 lists the environment. Every output is rebuilt by the stage commands do
 
 # Appendix G. Number provenance
 
-Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 54 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
+Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 58 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
 
 
-**Table 54.** Sources of the numbers, per chapter (generated by the build script).
+**Table 58.** Sources of the numbers, per chapter (generated by the build script).
 
 | Chapter | Numbers | Sources |
 |---|---|---|
@@ -1718,10 +1833,10 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 4 General methodology | 9 | config/app_v3.json, config/turnover_danger.json, data/model/, data/system_fit/ |
 | 5 Action models | 143 | config/xg_model.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/, data/model/pv_v1/, data/model/pv_v1_1/, data/model/pv_v1_2/, data/model/xg_v1.1/, data/model/xg_v1.2/, data/model/xpass_v1/, data/model/xpass_v2/, data/positions/, data/positions_v2/ |
 | 6 Team context | 124 | app/data/, data/context/ |
-| 7 Player measurement | 600 | config/ovr_v2.json, config/position_relevance.json, data/ovr_v2/, data/positions/, data/positions_v2/, data/promising/, data/roles/, data/transitions/, data/turnover_danger/, derived |
+| 7 Player measurement | 902 | config/ovr_v2.json, config/ovr_v2_amendment_1.json, config/position_relevance.json, data/ovr_v2/, data/ovr_v2_amend1/, data/positions/, data/positions_v2/, data/promising/, data/roles/, data/transitions/, data/turnover_danger/, derived |
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Discussion | 1 | app/data/ |
+| 11 Discussion | 2 | app/data/, data/ovr_v2_amend1/ |
 | 12 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 540 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 546 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

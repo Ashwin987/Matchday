@@ -372,3 +372,72 @@ def ovr_v2(doc, P):
           f"Saliba: {P.v(OV2, 'area::aerial_box@season=2025-26&player_id=361822&team_id=13', '.0f')} on that area, OVR v2 "
           f"{P.v(OV2, 'ovr_v2@season=2025-26&player_id=361822&team_id=13', '.0f')}). Pools of fewer players than the small-pool rule allows "
           "(most groups in the partial 2026-27 season) get no rating.")
+    ovr_amend1(doc, P)
+
+
+# ---------------------------------------------------------------------------------------------- v4.3: OVR v2 amendment 1 (post-hoc)
+OA1 = "data/ovr_v2_amend1/ovr_amend1.parquet"
+OAK = "data/ovr_v2_amend1/checks.json"
+OAC = "config/ovr_v2_amendment_1.json"
+AREA_NAMES = {"claiming_sweeping": "claiming and sweeping", "ball_winning": "ball-winning", "aerial_box": "aerial and box defending",
+              "defending": "defending", "pressing": "pressing"}
+
+
+def ovr_amend1(doc, P):
+    cfg = _j(OAC)["rules"]
+    ck = _j(OAK)
+    k = lambda path, fmt=".2f": P.v(OAK, path, fmt)  # noqa: E731
+    gi = {g: i for i, (g, _) in enumerate(OGROUPS)}
+    doc.sub("Amendment 1 (post-hoc): context-free defending measures", "ovr-a1")
+    doc.p("Amendment 1 is post-hoc: it was written after the OVR v2 results were seen. Its reason: in OVR v2, raw per 90 volume counts in "
+          "defending, aerial and pressing areas reward players whose teams spend more time defending (for example aerials and clearances for "
+          "centre-backs in deep teams), the same team-context problem the change to OVR was meant to remove. One rule applies to every position "
+          "group: in ball-winning, defending, aerial and box-defending, claiming and sweeping, and pressing areas, only context-free measures are "
+          "used (success rates, above-expected measures per duel, and versions per thousand opponent touches), and a raw count per 90 with no "
+          "context-free version used for the group is dropped. Attacking areas and all weights are unchanged. No measure is added: every "
+          f"context-free measure used for a group was already in OVR v2 ([[tab:ovra1chg]]). The rule and its acceptance test were committed in {OAC} "
+          "before any amendment value was computed.")
+    rows = []
+    for g, lab in OGROUPS:
+        for a, d in cfg["changes"].get(g, {}).items():
+            rows.append([lab, AREA_NAMES.get(a, a), ", ".join(m.replace("_", " ") for m in d["measures_after"]),
+                         ", ".join(r["metric"].replace("_", " ") for r in d["removed"])])
+    doc.table("ovra1chg", "Amendment 1: the measures kept and removed in each covered area (no measure added; weights unchanged).",
+              ["Position", "Area", "Measures used", "Removed (raw per-90 counts)"], rows)
+    doc.p(f"Acceptance rule, set before computing: a group adopts amendment 1 only if its split-half reliability is at least "
+          f"{P.v(OAC, 'rules/acceptance/min_reliability', '.2f')} and not more than {P.v(OAC, 'rules/acceptance/max_drop_vs_v2', '.2f')} below "
+          "OVR v2's for that group; otherwise the group keeps OVR v2. The decision is mechanical and per group ([[tab:ovra1dec]]). OVR v2 was "
+          "recomputed in the same run and matches its saved values exactly. [[tab:ovra1named]] compares the named players and [[tab:ovra1top]] lists the top ten of each adopting position.")
+    rows = []
+    for g, lab in OGROUPS:
+        i = gi[g]
+        d = ck["decision"][i]
+        a1 = k(f"decision/{i}/reliability_a1") if d["reliability_a1"] is not None else f"not estimable (halves correlate {k(f'decision/{i}/r_a1')})"
+        rows.append([lab, k(f"decision/{i}/reliability_v2"), a1, k(f"decision/{i}/par_corr_v2"), k(f"decision/{i}/par_corr_a1"),
+                     "adopts amendment 1" if d["adopt"] else "keeps OVR v2"])
+    doc.table("ovra1dec", "Amendment 1 against OVR v2 per position: split-half reliability (development seasons) and rank correlation with PAR per "
+              "90 (2025-26), with the mechanical decision.", ["Position", "Reliability OVR v2", "Reliability amendment 1", "PAR per 90: OVR v2",
+                                                             "PAR per 90: amendment 1", "Decision"], rows)
+    rows = []
+    for i, r in enumerate(ck["named"]):
+        rows.append([r["label"], r["team"], r["group"], k(f"named/{i}/onball_ovr", ".0f"), k(f"named/{i}/ovr_v2", ".0f"),
+                     f"{k(f'named/{i}/ovr_a1', '.0f')} ({k(f'named/{i}/ovr_a1_lo90', '.0f')}–{k(f'named/{i}/ovr_a1_hi90', '.0f')})",
+                     "amendment 1" if r["version"] == "amendment 1" else "OVR v2"])
+    doc.table("ovra1named", "Named players, 2025-26: on-ball value rating (the earlier OVR), OVR v2 and amendment 1 (with its 90% range); the last "
+              "column is the version the app uses for his group. Players with two clubs in the season have one row per club.",
+              ["Player", "Club", "Group", "On-ball value rating", "OVR v2", "Amendment 1", "Used"], rows)
+    rows = []
+    for g, lab in OGROUPS:
+        for i, r in enumerate(ck["top10_adopted"].get(g, [])):
+            rows.append([lab if i == 0 else "", r["player_name"], r["team"], k(f"top10_adopted/{g}/{i}/ovr_a1", ".0f"),
+                         f"{k(f'top10_adopted/{g}/{i}/ovr_a1_lo90', '.0f')}–{k(f'top10_adopted/{g}/{i}/ovr_a1_hi90', '.0f')}",
+                         k(f"top10_adopted/{g}/{i}/ovr_v2", ".0f")])
+    doc.table("ovra1top", "Top ten per adopting position by amendment 1, 2025-26, with its 90% range and the player's OVR v2.",
+              ["Position", "Player", "Club", "Amendment 1", "90% range", "OVR v2"], rows)
+    st = gi["ST"]
+    doc.p(f"Limits. Goalkeepers keep OVR v2: shot-stopping isn't included, because over one season differences between keepers are smaller than the "
+          "noise; the rating covers distribution, claiming and errors, and goals prevented is shown separately with its 90% range and the label "
+          f"'noisy over one season'. Strikers keep OVR v2, and the striker rating tracks overall value only loosely (rank correlation with PAR per 90 "
+          f"{k(f'decision/{st}/par_corr_final')}); use it alongside npxG and points above replacement. With context-free defending measures William "
+          f"Saliba still rates {P.v(OA1, 'ovr_final@season=2025-26&player_id=361822&team_id=13', '.0f')}, so his low rating is not only a volume "
+          "effect. Amendment 1 is post-hoc, and its adoption was decided by a rule fixed before the amendment was computed, not by these tables.")
