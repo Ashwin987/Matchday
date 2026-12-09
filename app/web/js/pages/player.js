@@ -4,12 +4,11 @@ import { h, legend } from "../svg.js";
 import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, verdictChip, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
-import { marketLine } from "./transfer_room.js";
-import { allMeasures, clubValues, comparePicker, ovrNote, playersTable, profilePanel } from "./profile.js";
+import { allMeasures, clubValues, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
 const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
-// PLAYER: tabs Overview / Highlights / At another club / Compare / All measures (v3.3).
-const TABS = [["overview", "Overview"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "All measures"]];
+// PLAYER: tabs Overview / Contract / Highlights / At another club / Compare / All measures (v3.3; Contract v4.2).
+const TABS = [["overview", "Overview"], ["contract", "Contract"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "All measures"]];
 
 export function gameCard(P, M) {
   const col = M.clubs[String(P.team_id)];
@@ -26,8 +25,7 @@ export function gameCard(P, M) {
     c.blocks && c.blocks.length ? h("div", { class: "attrs", role: "list", "aria-label": "Position measures (percentile among regulars of his position)" }, c.blocks.map((b) =>
       h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))) : null,
     c.low_minutes ? h("p", { class: "tiny muted", style: "text-align:center" }, "under 900 minutes: rating is provisional") : null,
-    c.small_pool_text ? h("p", { class: "tiny muted", style: "text-align:center" }, c.small_pool_text) : null,
-    P.market && P.market.status === "entered" ? h("div", { class: "mkt", style: "text-align:center" }, marketLine(P.market)) : null]);
+    c.small_pool_text ? h("p", { class: "tiny muted", style: "text-align:center" }, c.small_pool_text) : null]);   // v4.2: value, contract, wage -> Contract tab
 }
 
 // ---------------------------------------------------------------------------------------------- departure tool (v3.3: one shared state)
@@ -77,7 +75,6 @@ function paintPoints(right, P, s, D, st) {
     h("p", { class: "display", style: "font-size:40px;margin:0" }, [h("span", { class: "pts" }, `${a.points >= 0 ? "" : "−"}${Math.abs(a.points).toFixed(1)}`)]),
     h("p", { class: "small" }, [h("span", { class: "tag" }, baselineLabel(st.mode, s)), ` ${F.likely(a.lo90, a.hi90)} · over his ${F.minutes(a.minutes)} minutes for ${P.team}, ${P.season}`]),
     h("p", { class: "small" }, s.scout),
-    D && D.market ? marketLine(P.market) : null,
     P.in_simulator ? h("p", { class: "small" }, h("a", { href: `/player/${P.player_id}/another?season=${P.season}` }, "What he would add at each club →")) : null));
 }
 function riskReward(sec) {
@@ -101,8 +98,10 @@ async function overview(el, P, M) {
   const right = h("section", { class: "panel", "aria-live": "polite", "aria-label": "Points above the chosen replacement" });
   const dep = await departureTool(P, (s, D, st) => paintPoints(right, P, s, D, st));
   el.append(...nn(h("div", { class: "grid2", style: "align-items:start" }, [dep, right])));
-  try { el.append(...nn(h("div", { style: "margin-top:16px" }, profilePanel(await get(`/v33/profile/${P.player_id}?season=${encodeURIComponent(P.season)}`))))); }
-  catch (e) { /* no position unit: no profile panel */ }
+  try {
+    const Pr = await get(`/v33/profile/${P.player_id}?season=${encodeURIComponent(P.season)}`);
+    el.append(...nn(onballLine(Pr), h("div", { style: "margin-top:16px" }, profilePanel(Pr))));
+  } catch (e) { /* no position unit: no profile panel */ }
   const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s) : sectionCard(s)));
   if (secs.length) el.append(...nn(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs)));
   if (!analyst()) el.append(...nn(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges.")));
@@ -126,6 +125,22 @@ function gameStatePanel(G) {
     G.fdr ? h("p", { class: "tiny muted" }, `${G.fdr.headline} Shifts were checked across all ${G.fdr.units_tested} player-seasons with a false-discovery-rate correction (10%, added after the v4 results).`) : "",
     h("p", { class: "tiny muted" }, "Adjusted = his per-90 numbers in each state and 15-minute window, reweighted to the league-average time spent winning, drawing and losing. Exploratory: no test; PAR, OVR, cards and summaries do not use it."));
   return box;
+}
+
+// v4.2: Contract tab (moved off the game card and the Overview): value, contract, wage, total cost, value for money, status.
+async function contractTab(el, P) {
+  const C = await get(`/v42/contract/${P.player_id}`);
+  const row = (label, item, extra = null) => h("tr", {}, [h("th", { scope: "row", style: "text-align:left;width:34%" }, label),
+    h("td", {}, [item.available === false ? h("span", { class: "muted" }, item.line) : item.line, extra ? h("div", { class: "tiny muted" }, extra) : ""])]);
+  el.append(...nn(h("section", { class: "panel", "aria-label": "Contract" }, [h("h2", { style: "margin-top:0" }, "Contract and cost"),
+    C.status ? h("p", {}, [h("span", { class: `tag${C.status.excluded ? " risk" : ""}` }, C.status.text), C.status.detail ? ` ${C.status.detail}` : ""]) : "",
+    h("table", { class: "small", style: "width:100%" }, h("tbody", {}, [
+      row("Estimated value", C.value),
+      row("Contract", C.contract),
+      row("Estimated wage", C.wage),
+      row("Total one-season cost", C.total_cost),
+      row("Value for money", C.value_for_money, C.value_for_money.fee_only_line || null)])),
+    h("p", { class: "tiny muted" }, C.sources_note)])));
 }
 
 async function details(el, P) {
@@ -178,6 +193,7 @@ export async function render(el, [pid, tab = "overview"], params) {
     const node = h("div");
     try {
       if (t === "overview") await overview(node, P, M);
+      else if (t === "contract") await contractTab(node, P);
       else if (t === "highlights") stopFn = await renderHighlights(node, +pid, P.season || "2025-26", params.get("option"), params.get("pen") === "1", `#/player/${pid}/highlights`);
       else if (t === "another") {
         await clubValues(node, +pid, M);

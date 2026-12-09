@@ -9,6 +9,7 @@ Endpoints: /v3/meta, /v3/search, /v3/hub, /v3/sim-options, /v3/simulate, /v3/dep
 """
 import json
 import math
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -95,6 +96,12 @@ def n2(x) -> str:
     return "0.00" if s == "-0.00" else s
 
 
+def sg1(x) -> str:
+    """signed, one decimal, with a true minus sign: +1.2 / −0.4 / 0.0 (v4.2: numbers instead of a verdict word)."""
+    s = n1(x)
+    return s if s == "0.0" else (f"+{s}" if float(x) > 0 else f"−{s[1:]}")
+
+
 def likely(lo, hi, f=n1) -> str:
     return f"likely between {f(lo)} and {f(hi)}"
 
@@ -159,6 +166,9 @@ class V3:
             self.rel_cfg = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]
             self.risk31 = pd.read_parquet(pr / "risk_profile_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.scout31 = pd.read_parquet(pr / "scout_summaries_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+            s42 = APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet"   # v4.2: the same rule re-applied with OVR v2
+            if s42.exists():
+                self.scout31 = pd.read_parquet(s42).set_index(["season", "player_id", "team_id"]).sort_index()
             self.cards31 = pd.read_parquet(pr / "card_attributes_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.units31 = pd.read_parquet(pr / "unit_metrics_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.stories31 = json.loads((pr / "story_picks.json").read_text(encoding="utf-8"))
@@ -509,7 +519,7 @@ def adds_beat(pid: int, club: int, par38: float | None = None) -> dict:
     elif hi < 0:
         scout = f"He would cost {team} points: about {n1(-pts)} a season, {likely(-hi, -lo)}, because he would take minutes from better players."
     else:
-        scout = f"Too close to call for {team}: best guess {n1(pts)} points a season, {likely(lo, hi)}."
+        scout = f"For {team}: {sg1(pts)} points a season, likely between {sg1(lo)} and {sg1(hi)}."
     mk = market(pid)
     per10 = None
     if mk["status"] == "entered" and not r["is_current"]:
@@ -563,7 +573,7 @@ def departure_sentence(d: dict, mode: str, noun: str) -> dict:
     elif hi < 0:
         sign, out = "gain", f"would likely gain between {n1(-hi)} and {n1(-lo)} points (best guess {n1(-pts)})"
     else:
-        sign, out = "unclear", f"would see a change {likely(lo, hi)} points: too close to call"
+        sign, out = "unclear", f"would change by {sg1(-pts)} points, likely between {sg1(-hi)} and {sg1(-lo)}"
     short = {"replacement": f"fringe {GROUP_CODE.get(noun, noun)}", "average": f"average regular {GROUP_CODE.get(noun, noun)}"}.get(mode) or o.get("named", who)
     return {"mode": mode, "scout": f"If {who} played his {m:,} minutes, {d['team']} {out}.", "sign": sign,
             "analyst": {"points": pts, "lo90": lo, "hi90": hi, "minutes": d["minutes"], "who": who, "who_short": short}}
@@ -1262,6 +1272,38 @@ def rec(df):
 
 
 # ---------------------------------------------------------------------------------------------- results, search, meta
+UNPROVEN = ("not proven", "failed", "failure", "not testable", "couldn't test", "could not", "exploratory", "early sign", "pending", "depends on method",
+            "already used", "still to come", "not specific", "awaits", "no detectable", "not significantly", "did not")
+
+
+def proven(f: dict) -> bool:
+    """v4.2: a finding is shown on /results only if it passed its test (SUCCESS) and nothing in its text says otherwise
+    (e.g. 'on a sample we had already used', 'the fresh-data test is still to come', 'exploratory')."""
+    if f.get("verdict") not in ("SUCCESS", "ROBUST"):
+        return False
+    text = " ".join(str(f.get(k) or "") for k in ("title", "scout", "why", "analyst", "verdict_plain")).lower()
+    return not any(w in text for w in UNPROVEN)
+
+
+def robust_finding() -> dict | None:
+    """v4.1 robust-only rule: game-state effects that both methods agree on (app/data/v4, labelled post-hoc)."""
+    try:
+        import v4
+        G = v4.robust_block()
+    except Exception:                                                  # noqa: BLE001
+        return None
+    if not G or not G["findings"]:
+        return None
+    keep = {("shots_p90", "leading"), ("npxg_for_p90", "leading"), ("npxg_per_shot", "leading"), ("possession_share", "trailing")}
+    lines = [x["text"] for x in G["findings"] if (x["metric"], x["state"]) in keep]
+    return {"id": "game_state_robust", "verdict": "ROBUST", "verdict_plain": "Robust", "title": "What changes with the score",
+            "scout": " ".join(lines) or G["findings"][0]["text"],
+            "why": "Read a team's numbers against its game state: a side that leads often shoots less by choice.",
+            "analyst": (f"{G['counts'].get('robust', 0)} of {sum(G['counts'].values())} game-state effects are robust: a within-team regression and a "
+                        "simple same-team, same-minute comparison agree in sign and both 90% ranges exclude zero (rule added after the v4 results)."),
+            "source": "data/teams_v4_1/v41.json (src/game_state_v41.py)", "registration": None}
+
+
 def results() -> dict:
     V = v3()
     M = srv.store().models_j
@@ -1277,14 +1319,20 @@ def results() -> dict:
             import hashlib
             h = {"hash": hashlib.sha256((ROOT / sref).read_bytes()).hexdigest(), "label": f"settings sha256 ({sref})", "model": sref}
         out.append({**f, "why": V.results["why"].get(f["id"], ""), "registration": h})
+    out = [f for f in out if proven(f)]                               # v4.2: /results shows proven or robust findings only
+    out = [{**f, "analyst": re.sub(r"\baxis(\d)\b", r"axis \1", str(f.get("analyst") or ""))} for f in out]   # no raw keys on the page
+    rb = robust_finding()
+    if rb:
+        out.append(rb)
     links = [{"href": "/report", "label": "Technical report (methods, every result, provenance of every number)"},
              {"href": "/cards", "label": "Game cards: every player with a 900-minute season"},
-             {"href": "/findings", "label": "Findings and system-fit results (charts)"}, {"href": "/teams", "label": "Teams: style over the season"},
-             {"href": "/matches", "label": "Matches: actions and possession replays"}, {"href": "/movers", "label": "Movers: the mover test"},
+             {"href": "/findings", "label": "Findings charts"}, {"href": "/teams", "label": "Teams: style over the season"},
+             {"href": "/matches", "label": "Matches: actions and possession replays"}, {"href": "/movers", "label": "Movers: players who changed club"},
              {"href": "/models-v1", "label": "Model tests (v1): validation and model cards"}, {"href": "/value", "label": "Value to the club (PAR tables)"},
              {"href": "/players", "label": "Player position panels (v2 page)"}, {"href": "/scouting", "label": "At another club (v2 page)"},
              {"href": "/compare", "label": "Compare (v2 page)"}]
     return {"findings": out, "pending": M["pending"], "confirmatory_scored": M["confirmatory_scored"], "links": links, "locked_href": "/report#ch-11",
+            "report_line": "Tests that failed or are still pending are described in the Technical Report.", "report_href": "/report",
             "data_limit": srv.store().meta["data_limit"], "language_version": V.lang["version"]}
 
 
@@ -1331,7 +1379,8 @@ def card_view(pid: int) -> dict:
     c.pop("photo_file", None)
     c["photo"] = photo_url(pid)
     c["market_info"] = market(pid)
-    c["ovr_scout"] = f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}."
+    c["ovr_scout"] = (f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}." if c["ovr"] is not None
+                      else "No overall rating: too few players of his position with 900+ minutes this season to rank fairly.")
     return c
 
 

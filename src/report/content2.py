@@ -290,6 +290,8 @@ def ch7(doc, P):
           f"([[fig:poscard]]).")
     doc.fig("poscard", "reports/visuals/positions_v2/position_card_v2_declan_rice.png",
             "Example position panel (central midfielder, 2025-26): block panels with percentiles against group peers and reliability markers. Data: positions v2.1 metrics.")
+    import content6                                                    # v4.2: the overall rating (OVR v2) and the on-ball value rating
+    content6.ovr_v2(doc, P)
     doc.sec("Risk profiles and turnover danger", "risk")
     tc = J(P, "data/turnover_danger/cv_decision.json")
     trl = J(P, "data/turnover_danger/reliability.json")
@@ -566,6 +568,6 @@ def ch9(doc, P):
           f"([[tab:retro]]) is positive under both rules but its interval includes zero: an early sign, not proven (EXPLORATORY). [[fig:dcards]] shows "
           f"the 2025-26 list.")
     doc.fig("dcards", "reports/visuals/par/diamonds_cards_2025-26.png",
-            "Diamonds 2025-26 as game-style cards: overall rating, forecast PAR per 38, risk tags and the role they play like. Data: PAR v1 diamonds list.")
+            "Diamonds 2025-26 as game-style cards: on-ball value rating (the earlier OVR), forecast PAR per 38, risk tags and the role they play like. Data: PAR v1 diamonds list.")
     import content4
     content4.club_value(doc, P)

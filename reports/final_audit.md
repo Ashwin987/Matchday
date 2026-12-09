@@ -406,7 +406,8 @@ Results: reports/app_screens/final/checks.json. Page text used by M5: texts.json
 
   It contains no secrets.
 - **requirements.txt** listed only 4 of the packages the code imports. It now lists all of them, with the versions the audit ran with: fastapi, uvicorn, httpx, scipy, scikit-learn, statsmodels, pillow, reportlab, pytest, plus optional playwright and imageio.
-- **Fresh start:** `powershell -ExecutionPolicy Bypass -File appun.ps1`, run as the README says, stopped the old server and printed "Serving commit: a52688d 2026-12-07 v3.4: PV card wording …". It then served the app on 127.0.0.1:8765, where /, /hub, /player, /about, /models, /report, /technical_report.pdf and the APIs returned 200, and /api/version reported `a52688d`.
+- **Fresh start:** `powershell -ExecutionPolicy Bypass -File app
+un.ps1`, run as the README says, stopped the old server and printed "Serving commit: a52688d 2026-12-07 v3.4: PV card wording …". It then served the app on 127.0.0.1:8765, where /, /hub, /player, /about, /models, /report, /technical_report.pdf and the APIs returned 200, and /api/version reported `a52688d`.
 
 A truly fresh clone has no data/ or app/data/, because they are git-ignored. The README says to copy them from the project owner's machine, and nothing in the README downloads anything.
 
@@ -477,6 +478,77 @@ Whether a single change looks clear depends on the ratings' own uncertainty, whi
 
 ---
 
+## v4.2: position-specific OVR v2, Contract tab, proven-only Results
+
+### OVR v2 (descriptive rating; weights are a design choice set before results)
+
+- **Config:** config/ovr_v2.json, committed alone in 4734103 ("OVR v2 config (before results)") before any value was computed.
+  Rules sha256 b889cf28113711bf45c0cca7dec74a0d899074b881d1e5e530e2fda655075e47 (file sha256 85dee024ee415884baa58944a3763fd44e99da5320cc8c6dbd3f7dcf2711af45).
+  No weight or measure was changed after results.
+- **Inputs:** only the group's USED strength and risk measures from relevance_final.json; where both the per-90 and the opponent-touch-adjusted
+  (*_padj) version are USED, only the adjusted one; plus value_p90 for the on-ball value area. Weights: GK shot-stopping 40, distribution 25,
+  claiming/sweeping 25, risks 10; CB ball-winning 25, aerial/box 30, passing/progression 25, on-ball value 10, risks 10; FB defending 30,
+  progression 25, creation 25, on-ball value 10, risks 10; DM/CM ball-winning 30, progression 30, creation 15, on-ball value 15, risks 10;
+  AM creation 30, shooting 20, progression/dribbling 20, pressing 10, on-ball value 10, risks 10; W creation 25, shooting 25,
+  dribbling/carrying 25, pressing 5, on-ball value 10, risks 10; ST shooting 40, link-up/aerial 20, creation 15, pressing 15, risks 10.
+- **Outputs** (src/ovr_v2.py): data/ovr_v2/ (ovr_v2.parquet, checks.json, summary.json, output_hashes.json). Every measure rebuilt from
+  summed match counts reproduces the saved value exactly (54 measures). 1,589 player-season-club units, 1,198 rated; 391 in pools under 20
+  have no rating. 90% ranges from 200 match-bootstrap draws (seed 20261209). data/par/ratings.parquet is unchanged; the app overlays
+  OVR v2 at load time and keeps the old value as the "On-ball value rating".
+
+**Split-half reliability** (alternating matches, 2024-25 and 2025-26, 1,800+ minutes, Spearman-Brown):
+
+| Group | n | OVR v2 | On-ball value rating (old OVR) |
+|---|---|---|---|
+| GK | 39 | 0.44 (0.05 to 0.68) | 0.52 (0.15 to 0.74) |
+| CB | 88 | 0.83 (0.76 to 0.89) | 0.74 (0.63 to 0.82) |
+| FB | 81 | 0.61 (0.41 to 0.74) | 0.50 (0.29 to 0.65) |
+| DM/CM | 93 | 0.83 (0.77 to 0.88) | 0.73 (0.59 to 0.82) |
+| AM | 38 | 0.73 (0.52 to 0.85) | 0.39 (not estimable to 0.67) |
+| W | 65 | 0.82 (0.73 to 0.88) | 0.40 (0.11 to 0.61) |
+| ST | 36 | 0.50 (0.14 to 0.74) | 0.53 (0.21 to 0.72) |
+
+**Spearman correlation with PAR per 90** (2025-26, rated players; the old rating is 1.00 by construction): AM 0.87 (n 29), CB 0.74 (70),
+DM/CM 0.81 (77), FB 0.70 (63), GK 0.67 (25), ST 0.32 (36), W 0.83 (55).
+
+**Named players, 2025-26** (old → OVR v2 with 90% range): Saliba 61 → 35 (24 to 57); Gabriel 49 → 59 (26 to 74); van Dijk 78 → 85 (73 to 99);
+Senesi 99 → 98 (84 to 99); Humphreys 79 → 26 (7 to 57); Rice 93 → 98 (92 to 99); Wharton 99 → 89 (75 to 94); Bruno Fernandes 98 → 88
+(86 to 93); Saka 95 → 99 (95 to 99); Haaland 96 → 99 (89 to 99); Raya 66 → 82 (52 to 96).
+
+**Top 10 per position, 2025-26** (OVR v2 / old): in data/ovr_v2/checks.json and the report's OVR v2 section. Leaders: GK Johnstone 98/98,
+CB Guéhi 99/91, FB Reece James 99/85, DM/CM Rodri 99/94, AM Cherki 98/95, W Saka 99/95, ST Haaland 99/96.
+
+### App
+
+- Card big number, Players table (new OVR column), Compare, cards gallery, scout summaries, /models card and report read OVR v2. The old
+  number appears only as "On-ball value rating" (Overview and Analyst view); the Analyst view lists the area scores and weights. Scout
+  summaries rebuilt with OVR v2 (app/data/ovr_v2/scout_summaries_v42.parquet); with the old OVR the rebuild reproduces all 764 v3.1
+  summaries exactly; with OVR v2, 274 change. Game cards re-rendered to reports/cards/v4_2/ (491 cards). No story card uses OVR, so no
+  story premise changed; the report's diamonds caption now says "on-ball value rating".
+- Contract tab after Overview (app/v42.py, /api/v42/contract/{id}); value, contract and wage removed from the game card and Overview.
+- /results shows only proven (6) or robust (1) findings, with the line "Tests that failed or are still pending are described in the
+  Technical Report." linking to the report.
+- "Too close to call" removed everywhere; the departure sentences give the number with its 90% range.
+- /about and the report title page link to LinkedIn and the sports analytics site (plain links, new tab, nothing loaded).
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 729 passed, 0 failed (6 min 57 s). New: tests/test_v42.py (19 tests).
+  Changed (none checks a frozen output): test_app.py, test_app_v2.py, test_app_v3.py (no-external-URL patterns allow the two author
+  links only); test_report.py (the two title-page links); test_app_v3.py overview sentences read the v4.2 summaries, departure sentence
+  checks "likely between" instead of "too close to call", results test expects proven-only findings; test_app_v31.py checks the report
+  line instead of the removed locked note; test_app_v33.py and test_app_v34.py read Wharton's OVR v2 and check the old 99 as the on-ball
+  value rating.
+- **Hashes** (src/final_audit_hashes.py): registered rules 23/23 (new: config/ovr_v2.json), amendments 4/4, registered outputs
+  1,298/1,298 (new: the four data/ovr_v2 manifest entries), references 19/19, input snapshots 48,598/48,615 (the same 17 as in M2).
+  0 frozen or model outputs changed; data/par/ratings.parquet unchanged.
+- **Browser pass** (python app/screens_v42.py; reports/app_screens/v4_2/): Saliba, Senesi, Humphreys, Wharton, Raya, Haaland (Overview,
+  Contract, All measures), the centre-back Players table sorted by OVR, /results, /about and the homepage at 1440 and 390 px in Scout and
+  Analyst: 88 loads, 0 problems, 0 console errors, 0 external requests.
+- **Report:** 0 [CITATION NEEDED]; rebuilt at the final commit.
+
+---
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.
@@ -490,3 +562,7 @@ Whether a single change looks clear depends on the ratings' own uncertainty, whi
 - **Trailing-team shot and xG effects depend on method.** The regression finds a rise in a losing team's shots and npxG; the simple same-team check does not.
 - **No player clearly changes once game state is accounted for.** After the false-discovery-rate correction (post-hoc), no player's shift survives.
 - **Single manager changes cannot be judged.** Once match-to-match noise and the ratings' own uncertainty are counted, no style change is clear; four changes have too few matches to judge.
+- **OVR v2 is a descriptive rating.** Its weights are a design choice set before results, not estimated; it is not a prediction of value.
+- **Goalkeeper shot-stopping is flat.** The between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26, so the shrinkage sets shot-stopping to 50 for every keeper; goalkeeper OVR v2 rests on distribution, claiming and risks.
+- **Centre-back aerial and box defending counts volume.** Actions per 90 favour defenders in teams that defend deep, so OVR v2 still ranks Saliba (35) far below Senesi (98). Not tuned: the weights were fixed before results.
+- **Striker OVR v2 tracks PAR weakly.** Its correlation with PAR per 90 is 0.32, and its split-half reliability (0.50) is no better than the old rating's.

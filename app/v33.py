@@ -177,24 +177,42 @@ def measure(x, k: str, spec: dict, peers: pd.DataFrame, noisy: bool = False) -> 
     return m
 
 
+@lru_cache(maxsize=1)
+def ovr_cfg() -> dict | None:
+    f = APP / "data" / "ovr_v2" / "ovr_v2_config.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
+
+
 def ovr_explain(x) -> dict | None:
+    """v4.2: OVR = OVR v2 (position-specific areas, config/ovr_v2.json); the old OVR is the 'On-ball value rating'."""
     R = d33().ratings
     k = (x.season, int(x.player_id), int(x.team_id))
-    if k not in R.index:
+    C = ovr_cfg()
+    if k not in R.index or C is None or "onball_ovr" not in R.columns:
         return None
     r = R.loc[k]
     if pd.isna(r.ovr) or small_pool(int(r.ovr_n_peers)):
         return None
-    ps = r.ovr_peer_season
     noun = v3.GROUP_PLURAL[x.group]
-    return {"ovr": int(r.ovr), "ovr_pct": _f(r.ovr_pct), "value_p90": _f(r.value_p90), "n_peers": int(r.ovr_n_peers), "peer_season": ps,
-            "lo90": _f(r.ovr_lo90), "hi90": _f(r.ovr_hi90),
-            "card_line": "OVR ranks his total value per 90; the bars rank single measures, so they can differ.",
-            "rule": (f"OVR = his percentile for overall value per 90 (every on-ball action valued by the possession-value model pv-v1.2) among "
-                     f"{int(r.ovr_n_peers)} {noun} with 900+ minutes in {ps}, rounded and capped at 99: value {r.value_p90:.4f} per 90, "
-                     f"percentile {r.ovr_pct:.1f}. Position-based: he is ranked only against his own position group. The 90% range "
-                     f"({int(r.ovr_lo90)}-{int(r.ovr_hi90)}) comes from bootstrap draws of his actions. The bars under the card are separate "
-                     "measures (his position's top used strengths), each ranked the same way, so OVR is not an average of the bars.")}
+    G = C["rules"]["groups"][x.group]
+    areas = [{"key": a["key"], "label": a["label"], "weight": a["weight"], "score": _f(r.get(f"area::{a['key']}")),
+              "measures": [v3.metric_name(m["metric"]) if m["metric"] != "value_p90" else "Value per 90 (pv-v1.2)" for m in a["measures"]],
+              "risk": a["key"] == "risks"} for a in G["areas"]]
+    onball = None
+    if pd.notna(r.onball_ovr):
+        onball = {"name": "On-ball value rating", "rating": int(r.onball_ovr), "lo90": _f(r.onball_ovr_lo90), "hi90": _f(r.onball_ovr_hi90),
+                  "value_p90": _f(r.value_p90), "peer_season": r.onball_ovr_peer_season, "n_peers": int(r.onball_ovr_n_peers),
+                  "rule": (f"On-ball value rating (the earlier OVR) = his percentile for total value per 90 (every on-ball action valued by pv-v1.2) "
+                           f"among {int(r.onball_ovr_n_peers)} {noun} with 900+ minutes in {r.onball_ovr_peer_season}: value {r.value_p90:.4f} per 90.")}
+    parts = "; ".join(f"{a['label']} {a['weight']}" for a in areas)
+    return {"ovr": int(r.ovr), "ovr_pct": _f(r.ovr_pct), "n_peers": int(r.ovr_n_peers), "peer_season": x.season,
+            "lo90": _f(r.ovr_lo90), "hi90": _f(r.ovr_hi90), "version": "v2", "label": C["rules"]["label"],
+            "card_line": C["rules"]["names"]["card_line"], "areas": areas, "onball": onball,
+            "rule": (f"OVR = weighted mean of his area scores ({parts}), ranked among {int(r.ovr_n_peers)} {noun} with 900+ minutes in {x.season}, "
+                     "rounded and capped at 99. Each area score is the mean percentile of its measures (risk measures flipped so higher = better); "
+                     "only measures that repeat reliably for his position are used, with the version adjusted for opponent touches where there is one. "
+                     f"90% range ({int(r.ovr_lo90)}-{int(r.ovr_hi90)}) from resampling his matches. Descriptive rating; weights are a design choice set "
+                     "before results (config/ovr_v2.json).")}
 
 
 def hybrid_note(x) -> str | None:
@@ -331,8 +349,10 @@ def players_table(group: str = "DM/CM", season: str = "2025-26", age_min: int | 
         for k in keys:
             m = measure(xs, k, G["used"][k], peers)
             cells[k] = {"v": m["value"], "t": m["value_text"], "p": m["percentile"], "b": m["bar"]}
+        Rt = d33().ratings                                             # v4.2: OVR = OVR v2 (no value in a small pool)
+        ovr = _f(Rt.ovr.get(k3)) if k3 in Rt.index and not small_pool(len(peers)) else None
         rows.append({"player_id": int(x.player_id), "name": x.player_name, "team": x.team, "team_id": int(x.team_id), "age": _f(x.age),
-                     "minutes": float(x.minutes), "small_sample": float(x.minutes) < PEER_MIN, "par": par, "cells": cells})
+                     "minutes": float(x.minutes), "small_sample": float(x.minutes) < PEER_MIN, "par": par, "ovr": ovr, "cells": cells})
     return {"group": group, "noun": v3.GROUP_NOUN[group], "plural": v3.GROUP_PLURAL[group], "season": season, "seasons": seasons,
             "groups": list(R["groups"]), "columns": cols, "default_columns": R["card_attributes"].get(group, []), "rows": rows,
             "n": len(rows), "pool_text": pool_text(season, group, len(peers)),

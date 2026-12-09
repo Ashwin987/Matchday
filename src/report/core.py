@@ -592,6 +592,8 @@ def render_pdf(doc, meta, path):
         t = b["t"]
         if t == "front":
             story.extend([Paragraph(inline(doc, x, "pdf"), body if i else h1) for i, x in enumerate(b["pdf"])])
+            if b.get("pdf_links"):                                       # v4.2: title-page footer links (clickable; nothing is loaded)
+                story.append(Paragraph(" · ".join(f'<link href="{html.escape(u)}" color="#1f4e9c">{html.escape(lab)}</link>' for lab, u in b["pdf_links"]), body))
             pagebreak()
             story += [Paragraph("Contents", h1), toc]
             pagebreak()

@@ -181,6 +181,8 @@ def test_structure_abstract_and_placeholders(html, prov):
 def test_self_contained_and_print_view(html):
     assert not re.search(r"<(?:script|link|img)[^>]+(?:src|href)=[\"']https?://", html)
     body = re.sub(r'<ol class="refs">.*?</ol>', "", html, flags=re.S)             # v3.2: DOIs are printed (not loaded) in the reference list
+    for u in ("https://www.linkedin.com/in/ashwin-ramaseshan-a63188201/", "https://sports-analytics-site-wine.vercel.app/"):   # v4.2 author links
+        body, html = body.replace(f'<a href="{u}" target="_blank" rel="noopener noreferrer">', "<a>"), html.replace(f'<a href="{u}" target="_blank" rel="noopener noreferrer">', "<a>")
     assert not re.search(r"https?://(?!www\.w3\.org/1998/Math/MathML)", body)
     assert not re.search(r'(?:src|href)="https?://', html)
     assert "@import" not in html and "@font-face" not in html

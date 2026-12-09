@@ -142,7 +142,7 @@ def test_local_only_and_no_external_assets():
     assert server.HOST == "127.0.0.1"
     src = (APP / "server.py").read_text(encoding="utf-8")
     assert "0.0.0.0" not in src
-    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg)", re.I)
+    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg|www\.linkedin\.com/in/ashwin-ramaseshan-a63188201/|sports-analytics-site-wine\.vercel\.app/)", re.I)
     for p in (APP / "web").rglob("*"):
         if p.is_file():
             t = p.read_text(encoding="utf-8")

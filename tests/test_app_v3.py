@@ -81,7 +81,7 @@ def test_tokens_and_contrast():
 
 
 def test_every_stylesheet_uses_tokens_and_no_external_urls():
-    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg)", re.I)
+    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg|www\.linkedin\.com/in/ashwin-ramaseshan-a63188201/|sports-analytics-site-wine\.vercel\.app/)", re.I)
     for p in (APP / "web").rglob("*"):
         if p.is_file() and p.suffix in (".css", ".js", ".html"):
             t = p.read_text(encoding="utf-8")
@@ -253,7 +253,9 @@ def _check_departure(s):
     elif hi < 0:
         assert s["sign"] == "gain" and f"gain between {n1(-hi)} and {n1(-lo)} points (best guess {n1(-pts)})" in s["scout"]
     else:
-        assert s["sign"] == "unclear" and "too close to call" in s["scout"] and f"likely between {n1(lo)} and {n1(hi)}" in s["scout"]
+        sg = lambda x: (lambda t: t if t == "0.0" else (f"+{t}" if x > 0 else f"−{t[1:]}"))(n1(x))  # noqa: E731  (v4.2: numbers, no verdict word)
+        assert s["sign"] == "unclear" and f"change by {sg(-pts)} points, likely between {sg(-hi)} and {sg(-lo)}" in s["scout"]
+        assert "close to call" not in s["scout"].lower()
     assert f"{int(round(a['minutes'])):,} minutes" in s["scout"]
 
 
@@ -307,7 +309,7 @@ def test_player_overview_sentences(client, v3):
         if c.get("ovr") is not None:
             assert f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}." == c["ovr_scout"]
         if c.get("summary"):                                       # v3.1: the position-relevance summary (only the group's used metrics)
-            S31 = pd.read_parquet(APP / "data" / "positions_v31" / "scout_summaries_v31.parquet")
+            S31 = pd.read_parquet(APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet")   # v4.2: summaries rebuilt with OVR v2
             k = S31[(S31.season == X["season"]) & (S31.player_id == X["player_id"]) & (S31.team_id == X["team_id"])]
             if len(k):
                 a31 = json.loads(k.iloc[0].analyst)
@@ -367,9 +369,10 @@ def test_transfer_room_banner_and_tags(client):
 def test_results_and_corrected_transitions_finding(client):
     R = client.get("/api/v3/results").json()
     L = json.loads((APP / "content" / "plain_language_v3.json").read_text(encoding="utf-8"))
-    assert len(R["findings"]) == len(L["findings"]) and all(f["why"] for f in R["findings"])
-    assert all(f["verdict_plain"] in ("Proven", "Not proven", "Couldn't test", "Early sign", "Description") for f in R["findings"])
-    f = next(f for f in R["findings"] if f["id"] == "transitions_team_vs_player")
+    import v3 as v3r                                                   # v4.2: /results shows only proven or robust findings
+    assert len(R["findings"]) == sum(1 for f in L["findings"] if v3r.proven(f)) + 1 and all(f["why"] for f in R["findings"])
+    assert all(f["verdict"] in ("SUCCESS", "ROBUST") for f in R["findings"])
+    f = next(f for f in L["findings"] if f["id"] == "transitions_team_vs_player")
     TS = json.loads((APP / "data" / "par_v2" / "transitions_summary.json").read_text(encoding="utf-8"))
     b = CFG["transitions_finding"]
     team = [k for k, v in TS["variance"].items() if v["team_share_of_between"] > b["team_led_above"]]
@@ -378,8 +381,10 @@ def test_results_and_corrected_transitions_finding(client):
     tot = max(v["share_team_season"] + v["share_player"] for v in TS["variance"].values())
     assert f"under {math.ceil(tot * 100)}%" in f["scout"] and "depends more on his team" not in f["scout"]
     assert "app/content/plain_language_v2.json" in L["built_from"]
-    assert sum(1 for f in R["findings"] if f["registration"]) >= 15 and R["pending"] and len(R["links"]) >= 8
-    rv2 = next(f for f in R["findings"] if f["id"] == "diamonds_retro_v2")
+    V = v3r.v3()                                                       # registrations still referenced for every finding (shown in the report)
+    assert sum(1 for f in L["findings"] if V.results["hash_ref"].get(f["id"]) or V.results["settings_ref"].get(f["id"])) >= 15
+    assert R["pending"] and len(R["links"]) >= 8
+    rv2 = next(f for f in L["findings"] if f["id"] == "diamonds_retro_v2")
     rc = rv2["data"]
     assert f"{rc['diamonds']['top20']} of {rc['diamonds']['n_900_next']}" in rv2["scout"]
 

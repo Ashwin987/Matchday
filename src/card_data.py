@@ -38,7 +38,8 @@ def initials(name: str) -> str:
 @lru_cache(maxsize=1)
 def tables():
     P = pd.read_parquet(APP / "data" / "par_v2" / "par_v2.parquet", columns=["season", "player_id", "team_id", "player_name", "team", "group", "minutes"])
-    R = pd.read_parquet(APP / "data" / "par" / "ratings.parquet")
+    import ovr_v2_read                                                # v4.2: OVR v2 (old OVR kept as onball_*)
+    R = ovr_v2_read.overlay(pd.read_parquet(APP / "data" / "par" / "ratings.parquet"))
     S = pd.read_parquet(APP / "data" / "par_v2" / "scout_summaries_v2.parquet", columns=["season", "player_id", "team_id", "scout"])
     A = pd.read_parquet(ROOT / "data" / "par" / "ages_end_of_season.parquet", columns=["season", "player_id", "age"]).drop_duplicates(["season", "player_id"])
     clubs = {c["team_id"]: c for c in json.loads((APP / "content" / "clubs.json").read_text(encoding="utf-8"))["clubs"]}
@@ -64,7 +65,8 @@ def v31_tables():
         return None
     key = ["season", "player_id", "team_id"]
     CA = pd.read_parquet(d / "card_attributes_v31.parquet").set_index(key).sort_index()
-    SS = pd.read_parquet(d / "scout_summaries_v31.parquet").set_index(key).sort_index()
+    s42 = APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet"       # v4.2: the v3.1 summary rule re-applied with OVR v2
+    SS = pd.read_parquet(s42 if s42.exists() else d / "scout_summaries_v31.parquet").set_index(key).sort_index()
     lang = {m["key"]: m.get("plain_name") for m in json.loads((APP / "content" / "plain_language_v3.json").read_text(encoding="utf-8"))["metrics"]}
     cat = json.loads((ROOT / "data" / "positions_v2_1" / "catalogue.json").read_text(encoding="utf-8"))["metrics"]
     new = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]["new_metrics"]
@@ -107,15 +109,14 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
         if k in SS.index:
             summary = SS.loc[k].scout
     ph = photo_file(pid, img_root)
-    mk = market_entry(pid, market_file)
+    fnum = lambda x: None if pd.isna(x) else float(x)  # noqa: E731
     col = clubs.get(int(u.team_id), {"primary": "#4C8DFF", "secondary": "#F2F5FA"})
     return {"player_id": int(pid), "name": u.player_name, "initials": initials(u.player_name), "season": u.season, "team": u.team,
             "team_id": int(u.team_id), "group": u.group, "noun": GROUP_NOUN[u.group], "minutes": float(u.minutes),
             "age": int(age.iloc[-1]) if len(age) else None, "colours": {"primary": col["primary"], "secondary": col["secondary"]},
-            "ovr": float(r.ovr), "ovr_lo90": float(r.ovr_lo90), "ovr_hi90": float(r.ovr_hi90), "blocks": blocks,
+            "ovr": fnum(r.ovr), "ovr_lo90": fnum(r.ovr_lo90), "ovr_hi90": fnum(r.ovr_hi90), "blocks": blocks,
+            "onball_ovr": fnum(r.get("onball_ovr")),
             "summary": summary,
             "photo": f"/web/img/players/{ph.name}" if ph else None, "photo_file": str(ph) if ph else None,
-            "market": None if mk is None else {"market_value_gbp": mk["market_value_gbp"], "value_source": mk["value_source"], "value_date": mk["value_date"],
-                                               "value_text": f"Estimated value (FootballTransfers): £{mk['market_value_gbp'] / 1e6:.1f}m ({mk['value_date']})",
-                                               "left_pl": bool(mk.get("excluded"))},
+            "market": None,                                          # v4.2: value, contract and wage moved to the player's Contract tab
             "footer": FOOTER}

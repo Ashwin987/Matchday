@@ -83,8 +83,12 @@ def render(c: dict, path: Path) -> Path:
     ax.add_patch(Rectangle((92, 48), (W - 184) * 0.7, 18, fc=k1, ec="none"))
     ax.add_patch(Rectangle((92 + (W - 184) * 0.7, 48), (W - 184) * 0.3, 18, fc=k2, ec="none"))
     # OVR and range, position and season
-    txt(ax, 110, 250, str(int(round(c["ovr"]))), 190, T["gold"], DISPLAY, "bold")
-    txt(ax, 116, 300, f"OVR · 90% range {int(round(c['ovr_lo90']))}–{int(round(c['ovr_hi90']))}", 28, T["muted"])
+    if c["ovr"] is None:                                             # v4.2: small pool (under 20 peers): no rating
+        txt(ax, 110, 250, "–", 190, T["gold"], DISPLAY, "bold")
+        txt(ax, 116, 300, "OVR · too few peers to rank", 28, T["muted"])
+    else:
+        txt(ax, 110, 250, str(int(round(c["ovr"]))), 190, T["gold"], DISPLAY, "bold")
+        txt(ax, 116, 300, f"OVR · 90% range {int(round(c['ovr_lo90']))}–{int(round(c['ovr_hi90']))}", 28, T["muted"])
     txt(ax, W - 110, 200, c["group"], 84, T["text"], DISPLAY, "bold", ha="right")
     txt(ax, W - 110, 250, c["season"] + (" (rounds 1-10)" if c["season"] == "2026-27" else ""), 28, T["muted"], ha="right")
     # photo slot: licensed photo if a file exists, else initials on kit colours
@@ -129,9 +133,6 @@ def render(c: dict, path: Path) -> Path:
         for j, line in enumerate(textwrap.wrap(c["summary"], 62)[:3]):
             txt(ax, 110, y + j * 38, line, 27, T["muted"])
         y += min(3, len(textwrap.wrap(c["summary"], 62))) * 38 + 10
-    if c.get("market"):
-        m = c["market"]
-        txt(ax, 110, y + 10, f"Estimated value (FootballTransfers) £{m['market_value_gbp'] / 1e6:.1f}m ({m['value_date']})", 26, T["text"])
     # footer
     txt(ax, 70, H - 52, c["footer"], 26, T["muted"])
     txt(ax, W - 70, H - 52, f"PAR v2 · {c['minutes']:,.0f} minutes", 22, T["muted"], ha="right")
@@ -191,5 +192,6 @@ def main(pids=None, out=None):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--v3_1"]
-    main([int(x) for x in args] or None, out=(ROOT / "reports" / "cards" / "v3_1") if "--v3_1" in sys.argv else None)
+    args = [a for a in sys.argv[1:] if a not in ("--v3_1", "--v4_2")]
+    out = ROOT / "reports" / "cards" / ("v4_2" if "--v4_2" in sys.argv else "v3_1") if ("--v3_1" in sys.argv or "--v4_2" in sys.argv) else None
+    main([int(x) for x in args] or None, out=out)

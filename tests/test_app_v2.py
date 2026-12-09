@@ -154,7 +154,7 @@ def test_403_page_archived():
 def test_local_only_no_external_assets():
     import server
     assert server.HOST == "127.0.0.1"
-    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg)", re.I)
+    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg|www\.linkedin\.com/in/ashwin-ramaseshan-a63188201/|sports-analytics-site-wine\.vercel\.app/)", re.I)
     for p in (APP / "web").rglob("*"):
         if p.is_file():
             assert not url.search(p.read_text(encoding="utf-8")), p

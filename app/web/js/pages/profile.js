@@ -65,9 +65,25 @@ export async function allMeasures(el, pid, season) {
 }
 
 // G7: OVR explanation (one line on the card; the full rule in Analyst view)
+export function onballLine(Pr) {
+  const o = Pr && Pr.ovr && Pr.ovr.onball;
+  if (!o) return null;
+  return h("p", { class: "small" }, [h("strong", {}, `${o.name}: ${o.rating}`), ` (likely between ${Math.round(o.lo90)} and ${Math.round(o.hi90)}): his total value per 90 from on-ball actions, ranked among his position. The earlier OVR.`]);
+}
 export function ovrNote(Pr) {
   if (!Pr || !Pr.ovr) return null;
-  return h("div", { class: "ovr-note" }, [h("p", { class: "tiny muted" }, Pr.ovr.card_line), analyst() ? h("p", { class: "tiny" }, Pr.ovr.rule) : null]);
+  const O = Pr.ovr;
+  const kids = [h("p", { class: "tiny muted" }, O.card_line)];
+  if (analyst()) {
+    kids.push(h("p", { class: "tiny" }, O.rule));
+    if (O.areas && O.areas.length) kids.push(h("table", { class: "tiny", "aria-label": "OVR areas and weights" }, [
+      h("thead", {}, h("tr", {}, ["Area", "Weight", "Score (0-100)", "Measures"].map((x) => h("th", { style: "text-align:left" }, x)))),
+      h("tbody", {}, O.areas.map((a) => h("tr", {}, [h("td", {}, a.label), h("td", { style: "text-align:right" }, `${a.weight}%`),
+        h("td", { style: "text-align:right" }, a.score == null ? "–" : String(Math.round(a.score))), h("td", {}, a.measures.join(", ") + (a.risk ? " (lower is better; flipped)" : ""))])))]));
+    if (O.onball) kids.push(h("p", { class: "tiny" }, `${O.onball.name}: ${O.onball.rating} (90% range ${Math.round(O.onball.lo90)}-${Math.round(O.onball.hi90)}). ${O.onball.rule}`));
+    kids.push(h("p", { class: "tiny muted" }, `OVR: ${O.label}.`));
+  }
+  return h("div", { class: "ovr-note" }, kids);
 }
 
 // G5: compare up to 3 players (measure list from the first player's group)
@@ -125,18 +141,19 @@ export async function playersTable(el, params) {
     if (!st.min900) url.set("min900", "0");
     history.replaceState(null, "", `/player?${url}`);
     const cols = T.columns.filter((c) => st.all || T.default_columns.includes(c.key) || c.key === st.sort);   // the sorted measure is always shown
-    const val = (r, k) => (k === "par" ? r.par : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
+    const val = (r, k) => (k === "par" ? r.par : k === "ovr" ? r.ovr : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
     const rows = T.rows.slice().sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
       const c = typeof x === "string" ? x.localeCompare(y) : x - y; return st.dir === "asc" ? c : -c; });
     const th = (k, label, extra = "") => h("th", { scope: "col", class: `num sortable${st.sort === k ? " sorted" : ""}`, "aria-sort": st.sort === k ? (st.dir === "asc" ? "ascending" : "descending") : "none" },
       h("button", { type: "button", class: "ghost small", onclick: () => { if (st.sort === k) st.dir = st.dir === "asc" ? "desc" : "asc"; else { st.sort = k; st.dir = k === "name" || k === "age" ? "asc" : "desc"; } draw(); } },
         [label, extra, st.sort === k ? (st.dir === "asc" ? " ▲" : " ▼") : ""]));
-    const table = h("table", { class: "ptable" }, [h("thead", {}, h("tr", {}, [th("name", "Player"), th("age", "Age"), th("minutes", "Minutes"), th("par", "PAR"),
+    const table = h("table", { class: "ptable" }, [h("thead", {}, h("tr", {}, [th("name", "Player"), th("age", "Age"), th("minutes", "Minutes"), th("ovr", "OVR"), th("par", "PAR"),
       ...cols.map((c) => th(c.key, c.label, c.flipped ? " (bar flipped)" : ""))])),
     h("tbody", {}, rows.map((r) => h("tr", { class: "rowlink", tabindex: "0", onclick: (e) => { if (!e.target.closest("a")) go(`/player/${r.player_id}?season=${st.season}`); },
       onkeydown: (e) => { if (e.key === "Enter" && !e.target.closest("a")) go(`/player/${r.player_id}?season=${st.season}`); } }, [
       h("th", { scope: "row" }, [h("a", { href: `/player/${r.player_id}?season=${st.season}` }, r.name), h("div", { class: "tiny muted" }, r.team), r.small_sample ? h("span", { class: "tag risk tiny" }, "small sample") : null]),
       h("td", { class: "num" }, r.age == null ? "–" : String(Math.round(r.age))), h("td", { class: "num" }, Math.round(r.minutes).toLocaleString("en-GB")),
+      h("td", { class: "num" }, r.ovr == null ? "–" : String(Math.round(r.ovr))),
       h("td", { class: "num" }, r.par == null ? "–" : r.par.toFixed(1)),
       ...cols.map((c) => { const x = r.cells[c.key] || {}; return h("td", { class: "num" }, [h("div", {}, x.t || "–"), x.b == null ? null : pbar({ bar: x.b, percentile: x.p, label: c.label, context: c.context, flipped: c.flipped })]); })])))]);
     holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.small_pool_text ? `${T.small_pool_text}: values only, no percentiles` : T.pool_text}. ${T.par_label}.`), h("div", { class: "tw" }, table)));

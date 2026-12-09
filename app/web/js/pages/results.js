@@ -7,7 +7,7 @@ export async function render(el) {
   const R = await get("/v3/results");
   const A = analyst();
   el.append(h("div", { class: "kicker" }, "Results"), h("h1", {}, "What we found"),
-    h("p", { class: "muted" }, `${R.findings.length} findings. Verdict words: Proven / Not proven / Couldn't test / Early sign / Description. Data: ${R.data_limit}.`),
+    h("p", { class: "muted" }, `${R.findings.length} findings that passed their test or that two methods agree on. Data: ${R.data_limit}.`),
     h("p", {}, [h("a", { class: "btn-outline", href: "/report" }, "Technical report"), " ", h("a", { class: "btn-outline", href: "/styles" }, "Teams & styles")]));
   el.append(h("div", { style: "display:grid;gap:8px" }, R.findings.map((f) => h("details", { class: "find", open: A ? true : null }, [
     h("summary", {}, [verdictChip(f.verdict, f.verdict_plain), h("div", {}, [h("strong", {}, f.title), h("div", {}, f.scout),
@@ -16,7 +16,6 @@ export async function render(el) {
       h("p", { class: "tiny muted" }, `Source: ${f.source}`),
       f.registration && f.registration.hash ? h("p", { class: "hash" }, `${f.registration.label || "Registration"}${f.registration.model ? ` · ${f.registration.model}` : ""}: ${f.registration.hash}`) : null,
       f.correction ? h("p", { class: "note" }, `Corrected in v3: ${f.correction}`) : null])]))));
-  el.append(h("p", { class: "note", id: "locked" }, ["Some tests are locked and waiting for new matches. Details are in the ",
-    h("a", { href: R.locked_href }, "Technical Report"), "."]));
   el.append(sectionTitle("For analysts", "Detailed pages"), h("ul", { class: "list" }, R.links.map((l) => h("li", {}, h("a", { href: l.href }, [h("span", {}, l.label), h("span", { class: "muted" }, "→")])))));
+  el.append(h("p", { class: "note", id: "report-line" }, [h("a", { href: R.report_href }, R.report_line)]));
 }

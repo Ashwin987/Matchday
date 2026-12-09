@@ -52,7 +52,8 @@ def test_waiting_panel_removed():
     for f in list((APP / "web").rglob("*.js")) + [APP / "v3.py", APP / "web" / "index.html"]:
         assert "Waiting on fresh data" not in f.read_text(encoding="utf-8"), f
     res = (APP / "web" / "js" / "pages" / "results.js").read_text(encoding="utf-8")
-    assert "Some tests are locked and waiting for new matches. Details are in the " in res
+    assert "report_line" in res                                     # v4.2: replaced by the Technical Report line
+    assert "Tests that failed or are still pending are described in the Technical Report." in (APP / "v3.py").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------------------------- 6 Model Results

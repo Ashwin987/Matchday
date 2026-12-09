@@ -637,6 +637,8 @@ class StorePar:
         pq = lambda n: pd.read_parquet(data / n)  # noqa: E731
         self.par, self.clubs, self.pos = pq("par.parquet"), pq("clubs.parquet"), pq("clubs_positions.parquet")
         self.ratings, self.scout = pq("ratings.parquet"), pq("scout_summaries.parquet")
+        import ovr_v2_read                                     # v4.2: OVR = OVR v2; the old OVR kept as onball_* ("On-ball value rating")
+        self.ratings = ovr_v2_read.overlay(self.ratings)
         self.diamonds = {"2025-26": pq("diamonds_2025_26.parquet"), "2024-25 (retro)": pq("diamonds_2024_25_retro.parquet")}
         D = pq("departure_draws.parquet")
         self.key = list(zip(D.season, D.player_id, D.team_id))
@@ -848,6 +850,8 @@ if (DATA / "v3" / "diamonds_pool_2025_26.parquet").exists():
     _v3.register(api, sys.modules[__name__])
     import v33 as _v33                                          # app/v33.py: position profiles, compare, players table, club values (v3.3)
     _v33.register(api, sys.modules[__name__])
+    import v42 as _v42                                          # app/v42.py: the player's Contract tab (v4.2)
+    _v42.register(api, sys.modules[__name__])
 if (DATA / "v4" / "meta.json").exists():
     import v4 as _v4                                            # app/v4.py: Teams & styles and game state (v4, read-only)
     _v4.register(api, sys.modules[__name__])

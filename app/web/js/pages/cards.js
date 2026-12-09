@@ -6,11 +6,11 @@ import { analyst, chip, kitStyle, meta, photoSlot } from "../ui.js";
 // a licensed file app/web/img/players/<player_id>.(jpg|png|webp) is shown if present, otherwise initials on the club's kit colours.
 export function bigCard(c, M) {
   const col = M.clubs[String(c.team_id)] || c.colours;
-  const range = `OVR ${Math.round(c.ovr)}, 90% range ${Math.round(c.ovr_lo90)} to ${Math.round(c.ovr_hi90)}`;
-  const mk = c.market_info;
+  const has = c.ovr != null;
+  const range = has ? `OVR ${Math.round(c.ovr)}, 90% range ${Math.round(c.ovr_lo90)} to ${Math.round(c.ovr_hi90)}` : "no rating (small pool)";
   return h("article", { class: "gamecard", style: kitStyle(col), "aria-label": `${c.name} game card` }, [
     h("div", { class: "top" }, [h("div", { class: "ovr", title: range, tabindex: "0", "aria-label": range },
-      [String(Math.round(c.ovr)), h("small", {}, analyst() ? `${Math.round(c.ovr_lo90)}–${Math.round(c.ovr_hi90)}` : "OVR")]),
+      [has ? String(Math.round(c.ovr)) : "–", h("small", {}, analyst() && has ? `${Math.round(c.ovr_lo90)}–${Math.round(c.ovr_hi90)}` : "OVR")]),
     h("div", { class: "pos" }, [c.group, h("div", { class: "tiny muted", style: "font-weight:400;letter-spacing:0" }, c.season)])]),
     h("div", { class: "ph" }, photoSlot({ name: c.name, initials: c.initials, photo: c.photo, col, size: 92 })),
     h("div", { class: "name" }, h("a", { href: `#/player/${c.player_id}?season=${c.season}` }, c.name)),
@@ -18,7 +18,6 @@ export function bigCard(c, M) {
     h("div", { class: "attrs", role: "list", "aria-label": "Position measures (percentile among regulars of his position)" }, c.blocks.map((b) =>
       h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))),
     c.summary ? h("p", { class: "small", style: "margin:10px 0 0" }, c.summary) : null,
-    h("p", { class: "tiny muted", style: "margin:6px 0 0" }, mk && mk.value_text ? mk.value_text + (mk.flag && mk.flag.excluded ? ` · No 2026-27 minutes — source lists him at ${mk.flag.club_per_notes || "another club"}` : "") : "Value not available"),
     analyst() ? h("p", { class: "tiny muted" }, `${c.ovr_scout} ${Math.round(c.minutes)} minutes.`) : null]);
 }
 

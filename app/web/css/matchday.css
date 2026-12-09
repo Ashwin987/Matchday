@@ -71,6 +71,7 @@ main { max-width: 1320px; margin: 0 auto; padding: 22px 20px 48px; }
 a.chip:hover { border-color: var(--blue); }
 .verdict { display: inline-block; font: 600 12px var(--font-body); letter-spacing: .03em; padding: 3px 10px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
 .verdict.v-SUCCESS { color: var(--blue); background: var(--blue-soft); }
+.verdict.v-ROBUST { color: var(--blue); background: var(--blue-soft); }
 .verdict.v-FAILURE { color: var(--orange); background: var(--orange-soft); }
 .verdict.v-EXPLORATORY { color: var(--gold); background: var(--gold-soft); }
 .verdict.v-NOT-TESTABLE, .verdict.v-DESCRIPTIVE, .verdict.v-PENDING { color: var(--muted); }

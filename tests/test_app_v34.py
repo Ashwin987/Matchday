@@ -84,7 +84,8 @@ def test_ovr_follows_the_pool_rule(client):
     import v33
     R = pd.read_parquet(APP / "data" / "par" / "ratings.parquet")
     assert (R.ovr_n_peers.dropna() >= 20).all()                       # every OVR pool has 20+ peers, so OVR is shown everywhere
-    assert client.get("/api/v33/profile/430774?season=2025-26").json()["ovr"]["ovr"] == 99
+    o = client.get("/api/v33/profile/430774?season=2025-26").json()["ovr"]                # v4.2: OVR v2; old value is the on-ball value rating
+    assert o["onball"]["rating"] == 99 and o["version"] == "v2"
 
 
 def test_browser_final_checks():

@@ -30,12 +30,18 @@ def J(P, rel):
     return lambda field, fmt=".3f", scale=1.0: P.v(rel, field, fmt, scale)
 
 
+AUTHOR_LINKS = [("LinkedIn", "https://www.linkedin.com/in/ashwin-ramaseshan-a63188201/"),
+                ("Sports analytics site", "https://sports-analytics-site-wine.vercel.app/")]   # v4.2: plain links; nothing is loaded from them
+
+
 def front(doc, P, meta):
-    """Title page: title and author only (provenance stays internal: build script, provenance.json, provenance_full.csv and its test)."""
+    """Title page: title and author, and a footer with the author's two links (provenance stays internal: build script, provenance.json,
+    provenance_full.csv and its test)."""
+    links_html = " · ".join(f'<a href="{u}" target="_blank" rel="noopener noreferrer">{lab}</a>' for lab, u in AUTHOR_LINKS)
     doc.add(t="front", html=f"""<section class="titlepage" id="front"><h1>{meta['title']}</h1>
-<div class="meta">{meta['author']}</div></section>""",
-            md=f"# {meta['title']}\n\n**{meta['author']}**\n",
-            pdf=[meta["title"], meta["author"]])
+<div class="meta">{meta['author']}</div><div class="meta links">{links_html}</div></section>""",
+            md=f"# {meta['title']}\n\n**{meta['author']}**\n\n" + " · ".join(f"[{lab}]({u})" for lab, u in AUTHOR_LINKS) + "\n",
+            pdf=[meta["title"], meta["author"]], pdf_links=AUTHOR_LINKS)
 
 
 def doc_inline(doc, text):

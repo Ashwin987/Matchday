@@ -303,3 +303,72 @@ def ch_gamestate(doc, P):
             f"{ps('player_event_rows_without_minutes', 'int')} player event rows fall outside the player's computed on-pitch interval and are dropped from "
             "the player view."])
 
+
+
+# ---------------------------------------------------------------------------------------------- v4.2: OVR v2 (Chapter 7)
+OV2 = "data/ovr_v2/ovr_v2.parquet"
+OCK = "data/ovr_v2/checks.json"
+OCF = "config/ovr_v2.json"
+OGROUPS = [("GK", "Goalkeepers"), ("CB", "Centre-backs"), ("FB", "Full-backs"), ("DM/CM", "Central midfielders"), ("AM", "Attacking midfielders"),
+           ("W", "Wingers"), ("ST", "Strikers")]
+
+
+def ovr_v2(doc, P):
+    cfg = _j(OCF)["rules"]
+    ck = _j(OCK)
+    c = lambda path, fmt="s": P.v(OCF, f"rules/{path}", fmt)  # noqa: E731
+    k = lambda path, fmt=".2f": P.v(OCK, path, fmt)  # noqa: E731
+    mm = P.v("data/positions_v2/settings.json", "min_peer_minutes", "d")
+    doc.sec("Overall rating (OVR v2)", "ovr-v2")
+    doc.p("The overall rating on the game card was, until v4.2, the percentile of a player's pv-v1.2 value per 90 within his position group. "
+          "That rating measures on-ball value only. For centre-backs it mostly rewarded passing value, because centre-backs' defending value is "
+          "not reliable over a season, and raw defensive counts penalise players whose teams rarely defend. It is kept, renamed the on-ball "
+          "value rating, and shown next to the new rating.")
+    doc.p(f"OVR v2 combines, for each position, areas built only from the measures used for that position (strengths and risks that are relevant "
+          f"and repeat reliably; never noisy or context measures), with the version adjusted for opponent touches where both are used. An area's "
+          f"score is the mean percentile of its measures among same-group, same-season players with at least {mm} minutes (risk measures flipped so "
+          f"that higher is better). The composite is the weighted mean of the area scores, and OVR v2 is its percentile in the same pool, rounded "
+          f"and capped. The 90% range comes from {c('uncertainty/draws', 'd')} bootstrap resamples of each player's matches. Goalkeepers' goals "
+          f"prevented is shrunk toward zero by its noise. The areas, measures and weights ([[tab:ovrw]]) were written in {OCF} and committed before "
+          f"any value was computed ({c('label')}); nothing was tuned after the checks below.")
+    rows = []
+    for g, lab in OGROUPS:
+        areas = cfg["groups"][g]["areas"]
+        rows.append([lab, "; ".join(f"{a['label']} {P.v(OCF, f'rules/groups/{g}/areas/{i}/weight', 'd')}" for i, a in enumerate(areas)),
+                     ", ".join(m["metric"].replace("_", " ") for a in areas for m in a["measures"] if a["key"] == "risks")])
+    doc.table("ovrw", "OVR v2 areas and weights per position (per cent); the last column lists the risk measures (flipped). Full measure lists: "
+              f"{OCF}.", ["Position", "Areas and weights", "Risk measures"], rows)
+    rows = []
+    for i, r in enumerate(ck["named"]):
+        rows.append([r["name"], r["group"], k(f"named/{i}/onball_ovr", ".0f"), k(f"named/{i}/ovr_v2", ".0f"),
+                     f"{k(f'named/{i}/ovr_v2_lo90', '.0f')}–{k(f'named/{i}/ovr_v2_hi90', '.0f')}"])
+    doc.table("ovrnamed", "On-ball value rating (the earlier OVR) and OVR v2 for named players, 2025-26, with the 90% range of OVR v2.",
+              ["Player", "Group", "On-ball value rating", "OVR v2", "90% range"], rows)
+    gi = {g: i for i, (g, _) in enumerate(OGROUPS)}
+    ci = {g: i for i, g in enumerate(sorted(g for g, _ in OGROUPS))}
+    rows = [[lab, k(f"reliability/{gi[g]}/ovr_v2_n", "d"), k(f"reliability/{gi[g]}/ovr_v2_reliability"),
+             f"{k(f'reliability/{gi[g]}/ovr_v2_reliability_lo90')} to {k(f'reliability/{gi[g]}/ovr_v2_reliability_hi90')}",
+             k(f"reliability/{gi[g]}/old_ovr_reliability"), k(f"correlation_with_par_p90/{ci[g]}/ovr_v2_vs_par_p90")] for g, lab in OGROUPS]
+    doc.table("ovrrel", "Split-half reliability (Spearman–Brown) of OVR v2 and of the on-ball value rating per position (development seasons, players "
+              "with enough minutes in both halves), with the 90% interval for OVR v2, and the rank correlation of OVR v2 with PAR per 90 (2025-26).",
+              ["Position", "Players", "OVR v2", "90% interval", "On-ball value rating", "OVR v2 vs PAR per 90"], rows)
+    doc.p(f"OVR v2 repeats better than the on-ball value rating for centre-backs ({k(f'reliability/{gi['CB']}/ovr_v2_reliability')} against "
+          f"{k(f'reliability/{gi['CB']}/old_ovr_reliability')}), full-backs, central midfielders, attacking midfielders and wingers, and about as well or slightly worse "
+          f"for goalkeepers and strikers ([[tab:ovrrel]]). Its rank correlation with PAR per 90 ranges from "
+          f"{k(f'correlation_with_par_p90/{ci['ST']}/ovr_v2_vs_par_p90')} (strikers) to {k(f'correlation_with_par_p90/{ci['AM']}/ovr_v2_vs_par_p90')} "
+          f"(attacking midfielders); the on-ball value rating is PAR per 90 re-ranked within the group, so its correlation is one by construction. "
+          f"[[tab:ovrnamed]] shows the named players and [[tab:ovrtop]] the top ten per position.")
+    rows = []
+    for g, lab in OGROUPS:
+        for i, r in enumerate(ck["top10"][g]):
+            rows.append([lab if i == 0 else "", r["player_name"], r["team"], k(f"top10/{g}/{i}/ovr_v2", ".0f"),
+                         f"{k(f'top10/{g}/{i}/ovr_v2_lo90', '.0f')}–{k(f'top10/{g}/{i}/ovr_v2_hi90', '.0f')}", k(f"top10/{g}/{i}/onball_ovr", ".0f")])
+    doc.table("ovrtop", "Top ten per position by OVR v2, 2025-26 (players with enough minutes), with its 90% range and the on-ball value rating.",
+              ["Position", "Player", "Club", "OVR v2", "90% range", "On-ball value rating"], rows)
+    doc.p("Limits. OVR v2 is a descriptive rating; the weights are a design choice set before results, not estimates. Goalkeepers' goals prevented "
+          "is shrunk all the way to zero in both full seasons, because its match-to-match noise is larger than the spread between keepers, so "
+          "shot-stopping does not separate keepers and goalkeeper OVR rests on distribution, claiming and errors. Aerial and box defending counts "
+          "actions per 90, which favours centre-backs who have more defending to do: centre-backs in dominant teams score low there (William "
+          f"Saliba: {P.v(OV2, 'area::aerial_box@season=2025-26&player_id=361822&team_id=13', '.0f')} on that area, OVR v2 "
+          f"{P.v(OV2, 'ovr_v2@season=2025-26&player_id=361822&team_id=13', '.0f')}). Pools of fewer players than the small-pool rule allows "
+          "(most groups in the partial 2026-27 season) get no rating.")

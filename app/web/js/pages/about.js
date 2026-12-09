@@ -57,7 +57,9 @@ export async function render(el) {
   el.append(sectionTitle("Explore", "Pages"), h("ul", { class: "list" }, LINKS.map(([t, href]) => h("li", {}, h("a", { href }, [h("span", {}, t), h("span", { class: "muted" }, "→")])))));
 
   el.append(sectionTitle("Credits", "Author, version and citation"), h("section", { class: "panel" }, [
-    h("p", {}, [h("strong", {}, "Author: "), "Ashwin Ramaseshan · [CONTACT]"]),
+    h("p", {}, [h("strong", {}, "Author: "), "Ashwin Ramaseshan · ",
+      h("a", { href: "https://www.linkedin.com/in/ashwin-ramaseshan-a63188201/", target: "_blank", rel: "noopener noreferrer" }, "LinkedIn"), " · ",
+      h("a", { href: "https://sports-analytics-site-wine.vercel.app/", target: "_blank", rel: "noopener noreferrer" }, "Sports analytics site"), " · [CONTACT]"]),
     h("p", {}, [h("strong", {}, "Tools and assistance: "), "[TOOLS/ASSISTANCE DISCLOSURE]"]),
     h("p", {}, [h("strong", {}, "Cite as: "), "Ramaseshan, A. (2026). ", h("a", { href: "/report" }, "Technical Report: [project title]"), "."]),
     h("p", { class: "small muted" }, `Version ${show(A.commit, "[VERSION]")} · data ${show(A.data_version, "[DATA VERSION]")} · last updated ${show(A.updated, "[LAST UPDATED]")}`),
