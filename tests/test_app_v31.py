@@ -45,7 +45,7 @@ def test_nav_order_and_footer():
     nav = re.search(r'id="modes-nav".*?</nav>', html, re.S).group(0)
     assert re.findall(r">([A-Z ]+)</a>", nav) == ["HUB", "PLAYERS", "CLUBS", "TRANSFER ROOM", "RESULTS", "MODELS", "ABOUT"]
     foot = re.search(r'<footer class="foot">.*?</footer>', html, re.S).group(0)
-    assert [t for t in re.findall(r">([^<]+)</a>", foot)] == ["Results", "Models", "About", "Technical report"]
+    assert [t for t in re.findall(r">([^<]+)</a>", foot)] == ["Methods", "Results", "Models", "About", "Technical report"]   # v5: Methods added
 
 
 def test_waiting_panel_removed():
@@ -117,10 +117,14 @@ def test_about(client):
     assert A["n_matches"] == len(M) and set(A["by_season"]) == {"2024-25", "2025-26", "2026-27"}
     assert A["updated"] == subprocess.run(["git", "log", "-1", "--format=%cs"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     js = (APP / "web" / "js" / "pages" / "about.js").read_text(encoding="utf-8")
-    # v3.2 (Part C): credits are FootballTransfers (ETV) and Salary Sport; the disclosure placeholder and clean paths changed
-    for s in ("[DATA SOURCE & LICENCE]", "[CONTACT]", "[TOOLS/ASSISTANCE DISCLOSURE]",
-              "Ramaseshan, A. (2026). ", "Technical Report: [project title]", "Ashwin Ramaseshan", "FootballTransfers (ETV)", "Salary Sport"):
+    # v3.2 (Part C): credits are FootballTransfers (ETV) and Salary Sport; v5: source footer, mailto contact and project title replace the
+    # placeholders, and the tools line is removed
+    for s in ("SOURCE_FOOTER", "mailto:ashwin.ramases@gmail.com",
+              "Ramaseshan, A. (2026). ", "Technical Report: Matchday: Player Value and System Fit in the Premier League", "Ashwin Ramaseshan",
+              "FootballTransfers (ETV)", "Salary Sport"):
         assert s in js, s
+    for s in ("[DATA SOURCE & LICENCE]", "[CONTACT]", "[TOOLS/ASSISTANCE DISCLOSURE]", "[project title]", "Tools and assistance"):
+        assert s not in js, s
     for href in ('"/hub"', '"/player"', '"/clubs"', '"/transfer"', '"/results"', '"/models"', 'href: "/report"'):
         assert href in js, href
 

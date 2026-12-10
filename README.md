@@ -95,4 +95,4 @@ shows the commit it was built from, so rebuild it after the last commit.
 | App data | `app/build_data.py`, `app/build_data_v2.py`, `app/build_data_v3.py export`, `src/bargains.py` | `app/data/` |
 
 No API keys, passwords or tokens are needed for any of the above. No player photos, crests or logos are used. Data terms:
-[DATA SOURCE & LICENCE].
+Data: match event data from WhoScored (Opta). Estimated values: FootballTransfers. Estimated wages: Salary Sport (value date 2026-12-07). Independent analysis, not affiliated with or endorsed by any club, league or data provider.

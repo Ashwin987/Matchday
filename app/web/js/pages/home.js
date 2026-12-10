@@ -1,6 +1,6 @@
 import { get } from "../api.js";
 import { h } from "../svg.js";
-import { analyst, meta, numList, tabs, verdictChip, view } from "../ui.js";
+import { SOURCE_FOOTER, analyst, meta, numList, tabs, verdictChip, view } from "../ui.js";
 import { gameCard } from "./player.js";
 
 // HOMEPAGE (at "/"): hero + search, four ways in, three data-generated stories, how it works, call to action, footer.
@@ -90,7 +90,7 @@ export async function render(el) {
   // 5 call to action + footer
   el.append(h("section", { class: "cta", "aria-labelledby": "cta-h" }, [h("h2", { id: "cta-h" }, "Ready to scout?"),
     h("p", {}, "Start with any player or club, or let the simulator move someone for you."), h("a", { class: "btn-dark", href: "/hub" }, "Start scouting")]));
-  el.append(h("footer", { class: "home-foot" }, [h("p", {}, "Data: [DATA SOURCE & LICENCE]"),
+  el.append(h("footer", { class: "home-foot" }, [h("p", {}, SOURCE_FOOTER),
     h("nav", { "aria-label": "Footer" }, [h("a", { href: "/report#ch-4" }, "Methods"), h("a", { href: "#/results" }, "Results"), h("a", { href: "/models" }, "Models"),
       h("a", { href: "/about" }, "About"), h("a", { href: "/report" }, "Technical report")])]));
 }

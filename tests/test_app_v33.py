@@ -117,8 +117,8 @@ def test_compare_three_players(client):
     C = client.get("/api/v33/compare?ids=430774,332325,402596&season=2025-26").json()
     assert C["group"] == "DM/CM" and len(C["rows"]) == 31 and len(C["players"]) == 3
     assert C["summary"].startswith("Wharton leads on ")
-    n = sum(1 for r in C["rows"] if r["leader"] is not None)
-    assert sum(C["leads"].values()) == n
+    n = sum(1 for r in C["rows"] if r["leader"] is not None and r["key_measure"])     # v5: leads are counted on key measures
+    assert sum(C["leads"].values()) == n and C["summary"].endswith(f"of {C['n_key']} key measures")
     W = client.get("/api/v33/compare?ids=430774,123761&season=2025-26").json()
     assert any("Fernandes is compared using central midfielder measures" in w for w in W["warnings"])
 
@@ -127,7 +127,8 @@ def test_players_table_filters(client):
     T = client.get("/api/v33/players?group=CB&season=2025-26&age_min=25&age_max=30").json()
     assert T["rows"] and all(25 <= r["age"] <= 30 for r in T["rows"])
     assert [c["key"] for c in T["columns"]] == list(REL["groups"]["CB"]["used"])
-    assert set(T["default_columns"]) == set(REL["card_attributes"]["CB"])
+    km = json.loads((ROOT / "config" / "key_measures_v1.json").read_text(encoding="utf-8"))["rules"]["groups"]["CB"]
+    assert T["default_columns"] == [m["metric"] for m in km]                           # v5: default columns are the key measures
     assert "aerials_won_p90" in T["rows"][0]["cells"]
 
 
@@ -135,9 +136,11 @@ def test_ovr_explained(client):
     P = client.get("/api/v33/profile/430774?season=2025-26").json()
     o = P["ovr"]
     import pandas as pd
-    o2 = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")
-    w = o2[(o2.player_id == 430774) & (o2.season == "2025-26")].iloc[0]      # v4.3: OVR is the adopted version; the old 99 is the on-ball value rating
-    assert o["ovr"] == round(w.ovr_final) and o["n_peers"] == 77 and o["ovr_pct"] == pytest.approx(w.ovr_final_pct)
+    o3 = pd.read_parquet(APP / "data" / "ovr_v3" / "ovr_v3.parquet")                  # v5: OVR is OVR v3; the old 99 is the on-ball value rating
+    w = o3[(o3.player_id == 430774) & (o3.season == "2025-26")].iloc[0]
+    pool = o3[(o3.season == "2025-26") & (o3.group == "DM/CM") & o3.peer].c_star.dropna()
+    pct = 100.0 * ((pool < w.c_star).sum() + 0.5 * (pool == w.c_star).sum()) / len(pool)
+    assert o["ovr"] == round(w.ovr_v3) and o["n_peers"] == 77 and o["ovr_pct"] == pytest.approx(pct) and o["version"] == "v3"
     assert o["onball"]["rating"] == 99
     assert "position" in o["rule"].lower() and o["card_line"]
 

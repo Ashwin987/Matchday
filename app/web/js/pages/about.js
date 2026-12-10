@@ -1,6 +1,6 @@
 import { get } from "../api.js";
 import { h } from "../svg.js";
-import { sectionTitle } from "../ui.js";
+import { SOURCE_FOOTER, sectionTitle } from "../ui.js";
 
 // ABOUT (/about): what the project is, the question, the data, what the models can and cannot tell you, author, version, credits.
 // v3.2: every value comes from /api/v3/about; a missing value is shown as a bracketed placeholder, never as None / null / undefined.
@@ -39,7 +39,7 @@ export async function render(el) {
     h("li", {}, `Estimated wages: Salary Sport (gross, estimates), entered by hand; value date ${vd}.`),
     A.rate && A.rate !== "None" ? h("li", {}, `Euro values are converted to pounds at ${A.rate.eur_to_gbp} (user setting, rate of ${A.rate.rate_date}).`) : null,
     h("li", {}, "No player photos are shown unless they are licensed; initials are used instead."),
-    h("li", {}, "Data licence: [DATA SOURCE & LICENCE]"),
+    h("li", {}, SOURCE_FOOTER),
   ])));
 
   el.append(sectionTitle("Read this first", "What the models can and cannot tell you"), h("div", { class: "grid2", style: "align-items:start" }, [
@@ -59,9 +59,9 @@ export async function render(el) {
   el.append(sectionTitle("Credits", "Author, version and citation"), h("section", { class: "panel" }, [
     h("p", {}, [h("strong", {}, "Author: "), "Ashwin Ramaseshan · ",
       h("a", { href: "https://www.linkedin.com/in/ashwin-ramaseshan-a63188201/", target: "_blank", rel: "noopener noreferrer" }, "LinkedIn"), " · ",
-      h("a", { href: "https://sports-analytics-site-wine.vercel.app/", target: "_blank", rel: "noopener noreferrer" }, "Sports analytics site"), " · [CONTACT]"]),
-    h("p", {}, [h("strong", {}, "Tools and assistance: "), "[TOOLS/ASSISTANCE DISCLOSURE]"]),
-    h("p", {}, [h("strong", {}, "Cite as: "), "Ramaseshan, A. (2026). ", h("a", { href: "/report" }, "Technical Report: [project title]"), "."]),
+      h("a", { href: "https://sports-analytics-site-wine.vercel.app/", target: "_blank", rel: "noopener noreferrer" }, "Sports analytics site"), " · Contact: ",
+      h("a", { href: "mailto:ashwin.ramases@gmail.com", "data-link": "contact" }, "ashwin.ramases@gmail.com")]),
+    h("p", {}, [h("strong", {}, "Cite as: "), "Ramaseshan, A. (2026). ", h("a", { href: "/report" }, "Technical Report: Matchday: Player Value and System Fit in the Premier League"), "."]),
     h("p", { class: "small muted" }, `Version ${show(A.commit, "[VERSION]")} · data ${show(A.data_version, "[DATA VERSION]")} · last updated ${show(A.updated, "[LAST UPDATED]")}`),
   ]));
 }

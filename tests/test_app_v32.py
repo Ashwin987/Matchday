@@ -157,10 +157,12 @@ def test_report_links_back_to_cards():
 # ---------------------------------------------------------------------------------------------- C: About
 def test_about_page_content():
     js = (APP / "web" / "js" / "pages" / "about.js").read_text(encoding="utf-8")
-    for s in ("WhoScored", "collected by hand", "Nothing was scraped", "Ashwin Ramaseshan", "[DATA SOURCE & LICENCE]", "[CONTACT]",
-              "[TOOLS/ASSISTANCE DISCLOSURE]", "Estimated values: FootballTransfers (ETV)", "Estimated wages: Salary Sport", "value date",
-              "They cannot tell you", "They can tell you", "show("):
+    for s in ("WhoScored", "collected by hand", "Nothing was scraped", "Ashwin Ramaseshan", "SOURCE_FOOTER", "mailto:ashwin.ramases@gmail.com",
+              "Estimated values: FootballTransfers (ETV)", "Estimated wages: Salary Sport", "value date",
+              "They cannot tell you", "They can tell you", "show("):                           # v5: footer and contact replace the placeholders
         assert s in js, s
+    for s in ("[DATA SOURCE & LICENCE]", "[CONTACT]", "[TOOLS/ASSISTANCE DISCLOSURE]"):
+        assert s not in js, s
 
 
 # ---------------------------------------------------------------------------------------------- D: market data

@@ -50,6 +50,18 @@ function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
+// v5: the source footer (every page: index.html, home, About, game cards, READMEs, report)
+export const SOURCE_FOOTER = "Data: match event data from WhoScored (Opta). Estimated values: FootballTransfers. Estimated wages: Salary Sport (value date 2026-12-07). Independent analysis, not affiliated with or endorsed by any club, league or data provider.";
+// v5: game-card bars = the key measures for his position, each on the OVR scale (75 = position average), value printed
+export const CARD_LINE = "OVR compares him with the average regular in his position (75 = average), using the key measures below.";
+export function keyAttrs(blocks) {
+  if (!blocks || !blocks.length) return null;
+  return h("div", { class: "attrs", role: "list", "aria-label": "Key measures (75 = the average regular in his position)", "data-key-measures": blocks.map((b) => b.metric).join(",") },
+    blocks.map((b) => h("div", { class: "attr", role: "listitem", "data-metric": b.metric }, [h("b", {}, b.rating == null ? "–" : String(Math.round(b.rating))),
+      b.block, b.value_text ? h("span", { class: "muted" }, ` · ${b.value_text}`) : null,
+      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${b.rating == null ? 0 : Math.max(2, b.rating)}%` }))])));
+}
+
 export function kitStyle(col) {
   if (!col) return "";
   const ink = luminance(col.primary) > 0.35 ? "#0B1020" : "#F2F5FA";

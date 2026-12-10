@@ -160,10 +160,12 @@ def test_structure_abstract_and_placeholders(html, prov):
     b = body(html)
     ab = re.sub(r"<[^>]+>", "", re.search(r'<p class="abstract">(.*?)</p>', b, re.S).group(1))
     assert 250 <= len(ab.split()) <= 300
-    for x in ("pl-2024-27-v1", "[Describe the tools and assistance used, including AI coding assistants]"):
-        assert x in html, x
+    assert "pl-2024-27-v1" in html
+    for x in ("[Describe the tools and assistance used, including AI coding assistants]", "Tools and assistance"):   # v5: removed
+        assert x not in html, x
     front = re.search(r'<section class="titlepage" id="front">(.*?)</section>', b, re.S).group(1)
     assert "<h1>Technical Report</h1>" in front and "Ashwin Ramaseshan" in front
+    assert "Matchday: Player Value and System Fit in the Premier League" in front and 'href="mailto:ashwin.ramases@gmail.com"' in front   # v5
     for x in ("[AFFILIATION]", "Date:", "Data version", "Repository commit", "read programmatically"):
         assert x not in front, x
     ch = prov["stats"]["chapters"]
@@ -240,7 +242,9 @@ def test_homepage_assets_local_and_reduced_motion():
     js = (ROOT / "app" / "web" / "js" / "pages" / "home.js").read_text(encoding="utf-8")
     css = (ROOT / "app" / "web" / "css" / "matchday.css").read_text(encoding="utf-8")
     assert "KNOW WHAT A PLAYER IS " in js and "REALLY WORTH." in js and "Start scouting" in js and "Ready to scout?" in js
-    assert "Data: [DATA SOURCE & LICENCE]" in js and "View technical report" in js
+    ui = (ROOT / "app" / "web" / "js" / "ui.js").read_text(encoding="utf-8")
+    assert "h(\"p\", {}, SOURCE_FOOTER)" in js and "Data: match event data from WhoScored (Opta)." in ui and "View technical report" in js   # v5
+    assert "[DATA SOURCE & LICENCE]" not in js
     for t in ("Methods", "Results", "Technical report"):
         assert t in js
     assert ".home-title" in css and "var(--gold)" in css and "transition: transform var(--dur)" in css

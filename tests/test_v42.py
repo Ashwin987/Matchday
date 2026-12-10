@@ -109,21 +109,21 @@ def test_old_ratings_file_unchanged_by_overlay():
 
 # ------------------------------------------------------------------------------------------------ Part 1.4: app readers
 def test_card_big_number_is_ovr_v2_and_old_is_onball(client):
-    A = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")                       # v4.3: the adopted version per group
+    A = pd.read_parquet(APP / "data" / "ovr_v3" / "ovr_v3.parquet")                                                   # v5: OVR v3 replaces OVR v2 everywhere
     r = A[(A.player_id == SALIBA) & (A.season == "2025-26")].iloc[0]
     c = client.get(f"/api/v3/card/{SALIBA}").json()
-    assert c["ovr"] == round(r.ovr_final) and c["onball_ovr"] == round(r.onball_ovr)
+    assert c["ovr"] == round(r.ovr_v3) and c["onball_ovr"] == round(r.onball_ovr)
     p = client.get(f"/api/v33/profile/{SALIBA}").json()["ovr"]
-    assert p["version"] == ("v2-a1" if r.version == "amendment 1" else "v2") and p["ovr"] == round(r.ovr_final)
+    assert p["version"] == "v3" and p["ovr"] == round(r.ovr_v3)
     assert p["onball"]["name"] == "On-ball value rating"
-    assert p["card_line"] == "OVR combines the measures that matter for his position, weighted as listed; the bars show single measures."
-    assert [(a["key"], a["weight"]) for a in p["areas"]] == list(WEIGHTS["CB"].items())
+    assert p["card_line"] == "OVR compares him with the average regular in his position (75 = average), using the key measures below."
+    assert [k["key"] for k in p["keys"]] == [m["metric"] for m in json.loads((ROOT / "config" / "key_measures_v1.json").read_text(encoding="utf-8"))["rules"]["groups"]["CB"]] and p["areas"] == []
 
 
 def test_players_table_ovr_is_v2(client):
     t = client.get("/api/v33/players", params={"group": "CB", "season": "2025-26"}).json()
-    A = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")                       # v4.3: the adopted version per group
-    o = A[(A.season == "2025-26")].set_index(["player_id", "team_id"]).ovr_final
+    A = pd.read_parquet(APP / "data" / "ovr_v3" / "ovr_v3.parquet")                                                   # v5: OVR v3
+    o = A[(A.season == "2025-26")].set_index(["player_id", "team_id"]).ovr_v3
     n = 0
     for row in t["rows"]:
         k = (row["player_id"], row["team_id"])

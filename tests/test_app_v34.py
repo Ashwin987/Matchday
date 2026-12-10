@@ -71,7 +71,9 @@ def test_small_pool_values_only(client):
     assert all(m["percentile"] is None and m["bar"] is None for m in P["used"]) and not P["strengths"] and not P["risks"]
     assert any(m["value"] is not None for m in P["used"])
     C = client.get("/api/v3/player/430774?season=2026-27&view=analyst").json()["card"]
-    assert C["blocks"] == [] and C["small_pool_text"] == P["small_pool_text"]
+    # v5: card bars are the key measures on the OVR scale against the 2025-26 regulars (config/ovr_v3.json), so a small 2026-27 pool
+    # no longer hides them; the percentile ranks above still follow the small-pool rule
+    assert [b["metric"] for b in C["blocks"]] == [m["metric"] for m in json.loads((ROOT / "config" / "key_measures_v1.json").read_text(encoding="utf-8"))["rules"]["groups"]["DM/CM"]] and "small_pool_text" not in C
     T = client.get("/api/v33/players?group=DM/CM&season=2026-27").json()
     assert T["small_pool_text"] and all(c["p"] is None for r in T["rows"] for c in r["cells"].values())
     K = client.get("/api/v33/compare?ids=430774,332325&season=2026-27").json()
@@ -87,7 +89,7 @@ def test_ovr_follows_the_pool_rule(client):
     R = pd.read_parquet(APP / "data" / "par" / "ratings.parquet")
     assert (R.ovr_n_peers.dropna() >= 20).all()                       # every OVR pool has 20+ peers, so OVR is shown everywhere
     o = client.get("/api/v33/profile/430774?season=2025-26").json()["ovr"]                # v4.2: OVR v2; old value is the on-ball value rating
-    assert o["onball"]["rating"] == 99 and o["version"] in ("v2", "v2-a1")              # v4.3: amendment 1 where adopted
+    assert o["onball"]["rating"] == 99 and o["version"] == "v3"                          # v5: OVR v3 everywhere
 
 
 def test_browser_final_checks():

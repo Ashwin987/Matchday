@@ -441,3 +441,110 @@ def ovr_amend1(doc, P):
           f"{k(f'decision/{st}/par_corr_final')}); use it alongside npxG and points above replacement. With context-free defending measures William "
           f"Saliba still rates {P.v(OA1, 'ovr_final@season=2025-26&player_id=361822&team_id=13', '.0f')}, so his low rating is not only a volume "
           "effect. Amendment 1 is post-hoc, and its adoption was decided by a rule fixed before the amendment was computed, not by these tables.")
+
+
+# ---------------------------------------------------------------------------------------------- v5: OVR v3 (key measures, game scale)
+O3 = "data/ovr_v3/ovr_v3.parquet"
+O3K = "data/ovr_v3/checks.json"
+O3C = "config/ovr_v3.json"
+KM1 = "config/key_measures_v1.json"
+
+
+def ovr_v3(doc, P):
+    ck = _j(O3K)
+    km = _j(KM1)["rules"]["groups"]
+    c = lambda path, fmt=".0f": P.v(O3C, f"rules/{path}", fmt)  # noqa: E731
+    k = lambda path, fmt=".2f": P.v(O3K, path, fmt)  # noqa: E731
+    ctr, psd, flo, cap = c("scale/centre"), c("scale/per_sd"), c("scale/floor"), c("scale/cap")
+    kmin = c("shrinkage/k_minutes", ",.0f")
+    doc.sec("Overall rating (OVR v3)", "ovr-v3")
+    doc.p("From v5 the overall rating on every page is OVR v3. OVR v2 and its amendment (above) ranked players by percentile, so half of every "
+          "group sat in the bottom half of the scale and good regulars looked poor. OVR v3 is on a game scale centred on the average regular of "
+          "the player's position and is built only from a short list of key measures per position (config/key_measures_v1.json). The key "
+          f"measures and every rule below were committed in {O3C} before any OVR v3 value was computed, and nothing was tuned on the tables "
+          "that follow ([[tab:ovr3keys]]).")
+    rows = [[lab, ", ".join(m["named"] for m in km[g])] for g, lab in OGROUPS]
+    doc.table("ovr3keys", "Key measures per position (config/key_measures_v1.json); measures marked risk are flipped so that higher is better.",
+              ["Position", "Key measures"], rows)
+    ref_min = P.rx(O3C, "rules/reference", r"(\d+)\+ minutes", fmt="d")
+    season_m = P.rx(O3C, "rules/goals_line/formula", r"per 90 \* (\d+)", fmt="d")
+    doc.p(f"The reference group is the regulars (at least {ref_min} minutes) of the same position group and season; the partial 2026-27 season is "
+          "compared with the 2025-26 regulars. For each key measure a player's z-score is his value minus the regulars' mean, divided by their "
+          "standard deviation, with risk measures flipped. Each z is shrunk toward zero: z × r × m / (m + k), where r is the measure's split-half "
+          f"reliability, m his minutes and k = {kmin}. Goalkeepers' goals prevented uses its own reliability pooled over seasons. The "
+          "composite is the mean of the shrunk z-scores (equal weights; a missing measure is left out under amendment 1, below), rescaled so the regulars have mean "
+          f"zero and standard deviation one. OVR = {ctr} + {psd} × composite, rounded and kept between {flo} and {cap}, so {ctr} is the "
+          "average regular of the position. A 90% range comes from resampling the player's matches. The goals line for strikers (and attacking "
+          f"midfielders and wingers in Analyst view) is npxG per 90 scaled to a season of "
+          f"{season_m} full matches, compared with the average regular striker.")
+    doc.p(f"Goalkeepers' goals prevented: pooled over {k('gk_goals_prevented/pooled_reliability/n_keepers', 'd')} keepers with enough minutes in "
+          f"both halves, its halves correlate {k('gk_goals_prevented/pooled_reliability/r_halves')}, so its reliability is "
+          f"{k('gk_goals_prevented/pooled_reliability/reliability')} and it is shrunk to the average for every keeper: it is listed as a key measure "
+          "but adds nothing to OVR. [[tab:ovr3dist]] checks the scale, [[tab:ovr3rel]] gives reliability and agreement with PAR per 90, "
+          "[[tab:ovr3top]] and [[tab:ovr3low]] list the top and bottom of each position, and [[tab:ovr3named]] compares named players with OVR v2.")
+    rows = []
+    for i, r in enumerate(ck["distribution_regulars"]):
+        lab = dict(OGROUPS)[r["group"]]
+        rows.append([r["season"], lab, k(f"distribution_regulars/{i}/n", "d"), k(f"distribution_regulars/{i}/mean", ".1f"),
+                     k(f"distribution_regulars/{i}/sd", ".1f"), f"{k(f'distribution_regulars/{i}/min', '.0f')}–{k(f'distribution_regulars/{i}/max', '.0f')}"])
+    doc.table("ovr3dist", "OVR v3 among regulars per position and season: mean and standard deviation (by construction close to the centre and the "
+              "points per standard deviation in the full seasons; the partial 2026-27 season is scored against 2025-26 regulars), and the range.",
+              ["Season", "Position", "Regulars", "Mean", "SD", "Lowest–highest"], rows)
+    rl = {r["group"]: i for i, r in enumerate(ck["reliability"])}
+    pc = {r["group"]: i for i, r in enumerate(ck["correlation_with_par_p90"])}
+    rows = [[lab, k(f"reliability/{rl[g]}/n", "d"), k(f"reliability/{rl[g]}/r_halves"), k(f"reliability/{rl[g]}/reliability"),
+             k(f"correlation_with_par_p90/{pc[g]}/n", "d"), k(f"correlation_with_par_p90/{pc[g]}/ovr_v3_vs_par_p90")] for g, lab in OGROUPS]
+    doc.table("ovr3rel", "OVR v3 split-half reliability (two halves of each season's matches, stepped up) and rank correlation with PAR per 90 "
+              "among 2025-26 regulars.", ["Position", "Units", "Halves correlate", "Reliability", "Regulars", "Spearman with PAR per 90"], rows)
+    rows = []
+    for g, lab in OGROUPS:
+        for i, r in enumerate(ck["top10"].get(g, [])):
+            rows.append([lab if i == 0 else "", r["player_name"], r["team"], k(f"top10/{g}/{i}/ovr_v3", ".0f"),
+                         f"{k(f'top10/{g}/{i}/ovr_v3_lo90', '.0f')}–{k(f'top10/{g}/{i}/ovr_v3_hi90', '.0f')}"])
+    doc.table("ovr3top", "Top ten per position by OVR v3, 2025-26, with its 90% range.", ["Position", "Player", "Club", "OVR v3", "90% range"], rows)
+    rows = []
+    for g, lab in OGROUPS:
+        for i, r in enumerate(ck["lowest5_regulars"].get(g, [])):
+            rows.append([lab if i == 0 else "", r["player_name"], r["team"], k(f"lowest5_regulars/{g}/{i}/ovr_v3", ".0f"),
+                         f"{k(f'lowest5_regulars/{g}/{i}/ovr_v3_lo90', '.0f')}–{k(f'lowest5_regulars/{g}/{i}/ovr_v3_hi90', '.0f')}"])
+    doc.table("ovr3low", "Lowest five regulars per position by OVR v3, 2025-26, with its 90% range.", ["Position", "Player", "Club", "OVR v3", "90% range"], rows)
+    rows = []
+    for i, r in enumerate(ck["named"]):
+        v2 = (f"{k(f'named/{i}/ovr_v2', '.0f')} ({k(f'named/{i}/ovr_v2_lo90', '.0f')}–{k(f'named/{i}/ovr_v2_hi90', '.0f')})"
+              if r.get("ovr_v2") is not None else "–")
+        rows.append([r["label"], r["team"], r["group"], v2,
+                     f"{k(f'named/{i}/ovr_v3', '.0f')} ({k(f'named/{i}/ovr_v3_lo90', '.0f')}–{k(f'named/{i}/ovr_v3_hi90', '.0f')})"])
+    doc.table("ovr3named", "Named players, 2025-26: OVR v2 (the rating adopted in v4.3) and OVR v3, each with its 90% range. Players with two clubs "
+              "in the season have one row per club.", ["Player", "Club", "Group", "OVR v2 (90% range)", "OVR v3 (90% range)"], rows)
+    # amendment 1 (post-hoc): missing key measures are left out
+    a1 = ck.get("amendment_1")
+    if a1:
+        A1C, PRE = "config/ovr_v3_amendment_1.json", "data/ovr_v3/pre_amendment_1/ovr_v3.parquet"
+        doc.sub("Amendment 1 (post-hoc): missing key measures are left out", "ovr-v3-a1")
+        doc.p(f"Amendment 1 is post-hoc: it was written after the OVR v3 results were seen and committed in {A1C} before the ratings were "
+              "recomputed. OVR v3 counted a key measure with no value as the position average (a shrunk z of zero). Some regulars have no value "
+              "for the aerial measures because they had fewer aerial duels than the measure's minimum denominator; the player_id join to the "
+              "duel model's outputs was checked first and the duel counts equal the event data's, so the gaps are genuine. Under the amendment "
+              "a missing key measure is left out: the composite is the mean over the key measures the player has, the card and the Analyst view "
+              f"say 'based on N of M key measures', and at least {P.v(A1C, 'rules/min_key_measures', 'd')} key measures are needed for a rating "
+              f"(otherwise 'Not enough data for an overall rating'). {k('amendment_1/units_no_rating', 'd')} units, all with very few minutes, "
+              f"have no rating; {k('amendment_1/units_below_full', 'd')} units are rated on fewer than all their key measures. Everything else is "
+              "unchanged. [[tab:ovr3a1]] lists the regulars affected, with their OVR v3 before and after the amendment.")
+        rows = []
+        for i, r in enumerate(a1["regulars_affected"]):
+            sel = f"@season={r['season']}&player_id={r['player_id']}&team_id={r['team_id']}"
+            rows.append([r["name"], r["team"], r["season"], r["group"], f"{k(f'amendment_1/regulars_affected/{i}/n_key', 'd')} of "
+                         f"{k(f'amendment_1/regulars_affected/{i}/n_key_total', 'd')}",
+                         f"{P.v(PRE, 'ovr_v3' + sel, '.0f')} ({P.v(PRE, 'ovr_v3_lo90' + sel, '.0f')}–{P.v(PRE, 'ovr_v3_hi90' + sel, '.0f')})",
+                         f"{k(f'amendment_1/regulars_affected/{i}/ovr_v3', '.0f')} ({k(f'amendment_1/regulars_affected/{i}/ovr_v3_lo90', '.0f')}–"
+                         f"{k(f'amendment_1/regulars_affected/{i}/ovr_v3_hi90', '.0f')})"])
+        doc.table("ovr3a1", "Regulars with a missing key measure (fewer aerial duels than the minimum): key measures used, and OVR v3 before and "
+                  "after amendment 1, each with its 90% range.", ["Player", "Club", "Season", "Group", "Key measures", "Before (90% range)",
+                                                                  "After (90% range)"], rows)
+    st_path = f"correlation_with_par_p90/{pc['ST']}/ovr_v3_vs_par_p90"
+    doc.p(f"Limits. OVR v3 is descriptive: the key measures, equal weights and the scale are design choices, not estimates. It is not a "
+          "comparison across positions. Goalkeepers: shot-stopping isn't included in effect, because goals prevented is shrunk to the average; "
+          "the rating covers distribution, claiming and errors. Strikers: the striker rating tracks overall value only loosely (rank correlation "
+          f"with PAR per 90 {k(st_path)}); use it alongside npxG and points above replacement. "
+          "The on-ball value rating (the earlier OVR) is still shown in Analyst view. "
+          "Event data cannot see a defender's positioning, recovery pace or the danger he prevents before it becomes an action, so centre-backs on dominant teams (e.g. Saliba, van de Ven) can rate lower than their reputation; the 90% range and the All measures tab show the detail.")

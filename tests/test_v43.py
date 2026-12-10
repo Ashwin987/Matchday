@@ -20,6 +20,7 @@ R1 = A1["rules"]
 CK = json.loads((ROOT / "data" / "ovr_v2_amend1" / "checks.json").read_text(encoding="utf-8"))
 DEC = {d["group"]: d for d in CK["decision"]}
 O = pd.read_parquet(ROOT / "data" / "ovr_v2_amend1" / "ovr_amend1.parquet")
+O3 = pd.read_parquet(APP / "data" / "ovr_v3" / "ovr_v3.parquet")
 GROUPS = ["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"]
 GK_NOTE = ("Shot-stopping isn't included: over one season, differences between keepers are smaller than the noise. "
            "This rating covers distribution, claiming and errors.")
@@ -104,12 +105,10 @@ def test_app_uses_adopted_version_and_explains_it(client):
     pids = {"GK": RAYA, "CB": SALIBA, "ST": HAALAND, "DM/CM": 430774, "W": 367185, "AM": 123761}
     for g, pid in pids.items():
         p = client.get(f"/api/v33/profile/{pid}?season=2025-26").json()["ovr"]
-        r = O[(O.player_id == pid) & (O.season == "2025-26")].sort_values("minutes").iloc[-1]
-        assert p["ovr"] == round(r.ovr_final), g
-        assert p["version"] == ("v2-a1" if DEC[g]["adopt"] else "v2"), g
-        assert p["version_line"] and ("Adopted" in p["version_line"]) == DEC[g]["adopt"] and DEC[g]["reason"] in p["version_line"]
-        cfg = R1 if DEC[g]["adopt"] else V2["rules"]
-        assert [len(a["measures"]) for a in p["areas"]] == [len(a["measures"]) for a in cfg["groups"][g]["areas"]]
+        r = O3[(O3.player_id == pid) & (O3.season == "2025-26")].sort_values("minutes").iloc[-1]   # v5: the app uses OVR v3
+        assert p["ovr"] == round(r.ovr_v3), g
+        assert p["version"] == "v3" and p["version_line"] is None and p["areas"] == [], g
+        assert [k["key"] for k in p["keys"]] == [m["metric"] for m in json.loads((ROOT / "config" / "key_measures_v1.json").read_text(encoding="utf-8"))["rules"]["groups"][g]], g
 
 
 def test_goalkeeper_label(client):
@@ -118,7 +117,7 @@ def test_goalkeeper_label(client):
     assert ovr_v2_read.GK_NOTE == card_data.GK_NOTE == GK_NOTE
     p = client.get(f"/api/v33/profile/{RAYA}?season=2025-26").json()
     assert p["ovr"]["gk_note"] == GK_NOTE
-    assert any(a["key"] == "shot_stopping" and a["note"] for a in p["ovr"]["areas"])
+    assert any(k["key"] == "gk_goals_prevented_p90" and k["noisy"] and k["noisy_text"] for k in p["ovr"]["keys"])   # v5: key-measure row
     assert "noisy over one season" in json.dumps(p["gk_goals_prevented"]) and "90%" in json.dumps(p["gk_goals_prevented"])
     assert client.get(f"/api/v3/card/{RAYA}").json()["gk_note"] == GK_NOTE
     assert client.get(f"/api/v33/profile/{SALIBA}?season=2025-26").json()["ovr"]["gk_note"] is None

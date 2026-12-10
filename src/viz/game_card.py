@@ -5,7 +5,7 @@ exists), for social and media use.
                                              data/market/photo_checklist.csv
     python src/viz/game_card.py 123761 ...   only these players
 
-Local fonts only, no network, no external URLs in any card or in the index. Footer: "Data: [DATA SOURCE & LICENCE]".
+Local fonts only, no network, no external URLs in any card or in the index. Footer: the source line (card_data.FOOTER).
 """
 import csv
 import html
@@ -83,12 +83,14 @@ def render(c: dict, path: Path) -> Path:
     ax.add_patch(Rectangle((92, 48), (W - 184) * 0.7, 18, fc=k1, ec="none"))
     ax.add_patch(Rectangle((92 + (W - 184) * 0.7, 48), (W - 184) * 0.3, 18, fc=k2, ec="none"))
     # OVR and range, position and season
-    if c["ovr"] is None:                                             # v4.2: small pool (under 20 peers): no rating
+    if c["ovr"] is None:                                             # v5 amendment 1: fewer than 4 key measures: no rating
         txt(ax, 110, 250, "–", 190, T["gold"], DISPLAY, "bold")
-        txt(ax, 116, 300, "OVR · too few peers to rank", 28, T["muted"])
+        txt(ax, 116, 300, c.get("no_rating") or "Not enough data for an overall rating", 24, T["muted"])
     else:
         txt(ax, 110, 250, str(int(round(c["ovr"]))), 190, T["gold"], DISPLAY, "bold")
-        txt(ax, 116, 300, f"OVR · 90% range {int(round(c['ovr_lo90']))}–{int(round(c['ovr_hi90']))}", 28, T["muted"])
+        txt(ax, 116, 300, f"OVR · 75 = position average · 90% range {int(round(c['ovr_lo90']))}–{int(round(c['ovr_hi90']))}", 24, T["muted"])
+        if c.get("coverage"):                                        # v5 amendment 1
+            txt(ax, 116, 332, c["coverage"].capitalize(), 22, T["muted"])
     txt(ax, W - 110, 200, c["group"], 84, T["text"], DISPLAY, "bold", ha="right")
     txt(ax, W - 110, 250, c["season"] + (" (rounds 1-10)" if c["season"] == "2026-27" else ""), 28, T["muted"], ha="right")
     # photo slot: licensed photo if a file exists, else initials on kit colours
@@ -118,13 +120,16 @@ def render(c: dict, path: Path) -> Path:
     if age:
         ax.add_patch(FancyBboxPatch((x0 + cw + 16, 752), aw, 52, boxstyle="round,pad=0,rounding_size=26", fc=T["raised"], ec=T["line"], lw=1.5))
         txt(ax, x0 + cw + 16 + aw / 2, 778, age, 26, T["muted"], ha="center", va="center")
-    # block ratings as plain attributes (two columns)
-    bl = c["blocks"][:6]
+    # v5: the key measures, each on the 75 scale, with the value printed (two columns)
+    bl = [b for b in c["blocks"] if b.get("rating") is not None][:6]
     for i, b in enumerate(bl):
         col, row = i % 2, i // 2
         x, y = 110 + col * 440, 860 + row * 74
         txt(ax, x, y + 6, str(int(round(b["rating"]))), 40, T["gold"], DISPLAY, "bold", va="center")
-        txt(ax, x + 76, y - 6, b["block"], 24, T["text"], va="center")
+        lab = f"{b.get('short') or b['block']}: {b['value_text']}" if b.get("value_text") else b["block"]
+        lines = textwrap.wrap(lab, 34)[:2]
+        for j, line in enumerate(lines):
+            txt(ax, x + 76, y - 6 - 20 * (len(lines) - 1 - j), line, 19, T["text"], va="center")
         ax.add_patch(Rectangle((x + 76, y + 14), 330, 8, fc=T["line"], ec="none"))
         ax.add_patch(Rectangle((x + 76, y + 14), 330 * max(0.02, b["rating"] / 100), 8, fc=T["blue"], ec="none"))
     # Scout summary and market value (if entered)
@@ -137,8 +142,9 @@ def render(c: dict, path: Path) -> Path:
         for j, line in enumerate(textwrap.wrap(c["gk_note"], 80)):
             txt(ax, 110, y + j * 30, line, 21, T["text"])
     # footer
-    txt(ax, 70, H - 52, c["footer"], 26, T["muted"])
-    txt(ax, W - 70, H - 52, f"PAR v2 · {c['minutes']:,.0f} minutes", 22, T["muted"], ha="right")
+    for j, line in enumerate(textwrap.wrap(c["footer"], 118)[:3]):    # v5: the source footer
+        txt(ax, 70, H - 74 + j * 24, line, 16, T["muted"])
+    txt(ax, W - 110, 290, f"{c['minutes']:,.0f} minutes", 22, T["muted"], ha="right")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=DPI, facecolor=T["bg"], metadata={"Title": f"{c['name']} game card {c['season']}", "Description": c["footer"],
                                                            "Software": "tactical-platform game_card"})
@@ -162,7 +168,7 @@ def index_html(cards: list) -> str:
             "p{color:#9AA6C2}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:14px}figure{margin:0}img{width:100%;height:auto;"
             "border-radius:12px;display:block}figcaption{font-size:14px;margin-top:4px}</style></head><body>"
             f"<h1>Game cards</h1><p>{len(cards)} players with a 900-minute season (each card: his latest full season with 900 minutes; 2026-27 rounds 1-10 only if he has none). 1080 x 1350 PNG. "
-            "Initials on the club's colours unless a licensed photo has been added. Data: [DATA SOURCE &amp; LICENCE]</p>"
+            "Initials on the club's colours unless a licensed photo has been added. " + html.escape(cd.FOOTER) + "</p>"
             + "".join(parts) + "</body></html>\n")
 
 
@@ -195,7 +201,7 @@ def main(pids=None, out=None):
 
 
 if __name__ == "__main__":
-    flags = ("--v3_1", "--v4_2", "--v4_3")
+    flags = ("--v3_1", "--v4_2", "--v4_3", "--v5")
     args = [a for a in sys.argv[1:] if a not in flags]
     tag = next((f[2:] for f in flags if f in sys.argv), None)
     out = ROOT / "reports" / "cards" / tag if tag else None

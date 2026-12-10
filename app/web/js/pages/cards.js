@@ -1,6 +1,6 @@
 import { get } from "../api.js";
 import { h } from "../svg.js";
-import { analyst, chip, kitStyle, meta, photoSlot } from "../ui.js";
+import { CARD_LINE, analyst, chip, keyAttrs, kitStyle, meta, photoSlot } from "../ui.js";
 
 // CARDS: a game card for every player with a 900-minute unit (latest such season), filtered by club. No photos are fetched:
 // a licensed file app/web/img/players/<player_id>.(jpg|png|webp) is shown if present, otherwise initials on the club's kit colours.
@@ -15,8 +15,10 @@ export function bigCard(c, M) {
     h("div", { class: "ph" }, photoSlot({ name: c.name, initials: c.initials, photo: c.photo, col, size: 92 })),
     h("div", { class: "name" }, h("a", { href: `#/player/${c.player_id}?season=${c.season}` }, c.name)),
     h("div", { class: "row", style: "justify-content:center;margin-top:6px" }, [chip(c.team, c.team_id, col), c.age != null ? h("span", { class: "tag" }, `age ${c.age}`) : null]),
-    h("div", { class: "attrs", role: "list", "aria-label": "Position measures (percentile among regulars of his position)" }, c.blocks.map((b) =>
-      h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))),
+    keyAttrs(c.blocks),
+    has ? h("p", { class: "tiny muted", style: "margin:8px 0 0" }, CARD_LINE) : null,
+    has && c.coverage ? h("p", { class: "tiny", style: "margin:4px 0 0", "data-ovr": "coverage" }, `OVR ${c.coverage}.`) : null,   // v5 amendment 1
+    !has ? h("p", { class: "tiny", style: "margin:8px 0 0", "data-ovr": "no-rating" }, c.no_rating || "Not enough data for an overall rating") : null,
     c.summary ? h("p", { class: "small", style: "margin:10px 0 0" }, c.summary) : null,
     analyst() ? h("p", { class: "tiny muted" }, `${c.ovr_scout} ${Math.round(c.minutes)} minutes.`) : null]);
 }

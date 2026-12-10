@@ -673,27 +673,27 @@
   },
   {
    "id": "positions",
-   "title": "Positions and the 0-99 rating (OVR)",
-   "report_href": "/report#ovr-v2",
+   "title": "Positions and the overall rating (OVR)",
+   "report_href": "/report#ovr-v3",
    "card_href": "/models#m-positions",
    "verdict": "Exploratory",
-   "verdict_line": "Descriptive rating; weights are a design choice set before results. Amendment 1 is post-hoc.",
+   "verdict_line": "Descriptive rating; the key measures, equal weights and the scale are design choices set before results.",
    "summary": {
-    "measures": "Position group and a 0–99 overall rating (OVR) within it",
-    "method": "Weighted mean of area scores built from the measures that matter for the position; percentile within group and season",
-    "data": "Peers with ≥ 900 minutes per season and group",
-    "metric": "Split-half reliability, centre-backs 0.82 (amendment 1, used), OVR v2 0.83, on-ball value rating 0.74",
+    "measures": "Position group and an overall rating (OVR) on a game scale: 75 = the average regular of his position",
+    "method": "Mean of the key measures' z-scores (risk measures flipped), each shrunk by its reliability and his minutes; rescaled so regulars have mean 0 and SD 1; OVR = 75 + 8 × composite, between 55 and 97",
+    "data": "Regulars (900+ minutes) of the same group and season; 2026-27 is compared with 2025-26 regulars",
+    "metric": "Split-half reliability: centre-backs 0.75, central midfielders 0.84, strikers 0.72",
     "validation": "Exploratory (no pre-registered pass mark)",
     "verdict": "Exploratory"
    },
    "what": {
-    "scout": "Each player's position group and a 0–99 overall rating: his position's areas (for a centre-back: ball-winning, aerial and box defending, passing, on-ball value and risks), each scored from the measures that matter for the position, weighted and ranked against regulars of his group (≥ 900 minutes) in the same season, with a 90% likely range. Centre-backs, full-backs, central and attacking midfielders and wingers use amendment 1 (defending measures that do not depend on how much the team defends); goalkeepers and strikers keep OVR v2.",
-    "analyst": "OVR v2 = percentile of Σ w<sub>a</sub> · area<sub>a</sub> among same-season group peers; area = mean measure percentile (risk measures flipped); only USED strength and risk measures, opponent-touch-adjusted versions where both are used; range from a bootstrap by match. Amendment 1 (post-hoc): in ball-winning, defending, aerial/box-defending, claiming/sweeping and pressing areas, only success rates, above-expected per duel and per-1,000-opponent-touch measures; raw per-90 counts there are dropped; weights unchanged. The earlier OVR (percentile of pv-v1.2 value per 90) is kept as the On-ball value rating."
+    "scout": "Each player's position group and an overall rating that compares him with the average regular in his position (75 = average; +1 SD = 83, +2 SD = 91; between 55 and 97), using the key measures for his position (config/key_measures_v1.json): for a centre-back, aerial win %, aerials above expected, tackles won and interceptions per 1,000 opponent touches, progressive passes and times dribbled past. Each key measure counts equally. A 90% likely range comes from resampling his matches.",
+    "analyst": "z<sub>j</sub> = (x<sub>j</sub> − mean<sub>j</sub>) / SD<sub>j</sub> among regulars (risk measures flipped); shrunk: z<sub>j</sub> × r<sub>j</sub> × m / (m + 900) (r = split-half reliability of the measure, m = minutes); composite = mean of the shrunk z's, rescaled to mean 0 and SD 1 among regulars; OVR = round(75 + 8 × composite), clamped to 55–97. Goalkeepers' goals prevented uses its own pooled reliability (0.00: two halves correlate -0.19), so it adds nothing. OVR v2 and its amendment 1 (percentile of weighted area scores) are kept in the report for the record; the on-ball value rating (the earlier OVR) is shown in Analyst view."
    },
-   "how": "Areas, measures and weights per position were fixed in config/ovr_v2.json and committed before any value was computed; goalkeepers' goals prevented is shrunk toward zero by its noise. Amendment 1 was written after the OVR v2 results (post-hoc), because raw per-90 counts in defending areas reward players whose teams defend more; it and its acceptance rule were committed before any amendment value was computed. A group adopts it only if its split-half reliability is ≥ 0.60 and not more than 0.05 below OVR v2's; otherwise the group keeps OVR v2. Nothing was tuned after the checks.",
-   "why": "The earlier rating ranked only on-ball value: for centre-backs it mostly rewarded passing, while defending value is noise. OVR v2 combines the measures that matter for each position, as the card's bars do; amendment 1 removes the team-context bias of raw defending counts where that does not cost reliability.",
+   "how": "The key measures per position and every OVR v3 rule (reference group, shrinkage, equal weights, scale) were committed in config/key_measures_v1.json and config/ovr_v3.json before any OVR v3 value was computed. Nothing was tuned after the results.",
+   "why": "OVR v2 ranked players by percentile, so half of every group sat under 50 and good regulars looked poor (Saliba: OVR v2 35). A game scale centred on the position average, built only from the measures that define the position, reads the way a scout expects and shrinks noisy measures and short seasons toward the average.",
    "results": {
-    "text": "Split-half reliability (two halves of each season's matches), OVR v2 vs amendment 1: goalkeepers 0.44 vs not estimable (halves correlate -0.11): keeps OVR v2; centre-backs 0.83 vs 0.82: adopts; full-backs 0.61 vs 0.79: adopts; central midfielders 0.83 vs 0.82: adopts; attacking midfielders 0.73 vs 0.74: adopts; wingers 0.82 vs 0.82: adopts; strikers 0.50 vs 0.56: keeps OVR v2. The on-ball value rating's reliability: goalkeepers 0.52, centre-backs 0.74, full-backs 0.50, central midfielders 0.73, attacking midfielders 0.39, wingers 0.40, strikers 0.53. Rank correlation with PAR per 90 (2025-26) of the rating used: centre-backs 0.72 (OVR v2 0.74), full-backs 0.61 (OVR v2 0.70), strikers 0.32, attacking midfielders 0.87; the on-ball value rating is PAR per 90 re-ranked, so its correlation is about 1 by construction.",
+    "text": "Split-half reliability (two halves of each season's matches): goalkeepers 0.64, centre-backs 0.75, full-backs 0.80, central midfielders 0.84, attacking midfielders 0.86, wingers 0.90, strikers 0.72. Rank correlation with PAR per 90 (2025-26 regulars): goalkeepers 0.39, centre-backs 0.54, full-backs 0.36, central midfielders 0.72, attacking midfielders 0.59, wingers 0.62, strikers 0.35.",
     "metrics": [
      {
       "name": "reliability",
@@ -708,22 +708,23 @@
    },
    "players": {
     "scout": [
-     "William Saliba 2025-26: OVR 35 (OVR v2 35; on-ball value rating 61).",
-     "Marcos Senesi 2025-26: OVR 86 (OVR v2 98; on-ball value rating 99)."
+     "William Saliba 2025-26: OVR 69 (OVR v2 35).",
+     "Erling Haaland 2025-26: OVR 97; Brian Brobbey: OVR 69 (OVR v2 18)."
     ],
     "analyst": [
-     "Saliba: OVR 35 (90% likely range 20–60); aerial and box defending 24, ball-winning 31, passing and progression 64.",
-     "Senesi: OVR 86 (90% likely range 77–99); OVR v2 98."
+     "Saliba: OVR 69 (90% likely range 64–75); Haaland 97 (90–97); Raya 86 (76–97)."
     ],
-    "read": "90 means his weighted areas beat about 90% of regulars in his group. A wide range means fewer minutes or an uneven season.",
-    "not_say": "It is not a comparison across positions; the weights are a design choice, not an estimate. Goalkeepers: shot-stopping isn't included: over one season, differences between keepers are smaller than the noise; the rating covers distribution, claiming and errors. Strikers: the striker rating tracks overall value only loosely; use it alongside npxG and points above replacement."
+    "read": "75 is the average regular in his position; 83 is one standard deviation above. A wide range means fewer minutes or an uneven season.",
+    "not_say": "It is not a comparison across positions; equal weights are a design choice, not an estimate. Goalkeepers: shot-stopping isn't included: over one season, differences between keepers are smaller than the noise; the rating covers distribution, claiming and errors. Strikers: the striker rating tracks overall value only loosely; use it alongside npxG and points above replacement."
    },
    "limits": {
-    "text": "Goalkeepers: shot-stopping isn't included: over one season, differences between keepers are smaller than the noise, so goals prevented is shrunk to zero and every keeper scores the same there; the rating covers distribution, claiming and errors. Goals prevented is shown separately with its 90% range. Strikers: the rating tracks overall value only loosely (rank correlation with PAR per 90 0.32); use it alongside npxG and points above replacement. Centre-backs: with context-free defending measures Saliba still rates 35, so his low rating is not only a volume effect. Amendment 1 is post-hoc: written after seeing OVR v2's results. Pools under 20 players get no rating.",
+    "text": "Event data cannot see a defender's positioning, recovery pace or the danger he prevents before it becomes an action, so centre-backs on dominant teams (e.g. Saliba, van de Ven) can rate lower than their reputation; the 90% range and the All measures tab show the detail. Goalkeepers: goals prevented is a key measure but its pooled reliability is 0, so it is shrunk to the average and adds nothing; it is shown separately with its 90% range. Strikers: the rating tracks overall value only loosely (rank correlation with PAR per 90 0.35); use it alongside npxG and points above replacement. 2026-27 (rounds 1-10) is scored against 2025-26 regulars. A missing key measure (for example too few aerial duels) is left out and the card says 'based on N of M key measures'; at least 4 are needed for a rating.",
     "pending": [],
-    "amendments": []
+    "amendments": [
+     "Amendment 1 (post-hoc, config/ovr_v3_amendment_1.json): missing key measures are left out instead of counted as average."
+    ]
    },
-   "formula": "OVR = 100 × (peers below + ½ peers equal) / peers, applied to the weighted composite"
+   "formula": "OVR = round(75 + 8 × (mean of z × r × m/(m+900) − regulars' mean) / regulars' SD), between 55 and 97"
   },
   {
    "id": "relevance",
@@ -770,14 +771,14 @@
         "value": 0.8784587095872398,
         "text": "0.88",
         "model": false,
-        "id": "N204"
+        "id": "N194"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.4937621211202593,
         "text": "0.49",
         "model": false,
-        "id": "N205"
+        "id": "N195"
        }
       },
       {
@@ -787,14 +788,14 @@
         "value": 0.8232315206532963,
         "text": "0.82",
         "model": false,
-        "id": "N206"
+        "id": "N196"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.225930242013642,
         "text": "0.23",
         "model": false,
-        "id": "N207"
+        "id": "N197"
        }
       },
       {
@@ -804,14 +805,14 @@
         "value": 0.7436160281202727,
         "text": "0.74",
         "model": false,
-        "id": "N208"
+        "id": "N198"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.0587492838593143,
         "text": "0.06",
         "model": false,
-        "id": "N209"
+        "id": "N199"
        }
       },
       {
@@ -821,14 +822,14 @@
         "value": 0.8208310411369398,
         "text": "0.82",
         "model": false,
-        "id": "N210"
+        "id": "N200"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.5175073724592736,
         "text": "0.52",
         "model": false,
-        "id": "N211"
+        "id": "N201"
        }
       },
       {
@@ -838,14 +839,14 @@
         "value": 0.7206854354821165,
         "text": "0.72",
         "model": false,
-        "id": "N212"
+        "id": "N202"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.4789896317033835,
         "text": "0.48",
         "model": false,
-        "id": "N213"
+        "id": "N203"
        }
       },
       {
@@ -855,14 +856,14 @@
         "value": 0.4152293093266336,
         "text": "0.42",
         "model": false,
-        "id": "N214"
+        "id": "N204"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.6485638648812171,
         "text": "0.65",
         "model": false,
-        "id": "N215"
+        "id": "N205"
        }
       },
       {
@@ -872,14 +873,14 @@
         "value": 0.5013437268767672,
         "text": "0.50",
         "model": false,
-        "id": "N216"
+        "id": "N206"
        },
        "b": {
         "label": "pv_defending_p90",
         "value": 0.1011852622849209,
         "text": "0.10",
         "model": false,
-        "id": "N217"
+        "id": "N207"
        }
       }
      ]
@@ -996,14 +997,14 @@
        "value": 0.2014763555639826,
        "text": "0.2015",
        "model": true,
-       "id": "N232"
+       "id": "N222"
       },
       {
        "label": "18 zones × type",
        "value": 0.2029287228337509,
        "text": "0.2029",
        "model": false,
-       "id": "N233"
+       "id": "N223"
       }
      ]
     }
@@ -1069,35 +1070,35 @@
        "value": 0.12964786705762613,
        "text": "0.13",
        "model": false,
-       "id": "N243"
+       "id": "N233"
       },
       {
        "label": "Opponent progression",
        "value": 0.17082723522567936,
        "text": "0.17",
        "model": false,
-       "id": "N244"
+       "id": "N234"
       },
       {
        "label": "Opponent reaches final third",
        "value": 0.40944191133316415,
        "text": "0.41",
        "model": false,
-       "id": "N245"
+       "id": "N235"
       },
       {
        "label": "Opponent reaches box",
        "value": 0.06628306254150049,
        "text": "0.07",
        "model": false,
-       "id": "N246"
+       "id": "N236"
       },
       {
        "label": "Foul within 10 s",
        "value": 0.15001457154165865,
        "text": "0.15",
        "model": false,
-       "id": "N247"
+       "id": "N237"
       }
      ]
     }
@@ -1162,14 +1163,14 @@
        "value": 0.2410706065318519,
        "text": "0.241",
        "model": true,
-       "id": "N250"
+       "id": "N240"
       },
       {
        "label": "Baseline",
        "value": 0.3154872839812972,
        "text": "0.315",
        "model": false,
-       "id": "N251"
+       "id": "N241"
       }
      ]
     }
@@ -1231,28 +1232,28 @@
        "value": 0.06148643934705622,
        "text": "0.0615",
        "model": true,
-       "id": "N266"
+       "id": "N256"
       },
       {
        "label": "B3 shrinkage",
        "value": 0.06869130589276799,
        "text": "0.0687",
        "model": false,
-       "id": "N269"
+       "id": "N259"
       },
       {
        "label": "B1 pre-move",
        "value": 0.07444927580139625,
        "text": "0.0744",
        "model": false,
-       "id": "N267"
+       "id": "N257"
       },
       {
        "label": "B2 role average",
        "value": 0.08361575963014016,
        "text": "0.0836",
        "model": false,
-       "id": "N268"
+       "id": "N258"
       }
      ]
     }
@@ -1389,14 +1390,14 @@
        "value": 8.134754675566729,
        "text": "8.1",
        "model": true,
-       "id": "N295"
+       "id": "N285"
       },
       {
        "label": "PAR v1",
        "value": 20.48362387566211,
        "text": "20.5",
        "model": false,
-       "id": "N296"
+       "id": "N286"
       }
      ]
     }
@@ -1460,28 +1461,28 @@
        "value": 0.16879432667767988,
        "text": "0.169",
        "model": true,
-       "id": "N307"
+       "id": "N297"
       },
       {
        "label": "Same share",
        "value": 0.1861726200085704,
        "text": "0.186",
        "model": false,
-       "id": "N308"
+       "id": "N298"
       },
       {
        "label": "Amendment 1",
        "value": 0.26984987545792144,
        "text": "0.270",
        "model": false,
-       "id": "N309"
+       "id": "N299"
       },
       {
        "label": "Registered",
        "value": 0.2610901323455287,
        "text": "0.261",
        "model": false,
-       "id": "N310"
+       "id": "N300"
       }
      ]
     }
@@ -3241,463 +3242,373 @@
    "id": "N149",
    "text": "900",
    "kind": "read",
-   "src": "data/positions_v2/settings.json",
-   "field": "min_peer_minutes",
+   "src": "config/ovr_v3.json",
+   "field": "rules/shrinkage/k_minutes",
    "fmt": ",.0f",
    "scale": 1.0
   },
   {
    "id": "N150",
-   "text": "0.60",
+   "text": "75",
    "kind": "read",
-   "src": "config/ovr_v2_amendment_1.json",
-   "field": "rules/acceptance/min_reliability",
-   "fmt": ".2f",
+   "src": "config/ovr_v3.json",
+   "field": "rules/scale/centre",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N151",
-   "text": "0.05",
+   "text": "8",
    "kind": "read",
-   "src": "config/ovr_v2_amendment_1.json",
-   "field": "rules/acceptance/max_drop_vs_v2",
-   "fmt": ".2f",
+   "src": "config/ovr_v3.json",
+   "field": "rules/scale/per_sd",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N152",
-   "text": "0.82",
+   "text": "55",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/1/reliability_a1",
-   "fmt": ".2f",
+   "src": "config/ovr_v3.json",
+   "field": "rules/scale/floor",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N153",
-   "text": "0.83",
+   "text": "97",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/1/ovr_v2_reliability",
-   "fmt": ".2f",
+   "src": "config/ovr_v3.json",
+   "field": "rules/scale/cap",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N154",
-   "text": "0.74",
+   "text": "0.00",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/1/old_ovr_reliability",
+   "src": "data/ovr_v3/checks.json",
+   "field": "gk_goals_prevented/pooled_reliability/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N155",
-   "text": "0.44",
+   "text": "-0.19",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/0/reliability_v2",
+   "src": "data/ovr_v3/checks.json",
+   "field": "gk_goals_prevented/pooled_reliability/r_halves",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N156",
-   "text": "-0.11",
+   "text": "0.75",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/0/r_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/1/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N157",
-   "text": "0.83",
+   "text": "0.84",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/1/reliability_v2",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/3/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N158",
-   "text": "0.82",
+   "text": "0.72",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/1/reliability_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/6/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N159",
-   "text": "0.61",
+   "text": "35",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/2/reliability_v2",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/0/ovr_v2",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N160",
-   "text": "0.79",
+   "text": "0.64",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/2/reliability_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/0/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N161",
-   "text": "0.83",
+   "text": "0.75",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/3/reliability_v2",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/1/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N162",
-   "text": "0.82",
+   "text": "0.80",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/3/reliability_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/2/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N163",
-   "text": "0.73",
+   "text": "0.84",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/4/reliability_v2",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/3/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N164",
-   "text": "0.74",
+   "text": "0.86",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/4/reliability_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/4/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N165",
-   "text": "0.82",
+   "text": "0.90",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/5/reliability_v2",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/5/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N166",
-   "text": "0.82",
+   "text": "0.72",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/5/reliability_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "reliability/6/reliability",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N167",
-   "text": "0.50",
+   "text": "0.39",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/6/reliability_v2",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/4/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N168",
-   "text": "0.56",
+   "text": "0.54",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/6/reliability_a1",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/1/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N169",
-   "text": "0.52",
+   "text": "0.36",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/0/old_ovr_reliability",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/3/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N170",
-   "text": "0.74",
+   "text": "0.72",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/1/old_ovr_reliability",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/2/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N171",
-   "text": "0.50",
+   "text": "0.59",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/2/old_ovr_reliability",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/0/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N172",
-   "text": "0.73",
+   "text": "0.62",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/3/old_ovr_reliability",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/6/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N173",
-   "text": "0.39",
+   "text": "0.35",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/4/old_ovr_reliability",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/5/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
    "id": "N174",
-   "text": "0.40",
+   "text": "69",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/5/old_ovr_reliability",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/0/ovr_v3",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N175",
-   "text": "0.53",
+   "text": "35",
    "kind": "read",
-   "src": "data/ovr_v2/checks.json",
-   "field": "reliability/6/old_ovr_reliability",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/0/ovr_v2",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N176",
-   "text": "0.72",
+   "text": "97",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/1/par_corr_final",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/11/ovr_v3",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N177",
-   "text": "0.74",
+   "text": "69",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/1/par_corr_v2",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/12/ovr_v3",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N178",
-   "text": "0.61",
+   "text": "18",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/2/par_corr_final",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/12/ovr_v2",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N179",
-   "text": "0.70",
+   "text": "69",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/2/par_corr_v2",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/0/ovr_v3",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N180",
-   "text": "0.32",
+   "text": "64",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/6/par_corr_final",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/0/ovr_v3_lo90",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N181",
-   "text": "0.87",
+   "text": "75",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/4/par_corr_final",
-   "fmt": ".2f",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/0/ovr_v3_hi90",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N182",
-   "text": "35",
+   "text": "97",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/11/ovr_v3",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N183",
-   "text": "35",
+   "text": "90",
    "kind": "read",
-   "src": "data/ovr_v2/ovr_v2.parquet",
-   "field": "ovr_v2@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/11/ovr_v3_lo90",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N184",
-   "text": "61",
+   "text": "97",
    "kind": "read",
-   "src": "data/ovr_v2/ovr_v2.parquet",
-   "field": "onball_ovr@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/11/ovr_v3_hi90",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N185",
    "text": "86",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/14/ovr_v3",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N186",
-   "text": "98",
+   "text": "76",
    "kind": "read",
-   "src": "data/ovr_v2/ovr_v2.parquet",
-   "field": "ovr_v2@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/14/ovr_v3_lo90",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N187",
-   "text": "99",
+   "text": "97",
    "kind": "read",
-   "src": "data/ovr_v2/ovr_v2.parquet",
-   "field": "onball_ovr@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
+   "src": "data/ovr_v3/checks.json",
+   "field": "named/14/ovr_v3_hi90",
+   "fmt": ".0f",
    "scale": 1.0
   },
   {
    "id": "N188",
-   "text": "35",
+   "text": "0.35",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N189",
-   "text": "20",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final_lo90@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N190",
-   "text": "60",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final_hi90@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N191",
-   "text": "24",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "area_a1::aerial_box@season=2025-26&player_id=361822&team_id=13",
-   "fmt": ".0f",
-   "scale": 1.0
-  },
-  {
-   "id": "N192",
-   "text": "31",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "area_a1::ball_winning@season=2025-26&player_id=361822&team_id=13",
-   "fmt": ".0f",
-   "scale": 1.0
-  },
-  {
-   "id": "N193",
-   "text": "64",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "area_a1::passing_progression@season=2025-26&player_id=361822&team_id=13",
-   "fmt": ".0f",
-   "scale": 1.0
-  },
-  {
-   "id": "N194",
-   "text": "86",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N195",
-   "text": "77",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final_lo90@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N196",
-   "text": "99",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final_hi90@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N197",
-   "text": "98",
-   "kind": "read",
-   "src": "data/ovr_v2/ovr_v2.parquet",
-   "field": "ovr_v2@season=2025-26&player_id=328330&team_id=183",
-   "fmt": "int",
-   "scale": 1.0
-  },
-  {
-   "id": "N198",
-   "text": "0.32",
-   "kind": "read",
-   "src": "data/ovr_v2_amend1/checks.json",
-   "field": "decision/6/par_corr_final",
+   "src": "data/ovr_v3/checks.json",
+   "field": "correlation_with_par_p90/5/ovr_v3_vs_par_p90",
    "fmt": ".2f",
    "scale": 1.0
   },
   {
-   "id": "N199",
-   "text": "35",
+   "id": "N189",
+   "text": "4",
    "kind": "read",
-   "src": "data/ovr_v2_amend1/ovr_amend1.parquet",
-   "field": "ovr_final@season=2025-26&player_id=361822&team_id=13",
-   "fmt": "int",
+   "src": "config/ovr_v3_amendment_1.json",
+   "field": "rules/min_key_measures",
+   "fmt": "d",
    "scale": 1.0
   },
   {
-   "id": "N200",
+   "id": "N190",
    "text": "0.4",
    "kind": "regex",
    "src": "config/position_relevance.json",
@@ -3709,7 +3620,7 @@
    "field0": "rules/final_rule/used"
   },
   {
-   "id": "N201",
+   "id": "N191",
    "text": "0.23",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3718,7 +3629,7 @@
    "scale": 1.0
   },
   {
-   "id": "N202",
+   "id": "N192",
    "text": "0.82",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3727,7 +3638,7 @@
    "scale": 1.0
   },
   {
-   "id": "N203",
+   "id": "N193",
    "text": "88",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3736,7 +3647,7 @@
    "scale": 1.0
   },
   {
-   "id": "N204",
+   "id": "N194",
    "text": "0.88",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3745,7 +3656,7 @@
    "scale": 1.0
   },
   {
-   "id": "N205",
+   "id": "N195",
    "text": "0.49",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3754,7 +3665,7 @@
    "scale": 1.0
   },
   {
-   "id": "N206",
+   "id": "N196",
    "text": "0.82",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3763,7 +3674,7 @@
    "scale": 1.0
   },
   {
-   "id": "N207",
+   "id": "N197",
    "text": "0.23",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3772,7 +3683,7 @@
    "scale": 1.0
   },
   {
-   "id": "N208",
+   "id": "N198",
    "text": "0.74",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3781,7 +3692,7 @@
    "scale": 1.0
   },
   {
-   "id": "N209",
+   "id": "N199",
    "text": "0.06",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3790,7 +3701,7 @@
    "scale": 1.0
   },
   {
-   "id": "N210",
+   "id": "N200",
    "text": "0.82",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3799,7 +3710,7 @@
    "scale": 1.0
   },
   {
-   "id": "N211",
+   "id": "N201",
    "text": "0.52",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3808,7 +3719,7 @@
    "scale": 1.0
   },
   {
-   "id": "N212",
+   "id": "N202",
    "text": "0.72",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3817,7 +3728,7 @@
    "scale": 1.0
   },
   {
-   "id": "N213",
+   "id": "N203",
    "text": "0.48",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3826,7 +3737,7 @@
    "scale": 1.0
   },
   {
-   "id": "N214",
+   "id": "N204",
    "text": "0.42",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3835,7 +3746,7 @@
    "scale": 1.0
   },
   {
-   "id": "N215",
+   "id": "N205",
    "text": "0.65",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3844,7 +3755,7 @@
    "scale": 1.0
   },
   {
-   "id": "N216",
+   "id": "N206",
    "text": "0.50",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3853,7 +3764,7 @@
    "scale": 1.0
   },
   {
-   "id": "N217",
+   "id": "N207",
    "text": "0.10",
    "kind": "read",
    "src": "data/positions/relevance_reliability.csv",
@@ -3862,7 +3773,7 @@
    "scale": 1.0
   },
   {
-   "id": "N218",
+   "id": "N208",
    "text": "545",
    "kind": "read",
    "src": "data/positions/summary.json",
@@ -3871,7 +3782,7 @@
    "scale": 1.0
   },
   {
-   "id": "N219",
+   "id": "N209",
    "text": "764",
    "kind": "read",
    "src": "data/positions/summary.json",
@@ -3880,7 +3791,7 @@
    "scale": 1.0
   },
   {
-   "id": "N220",
+   "id": "N210",
    "text": "0.75",
    "kind": "read",
    "src": "data/positions/summary.json",
@@ -3889,7 +3800,7 @@
    "scale": 1.0
   },
   {
-   "id": "N221",
+   "id": "N211",
    "text": "696",
    "kind": "read",
    "src": "data/positions/summary.json",
@@ -3898,7 +3809,7 @@
    "scale": 1.0
   },
   {
-   "id": "N222",
+   "id": "N212",
    "text": "67",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -3907,7 +3818,7 @@
    "scale": 1.0
   },
   {
-   "id": "N223",
+   "id": "N213",
    "text": "95",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -3916,7 +3827,7 @@
    "scale": 1.0
   },
   {
-   "id": "N224",
+   "id": "N214",
    "text": "89",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -3925,7 +3836,7 @@
    "scale": 1.0
   },
   {
-   "id": "N225",
+   "id": "N215",
    "text": "93",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -3934,7 +3845,7 @@
    "scale": 1.0
   },
   {
-   "id": "N226",
+   "id": "N216",
    "text": "0.083",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -3943,7 +3854,7 @@
    "scale": 1.0
   },
   {
-   "id": "N227",
+   "id": "N217",
    "text": "67",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -3952,7 +3863,7 @@
    "scale": 1.0
   },
   {
-   "id": "N228",
+   "id": "N218",
    "text": "0.69",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -3961,7 +3872,7 @@
    "scale": 1.0
   },
   {
-   "id": "N229",
+   "id": "N219",
    "text": "95",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -3970,7 +3881,7 @@
    "scale": 1.0
   },
   {
-   "id": "N230",
+   "id": "N220",
    "text": "0.084",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -3979,7 +3890,7 @@
    "scale": 1.0
   },
   {
-   "id": "N231",
+   "id": "N221",
    "text": "0.51",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -3988,7 +3899,7 @@
    "scale": 1.0
   },
   {
-   "id": "N232",
+   "id": "N222",
    "text": "0.2015",
    "kind": "read",
    "src": "data/turnover_danger/cv_decision.json",
@@ -3997,7 +3908,7 @@
    "scale": 1.0
   },
   {
-   "id": "N233",
+   "id": "N223",
    "text": "0.2029",
    "kind": "read",
    "src": "data/turnover_danger/cv_decision.json",
@@ -4006,7 +3917,7 @@
    "scale": 1.0
   },
   {
-   "id": "N234",
+   "id": "N224",
    "text": "5",
    "kind": "read",
    "src": "data/turnover_danger/cv_decision.json",
@@ -4015,7 +3926,7 @@
    "scale": 1.0
   },
   {
-   "id": "N235",
+   "id": "N225",
    "text": "3",
    "kind": "read",
    "src": "data/turnover_danger/cv_decision.json",
@@ -4024,7 +3935,7 @@
    "scale": 1.0
   },
   {
-   "id": "N236",
+   "id": "N226",
    "text": "0.0004",
    "kind": "read",
    "src": "data/turnover_danger/cv_decision.json",
@@ -4033,7 +3944,7 @@
    "scale": 1.0
   },
   {
-   "id": "N237",
+   "id": "N227",
    "text": "0.0006",
    "kind": "read",
    "src": "data/turnover_danger/cv_decision.json",
@@ -4042,7 +3953,7 @@
    "scale": 1.0
   },
   {
-   "id": "N238",
+   "id": "N228",
    "text": "0.41",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4051,7 +3962,7 @@
    "scale": 1.0
   },
   {
-   "id": "N239",
+   "id": "N229",
    "text": "0.33",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4060,7 +3971,7 @@
    "scale": 1.0
   },
   {
-   "id": "N240",
+   "id": "N230",
    "text": "0.48",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4069,7 +3980,7 @@
    "scale": 1.0
   },
   {
-   "id": "N241",
+   "id": "N231",
    "text": "404",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4078,7 +3989,7 @@
    "scale": 1.0
   },
   {
-   "id": "N242",
+   "id": "N232",
    "text": "0.13",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4087,7 +3998,7 @@
    "scale": 1.0
   },
   {
-   "id": "N243",
+   "id": "N233",
    "text": "0.13",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4096,7 +4007,7 @@
    "scale": 1.0
   },
   {
-   "id": "N244",
+   "id": "N234",
    "text": "0.17",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4105,7 +4016,7 @@
    "scale": 1.0
   },
   {
-   "id": "N245",
+   "id": "N235",
    "text": "0.41",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4114,7 +4025,7 @@
    "scale": 1.0
   },
   {
-   "id": "N246",
+   "id": "N236",
    "text": "0.07",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4123,7 +4034,7 @@
    "scale": 1.0
   },
   {
-   "id": "N247",
+   "id": "N237",
    "text": "0.15",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4132,7 +4043,7 @@
    "scale": 1.0
   },
   {
-   "id": "N248",
+   "id": "N238",
    "text": "Event data record on-ball actions only: the defending team's shape, distances and runs without the ball (rest-defence positioning) are not observed; these measures describe what happened next on the ball.",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4141,7 +4052,7 @@
    "scale": 1.0
   },
   {
-   "id": "N249",
+   "id": "N239",
    "text": "Event data record on-ball actions only: the defending team's shape, distances and runs without the ball (rest-defence positioning) are not observed; these measures describe what happened next on the ball.",
    "kind": "read",
    "src": "data/transitions/summary.json",
@@ -4150,7 +4061,7 @@
    "scale": 1.0
   },
   {
-   "id": "N250",
+   "id": "N240",
    "text": "0.241",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4159,7 +4070,7 @@
    "scale": 1.0
   },
   {
-   "id": "N251",
+   "id": "N241",
    "text": "0.315",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4168,7 +4079,7 @@
    "scale": 1.0
   },
   {
-   "id": "N252",
+   "id": "N242",
    "text": "121,284",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4177,7 +4088,7 @@
    "scale": 1.0
   },
   {
-   "id": "N253",
+   "id": "N243",
    "text": "0.03",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4186,7 +4097,7 @@
    "scale": 1.0
   },
   {
-   "id": "N254",
+   "id": "N244",
    "text": "Noni Madueke",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4195,7 +4106,7 @@
    "scale": 1.0
   },
   {
-   "id": "N255",
+   "id": "N245",
    "text": "Arsenal",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4204,7 +4115,7 @@
    "scale": 1.0
   },
   {
-   "id": "N256",
+   "id": "N246",
    "text": "0.70",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4213,7 +4124,7 @@
    "scale": 1.0
   },
   {
-   "id": "N257",
+   "id": "N247",
    "text": "99",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4222,7 +4133,7 @@
    "scale": 1.0
   },
   {
-   "id": "N258",
+   "id": "N248",
    "text": "Georginio Rutter",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4231,7 +4142,7 @@
    "scale": 1.0
   },
   {
-   "id": "N259",
+   "id": "N249",
    "text": "Brighton",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4240,7 +4151,7 @@
    "scale": 1.0
   },
   {
-   "id": "N260",
+   "id": "N250",
    "text": "0.65",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4249,7 +4160,7 @@
    "scale": 1.0
   },
   {
-   "id": "N261",
+   "id": "N251",
    "text": "99",
    "kind": "read",
    "src": "data/positions/unit_metrics_v31.parquet",
@@ -4258,7 +4169,7 @@
    "scale": 1.0
   },
   {
-   "id": "N262",
+   "id": "N252",
    "text": "5",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4267,7 +4178,7 @@
    "scale": 1.0
   },
   {
-   "id": "N263",
+   "id": "N253",
    "text": "calibrated HGB",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4276,7 +4187,7 @@
    "scale": 1.0
   },
   {
-   "id": "N264",
+   "id": "N254",
    "text": "0.0012",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4285,7 +4196,7 @@
    "scale": 1.0
   },
   {
-   "id": "N265",
+   "id": "N255",
    "text": "0.0026",
    "kind": "read",
    "src": "data/promising/cv_decision.json",
@@ -4294,7 +4205,7 @@
    "scale": 1.0
   },
   {
-   "id": "N266",
+   "id": "N256",
    "text": "0.0615",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4303,7 +4214,7 @@
    "scale": 1.0
   },
   {
-   "id": "N267",
+   "id": "N257",
    "text": "0.0744",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4312,7 +4223,7 @@
    "scale": 1.0
   },
   {
-   "id": "N268",
+   "id": "N258",
    "text": "0.0836",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4321,7 +4232,7 @@
    "scale": 1.0
   },
   {
-   "id": "N269",
+   "id": "N259",
    "text": "0.0687",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4330,7 +4241,7 @@
    "scale": 1.0
   },
   {
-   "id": "N270",
+   "id": "N260",
    "text": "-0.0072",
    "kind": "regex",
    "src": "app/data/models.json",
@@ -4342,7 +4253,7 @@
    "field0": "models/6/verdict_note"
   },
   {
-   "id": "N271",
+   "id": "N261",
    "text": "-0.0148",
    "kind": "regex",
    "src": "app/data/models.json",
@@ -4354,7 +4265,7 @@
    "field0": "models/6/verdict_note"
   },
   {
-   "id": "N272",
+   "id": "N262",
    "text": "0.0007",
    "kind": "regex",
    "src": "app/data/models.json",
@@ -4366,7 +4277,7 @@
    "field0": "models/6/verdict_note"
   },
   {
-   "id": "N273",
+   "id": "N263",
    "text": "5.6",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4375,7 +4286,7 @@
    "scale": 1.0
   },
   {
-   "id": "N274",
+   "id": "N264",
    "text": "3.9",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4384,7 +4295,7 @@
    "scale": 1.0
   },
   {
-   "id": "N275",
+   "id": "N265",
    "text": "7.4",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4393,7 +4304,7 @@
    "scale": 1.0
   },
   {
-   "id": "N276",
+   "id": "N266",
    "text": "5.61",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4402,7 +4313,7 @@
    "scale": 1.0
   },
   {
-   "id": "N277",
+   "id": "N267",
    "text": "3.88",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4411,7 +4322,7 @@
    "scale": 1.0
   },
   {
-   "id": "N278",
+   "id": "N268",
    "text": "7.35",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4420,7 +4331,7 @@
    "scale": 1.0
   },
   {
-   "id": "N279",
+   "id": "N269",
    "text": "1.4",
    "kind": "read",
    "src": "data/system_fit_v2/point.json",
@@ -4429,7 +4340,7 @@
    "scale": 1.0
   },
   {
-   "id": "N280",
+   "id": "N270",
    "text": "8.0",
    "kind": "read",
    "src": "data/system_fit_v2/point.json",
@@ -4438,7 +4349,7 @@
    "scale": 1.0
   },
   {
-   "id": "N281",
+   "id": "N271",
    "text": "-0.072",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4447,7 +4358,7 @@
    "scale": 1.0
   },
   {
-   "id": "N282",
+   "id": "N272",
    "text": "-0.104",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4456,7 +4367,7 @@
    "scale": 1.0
   },
   {
-   "id": "N283",
+   "id": "N273",
    "text": "-0.042",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4465,7 +4376,7 @@
    "scale": 1.0
   },
   {
-   "id": "N284",
+   "id": "N274",
    "text": "-0.064",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4474,7 +4385,7 @@
    "scale": 1.0
   },
   {
-   "id": "N285",
+   "id": "N275",
    "text": "-0.124",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4483,7 +4394,7 @@
    "scale": 1.0
   },
   {
-   "id": "N286",
+   "id": "N276",
    "text": "-0.007",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4492,7 +4403,7 @@
    "scale": 1.0
   },
   {
-   "id": "N287",
+   "id": "N277",
    "text": "15,741",
    "kind": "read",
    "src": "data/system_fit_v2/point.json",
@@ -4501,7 +4412,7 @@
    "scale": 1.0
   },
   {
-   "id": "N288",
+   "id": "N278",
    "text": "FAILURE",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4510,7 +4421,7 @@
    "scale": 1.0
   },
   {
-   "id": "N289",
+   "id": "N279",
    "text": "FAILURE",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4519,7 +4430,7 @@
    "scale": 1.0
   },
   {
-   "id": "N290",
+   "id": "N280",
    "text": "NOT TESTABLE",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4528,7 +4439,7 @@
    "scale": 1.0
   },
   {
-   "id": "N291",
+   "id": "N281",
    "text": "FAILURE",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4537,7 +4448,7 @@
    "scale": 1.0
   },
   {
-   "id": "N292",
+   "id": "N282",
    "text": "SUCCESS",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4546,7 +4457,7 @@
    "scale": 1.0
   },
   {
-   "id": "N293",
+   "id": "N283",
    "text": "SUCCESS",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4555,7 +4466,7 @@
    "scale": 1.0
   },
   {
-   "id": "N294",
+   "id": "N284",
    "text": "pre-registered, previously used sample; exploratory robustness: not specific to the new team (random-team placebo at the 19th percentile)",
    "kind": "read",
    "src": "app/data/models.json",
@@ -4564,7 +4475,7 @@
    "scale": 1.0
   },
   {
-   "id": "N295",
+   "id": "N285",
    "text": "8.1",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4573,7 +4484,7 @@
    "scale": 1.0
   },
   {
-   "id": "N296",
+   "id": "N286",
    "text": "20.5",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4582,7 +4493,7 @@
    "scale": 1.0
   },
   {
-   "id": "N297",
+   "id": "N287",
    "text": "0.83",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4591,7 +4502,7 @@
    "scale": 1.0
   },
   {
-   "id": "N298",
+   "id": "N288",
    "text": "40",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4600,7 +4511,7 @@
    "scale": 1.0
   },
   {
-   "id": "N299",
+   "id": "N289",
    "text": "1.73",
    "kind": "read",
    "src": "data/par/step4.json",
@@ -4609,7 +4520,7 @@
    "scale": 1.0
   },
   {
-   "id": "N300",
+   "id": "N290",
    "text": "0.70",
    "kind": "read",
    "src": "data/par/step4.json",
@@ -4618,7 +4529,7 @@
    "scale": 1.0
   },
   {
-   "id": "N301",
+   "id": "N291",
    "text": "10.4",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4627,7 +4538,7 @@
    "scale": 1.0
   },
   {
-   "id": "N302",
+   "id": "N292",
    "text": "6.4",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4636,7 +4547,7 @@
    "scale": 1.0
   },
   {
-   "id": "N303",
+   "id": "N293",
    "text": "3.8",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4645,7 +4556,7 @@
    "scale": 1.0
   },
   {
-   "id": "N304",
+   "id": "N294",
    "text": "8.7",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4654,7 +4565,7 @@
    "scale": 1.0
   },
   {
-   "id": "N305",
+   "id": "N295",
    "text": "10.40",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4663,7 +4574,7 @@
    "scale": 1.0
   },
   {
-   "id": "N306",
+   "id": "N296",
    "text": "0.40",
    "kind": "read",
    "src": "data/positions/story_picks.json",
@@ -4672,7 +4583,7 @@
    "scale": 1.0
   },
   {
-   "id": "N307",
+   "id": "N297",
    "text": "0.169",
    "kind": "read",
    "src": "app/data/club_value/amendment2/value.json",
@@ -4681,7 +4592,7 @@
    "scale": 1.0
   },
   {
-   "id": "N308",
+   "id": "N298",
    "text": "0.186",
    "kind": "read",
    "src": "app/data/club_value/amendment2/value.json",
@@ -4690,7 +4601,7 @@
    "scale": 1.0
   },
   {
-   "id": "N309",
+   "id": "N299",
    "text": "0.270",
    "kind": "read",
    "src": "app/data/club_value/amendment2/value.json",
@@ -4699,7 +4610,7 @@
    "scale": 1.0
   },
   {
-   "id": "N310",
+   "id": "N300",
    "text": "0.261",
    "kind": "read",
    "src": "app/data/club_value/amendment2/value.json",
@@ -4708,7 +4619,7 @@
    "scale": 1.0
   },
   {
-   "id": "N311",
+   "id": "N301",
    "text": "-0.048",
    "kind": "read",
    "src": "app/data/club_value/amendment2/value.json",
@@ -4717,7 +4628,7 @@
    "scale": 1.0
   },
   {
-   "id": "N312",
+   "id": "N302",
    "text": "0.015",
    "kind": "read",
    "src": "app/data/club_value/amendment2/value.json",
@@ -4726,7 +4637,7 @@
    "scale": 1.0
   },
   {
-   "id": "N313",
+   "id": "N303",
    "text": "297",
    "kind": "read",
    "src": "app/data/club_value/minutes.json",
@@ -4735,7 +4646,7 @@
    "scale": 1.0
   },
   {
-   "id": "N314",
+   "id": "N304",
    "text": "17",
    "kind": "read",
    "src": "app/data/club_value/minutes.json",
@@ -4744,7 +4655,7 @@
    "scale": 1.0
   },
   {
-   "id": "N315",
+   "id": "N305",
    "text": "baseline (prior share alone)",
    "kind": "read",
    "src": "app/data/club_value/minutes.json",
@@ -4753,7 +4664,7 @@
    "scale": 1.0
   },
   {
-   "id": "N316",
+   "id": "N306",
    "text": "keep HistGradientBoosting only if its MAE is lower than the baseline's in all 5 folds; otherwise the baseline is used",
    "kind": "read",
    "src": "app/data/club_value/minutes.json",
@@ -4762,7 +4673,7 @@
    "scale": 1.0
   },
   {
-   "id": "N317",
+   "id": "N307",
    "text": "2",
    "kind": "read",
    "src": "app/data/club_value/minutes.json",
@@ -4771,7 +4682,7 @@
    "scale": 1.0
   },
   {
-   "id": "N318",
+   "id": "N308",
    "text": "Sunderland",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4780,7 +4691,7 @@
    "scale": 1.0
   },
   {
-   "id": "N319",
+   "id": "N309",
    "text": "5.4",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4789,7 +4700,7 @@
    "scale": 1.0
   },
   {
-   "id": "N320",
+   "id": "N310",
    "text": "Arsenal",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4798,7 +4709,7 @@
    "scale": 1.0
   },
   {
-   "id": "N321",
+   "id": "N311",
    "text": "2.7",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4807,7 +4718,7 @@
    "scale": 1.0
   },
   {
-   "id": "N322",
+   "id": "N312",
    "text": "Sunderland",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4816,7 +4727,7 @@
    "scale": 1.0
   },
   {
-   "id": "N323",
+   "id": "N313",
    "text": "5.36",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4825,7 +4736,7 @@
    "scale": 1.0
   },
   {
-   "id": "N324",
+   "id": "N314",
    "text": "1.63",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4834,7 +4745,7 @@
    "scale": 1.0
   },
   {
-   "id": "N325",
+   "id": "N315",
    "text": "8.69",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4843,7 +4754,7 @@
    "scale": 1.0
   },
   {
-   "id": "N326",
+   "id": "N316",
    "text": "2,600",
    "kind": "read",
    "src": "app/data/club_value/amendment2/club_value.parquet",
@@ -4852,7 +4763,7 @@
    "scale": 1.0
   },
   {
-   "id": "N327",
+   "id": "N317",
    "text": "0.25",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4861,7 +4772,7 @@
    "scale": 1.0
   },
   {
-   "id": "N328",
+   "id": "N318",
    "text": "0.11",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4870,7 +4781,7 @@
    "scale": 1.0
   },
   {
-   "id": "N329",
+   "id": "N319",
    "text": "0.47",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4879,7 +4790,7 @@
    "scale": 1.0
   },
   {
-   "id": "N330",
+   "id": "N320",
    "text": "0.00",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4888,7 +4799,7 @@
    "scale": 1.0
   },
   {
-   "id": "N331",
+   "id": "N321",
    "text": "27",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4897,7 +4808,7 @@
    "scale": 1.0
   },
   {
-   "id": "N332",
+   "id": "N322",
    "text": "287",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -4906,7 +4817,7 @@
    "scale": 1.0
   },
   {
-   "id": "N333",
+   "id": "N323",
    "text": "eligibility as v1 except that the club test is 'not one of the six traditional big clubs' (by team name, any finish) instead of 'outside the season's top 6 by points'; score, forecast (M0 refit, seasons <= S), tags and shortlist as v1; uses v2 replacement levels",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4915,7 +4826,7 @@
    "scale": 1.0
   },
   {
-   "id": "N334",
+   "id": "N324",
    "text": "5",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4924,7 +4835,7 @@
    "scale": 1.0
   },
   {
-   "id": "N335",
+   "id": "N325",
    "text": "20",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4933,7 +4844,7 @@
    "scale": 1.0
   },
   {
-   "id": "N336",
+   "id": "N326",
    "text": "0.00",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4942,7 +4853,7 @@
    "scale": 1.0
   },
   {
-   "id": "N337",
+   "id": "N327",
    "text": "0.49",
    "kind": "read",
    "src": "data/par_v2/par_v2.json",
@@ -4951,7 +4862,7 @@
    "scale": 1.0
   },
   {
-   "id": "N338",
+   "id": "N328",
    "text": "66.9",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -4960,7 +4871,7 @@
    "scale": 1e-06
   },
   {
-   "id": "N339",
+   "id": "N329",
    "text": "0.84",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -4969,7 +4880,7 @@
    "scale": 1.0
   },
   {
-   "id": "N340",
+   "id": "N330",
    "text": "Jordan Henderson",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -4978,7 +4889,7 @@
    "scale": 1.0
   },
   {
-   "id": "N341",
+   "id": "N331",
    "text": "Chelsea",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -4987,7 +4898,7 @@
    "scale": 1.0
   },
   {
-   "id": "N342",
+   "id": "N332",
    "text": "12.6",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -4996,7 +4907,7 @@
    "scale": 1.0
   },
   {
-   "id": "N343",
+   "id": "N333",
    "text": "Fair price",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -5005,7 +4916,7 @@
    "scale": 1.0
   },
   {
-   "id": "N344",
+   "id": "N334",
    "text": "Bargain",
    "kind": "read",
    "src": "app/data/market/bargains.json",
@@ -5014,7 +4925,7 @@
    "scale": 1.0
   },
   {
-   "id": "N345",
+   "id": "N335",
    "text": "-32",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5023,7 +4934,7 @@
    "scale": 1.0
   },
   {
-   "id": "N346",
+   "id": "N336",
    "text": "-21",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5032,7 +4943,7 @@
    "scale": 1.0
   },
   {
-   "id": "N347",
+   "id": "N337",
    "text": "12",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5041,7 +4952,7 @@
    "scale": 1.0
   },
   {
-   "id": "N348",
+   "id": "N338",
    "text": "860",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5050,7 +4961,7 @@
    "scale": 1.0
   },
   {
-   "id": "N349",
+   "id": "N339",
    "text": "860",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5059,7 +4970,7 @@
    "scale": 1.0
   },
   {
-   "id": "N350",
+   "id": "N340",
    "text": "23",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5068,7 +4979,7 @@
    "scale": 1.0
   },
   {
-   "id": "N351",
+   "id": "N341",
    "text": "32",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5077,7 +4988,7 @@
    "scale": -1.0
   },
   {
-   "id": "N352",
+   "id": "N342",
    "text": "21",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5086,7 +4997,7 @@
    "scale": -1.0
   },
   {
-   "id": "N353",
+   "id": "N343",
    "text": "8",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5095,7 +5006,7 @@
    "scale": 1.0
   },
   {
-   "id": "N354",
+   "id": "N344",
    "text": "6",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5104,7 +5015,7 @@
    "scale": 1.0
   },
   {
-   "id": "N355",
+   "id": "N345",
    "text": "23",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5113,7 +5024,7 @@
    "scale": 1.0
   },
   {
-   "id": "N356",
+   "id": "N346",
    "text": "12",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5122,7 +5033,7 @@
    "scale": 1.0
   },
   {
-   "id": "N357",
+   "id": "N347",
    "text": "3",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5131,7 +5042,7 @@
    "scale": 1.0
   },
   {
-   "id": "N358",
+   "id": "N348",
    "text": "0.453",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5140,7 +5051,7 @@
    "scale": 1.0
   },
   {
-   "id": "N359",
+   "id": "N349",
    "text": "0.186",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5149,7 +5060,7 @@
    "scale": 1.0
   },
   {
-   "id": "N360",
+   "id": "N350",
    "text": "0.087",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5158,7 +5069,7 @@
    "scale": 1.0
   },
   {
-   "id": "N361",
+   "id": "N351",
    "text": "0.960",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5167,7 +5078,7 @@
    "scale": 1.0
   },
   {
-   "id": "N362",
+   "id": "N352",
    "text": "0.571",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5176,7 +5087,7 @@
    "scale": 1.0
   },
   {
-   "id": "N363",
+   "id": "N353",
    "text": "1.342",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5185,7 +5096,7 @@
    "scale": 1.0
   },
   {
-   "id": "N364",
+   "id": "N354",
    "text": "-0.105",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5194,7 +5105,7 @@
    "scale": 1.0
   },
   {
-   "id": "N365",
+   "id": "N355",
    "text": "-0.509",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5203,7 +5114,7 @@
    "scale": 1.0
   },
   {
-   "id": "N366",
+   "id": "N356",
    "text": "0.399",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5212,7 +5123,7 @@
    "scale": 1.0
   },
   {
-   "id": "N367",
+   "id": "N357",
    "text": "0.065",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5221,7 +5132,7 @@
    "scale": 1.0
   },
   {
-   "id": "N368",
+   "id": "N358",
    "text": "0.009",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5230,7 +5141,7 @@
    "scale": 1.0
   },
   {
-   "id": "N369",
+   "id": "N359",
    "text": "0.122",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5239,7 +5150,7 @@
    "scale": 1.0
   },
   {
-   "id": "N370",
+   "id": "N360",
    "text": "-0.043",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5248,7 +5159,7 @@
    "scale": 1.0
   },
   {
-   "id": "N371",
+   "id": "N361",
    "text": "-0.103",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5257,7 +5168,7 @@
    "scale": 1.0
   },
   {
-   "id": "N372",
+   "id": "N362",
    "text": "0.027",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5266,7 +5177,7 @@
    "scale": 1.0
   },
   {
-   "id": "N373",
+   "id": "N363",
    "text": "0.068",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5275,7 +5186,7 @@
    "scale": 1.0
   },
   {
-   "id": "N374",
+   "id": "N364",
    "text": "0.012",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5284,7 +5195,7 @@
    "scale": 1.0
   },
   {
-   "id": "N375",
+   "id": "N365",
    "text": "0.127",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5293,7 +5204,7 @@
    "scale": 1.0
   },
   {
-   "id": "N376",
+   "id": "N366",
    "text": "-0.045",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5302,7 +5213,7 @@
    "scale": 1.0
   },
   {
-   "id": "N377",
+   "id": "N367",
    "text": "-0.107",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5311,7 +5222,7 @@
    "scale": 1.0
   },
   {
-   "id": "N378",
+   "id": "N368",
    "text": "0.020",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5320,7 +5231,7 @@
    "scale": 1.0
   },
   {
-   "id": "N379",
+   "id": "N369",
    "text": "0.997",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5329,7 +5240,7 @@
    "scale": 1.0
   },
   {
-   "id": "N380",
+   "id": "N370",
    "text": "0.595",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5338,7 +5249,7 @@
    "scale": 1.0
   },
   {
-   "id": "N381",
+   "id": "N371",
    "text": "1.386",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5347,7 +5258,7 @@
    "scale": 1.0
   },
   {
-   "id": "N382",
+   "id": "N372",
    "text": "0.022",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5356,7 +5267,7 @@
    "scale": 1.0
   },
   {
-   "id": "N383",
+   "id": "N373",
    "text": "-0.448",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5365,7 +5276,7 @@
    "scale": 1.0
   },
   {
-   "id": "N384",
+   "id": "N374",
    "text": "0.481",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5374,7 +5285,7 @@
    "scale": 1.0
   },
   {
-   "id": "N385",
+   "id": "N375",
    "text": "-0.109",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5383,7 +5294,7 @@
    "scale": 1.0
   },
   {
-   "id": "N386",
+   "id": "N376",
    "text": "-0.204",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5392,7 +5303,7 @@
    "scale": 1.0
   },
   {
-   "id": "N387",
+   "id": "N377",
    "text": "-0.029",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5401,7 +5312,7 @@
    "scale": 1.0
   },
   {
-   "id": "N388",
+   "id": "N378",
    "text": "-0.067",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5410,7 +5321,7 @@
    "scale": 1.0
   },
   {
-   "id": "N389",
+   "id": "N379",
    "text": "-0.176",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5419,7 +5330,7 @@
    "scale": 1.0
   },
   {
-   "id": "N390",
+   "id": "N380",
    "text": "0.018",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5428,7 +5339,7 @@
    "scale": 1.0
   },
   {
-   "id": "N391",
+   "id": "N381",
    "text": "-0.106",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5437,7 +5348,7 @@
    "scale": 1.0
   },
   {
-   "id": "N392",
+   "id": "N382",
    "text": "-0.200",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5446,7 +5357,7 @@
    "scale": 1.0
   },
   {
-   "id": "N393",
+   "id": "N383",
    "text": "-0.029",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5455,7 +5366,7 @@
    "scale": 1.0
   },
   {
-   "id": "N394",
+   "id": "N384",
    "text": "-0.046",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5464,7 +5375,7 @@
    "scale": 1.0
   },
   {
-   "id": "N395",
+   "id": "N385",
    "text": "-0.149",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5473,7 +5384,7 @@
    "scale": 1.0
   },
   {
-   "id": "N396",
+   "id": "N386",
    "text": "0.033",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5482,7 +5393,7 @@
    "scale": 1.0
   },
   {
-   "id": "N397",
+   "id": "N387",
    "text": "-1.912",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5491,7 +5402,7 @@
    "scale": 1.0
   },
   {
-   "id": "N398",
+   "id": "N388",
    "text": "-2.480",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5500,7 +5411,7 @@
    "scale": 1.0
   },
   {
-   "id": "N399",
+   "id": "N389",
    "text": "-1.355",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5509,7 +5420,7 @@
    "scale": 1.0
   },
   {
-   "id": "N400",
+   "id": "N390",
    "text": "-0.469",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5518,7 +5429,7 @@
    "scale": 1.0
   },
   {
-   "id": "N401",
+   "id": "N391",
    "text": "-0.946",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5527,7 +5438,7 @@
    "scale": 1.0
   },
   {
-   "id": "N402",
+   "id": "N392",
    "text": "0.180",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5536,7 +5447,7 @@
    "scale": 1.0
   },
   {
-   "id": "N403",
+   "id": "N393",
    "text": "0.013",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5545,7 +5456,7 @@
    "scale": 1.0
   },
   {
-   "id": "N404",
+   "id": "N394",
    "text": "0.007",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5554,7 +5465,7 @@
    "scale": 1.0
   },
   {
-   "id": "N405",
+   "id": "N395",
    "text": "0.019",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5563,7 +5474,7 @@
    "scale": 1.0
   },
   {
-   "id": "N406",
+   "id": "N396",
    "text": "-0.003",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5572,7 +5483,7 @@
    "scale": 1.0
   },
   {
-   "id": "N407",
+   "id": "N397",
    "text": "-0.007",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5581,7 +5492,7 @@
    "scale": 1.0
   },
   {
-   "id": "N408",
+   "id": "N398",
    "text": "0.004",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5590,7 +5501,7 @@
    "scale": 1.0
   },
   {
-   "id": "N409",
+   "id": "N399",
    "text": "0.376",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5599,7 +5510,7 @@
    "scale": 1.0
   },
   {
-   "id": "N410",
+   "id": "N400",
    "text": "0.245",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5608,7 +5519,7 @@
    "scale": 1.0
   },
   {
-   "id": "N411",
+   "id": "N401",
    "text": "0.503",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5617,7 +5528,7 @@
    "scale": 1.0
   },
   {
-   "id": "N412",
+   "id": "N402",
    "text": "0.069",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5626,7 +5537,7 @@
    "scale": 1.0
   },
   {
-   "id": "N413",
+   "id": "N403",
    "text": "-0.035",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5635,7 +5546,7 @@
    "scale": 1.0
   },
   {
-   "id": "N414",
+   "id": "N404",
    "text": "0.185",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5644,7 +5555,7 @@
    "scale": 1.0
   },
   {
-   "id": "N415",
+   "id": "N405",
    "text": "0.000",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5653,7 +5564,7 @@
    "scale": 1.0
   },
   {
-   "id": "N416",
+   "id": "N406",
    "text": "-0.001",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5662,7 +5573,7 @@
    "scale": 1.0
   },
   {
-   "id": "N417",
+   "id": "N407",
    "text": "0.001",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5671,7 +5582,7 @@
    "scale": 1.0
   },
   {
-   "id": "N418",
+   "id": "N408",
    "text": "-0.001",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5680,7 +5591,7 @@
    "scale": 1.0
   },
   {
-   "id": "N419",
+   "id": "N409",
    "text": "-0.002",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5689,7 +5600,7 @@
    "scale": 1.0
   },
   {
-   "id": "N420",
+   "id": "N410",
    "text": "0.000",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5698,7 +5609,7 @@
    "scale": 1.0
   },
   {
-   "id": "N421",
+   "id": "N411",
    "text": "0.080",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5707,7 +5618,7 @@
    "scale": 1.0
   },
   {
-   "id": "N422",
+   "id": "N412",
    "text": "0.023",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5716,7 +5627,7 @@
    "scale": 1.0
   },
   {
-   "id": "N423",
+   "id": "N413",
    "text": "0.143",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5725,7 +5636,7 @@
    "scale": 1.0
   },
   {
-   "id": "N424",
+   "id": "N414",
    "text": "-0.037",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5734,7 +5645,7 @@
    "scale": 1.0
   },
   {
-   "id": "N425",
+   "id": "N415",
    "text": "-0.100",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5743,7 +5654,7 @@
    "scale": 1.0
   },
   {
-   "id": "N426",
+   "id": "N416",
    "text": "0.039",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5752,7 +5663,7 @@
    "scale": 1.0
   },
   {
-   "id": "N427",
+   "id": "N417",
    "text": "0.083",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5761,7 +5672,7 @@
    "scale": 1.0
   },
   {
-   "id": "N428",
+   "id": "N418",
    "text": "0.024",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5770,7 +5681,7 @@
    "scale": 1.0
   },
   {
-   "id": "N429",
+   "id": "N419",
    "text": "0.147",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5779,7 +5690,7 @@
    "scale": 1.0
   },
   {
-   "id": "N430",
+   "id": "N420",
    "text": "-0.039",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5788,7 +5699,7 @@
    "scale": 1.0
   },
   {
-   "id": "N431",
+   "id": "N421",
    "text": "-0.105",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5797,7 +5708,7 @@
    "scale": 1.0
   },
   {
-   "id": "N432",
+   "id": "N422",
    "text": "0.032",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5806,7 +5717,7 @@
    "scale": 1.0
   },
   {
-   "id": "N433",
+   "id": "N423",
    "text": "Failed",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5815,7 +5726,7 @@
    "scale": 1.0
   },
   {
-   "id": "N434",
+   "id": "N424",
    "text": "Failed",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5824,7 +5735,7 @@
    "scale": 1.0
   },
   {
-   "id": "N435",
+   "id": "N425",
    "text": "1",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5833,7 +5744,7 @@
    "scale": 1.0
   },
   {
-   "id": "N436",
+   "id": "N426",
    "text": "1",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5842,7 +5753,7 @@
    "scale": 1.0
   },
   {
-   "id": "N437",
+   "id": "N427",
    "text": "18758d7ac0dd",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5851,7 +5762,7 @@
    "scale": 1.0
   },
   {
-   "id": "N438",
+   "id": "N428",
    "text": "0.1671",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5860,7 +5771,7 @@
    "scale": 1.0
   },
   {
-   "id": "N439",
+   "id": "N429",
    "text": "0.1678",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5869,7 +5780,7 @@
    "scale": 1.0
   },
   {
-   "id": "N440",
+   "id": "N430",
    "text": "0.1727",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5878,7 +5789,7 @@
    "scale": 1.0
   },
   {
-   "id": "N441",
+   "id": "N431",
    "text": "0.1727",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5887,7 +5798,7 @@
    "scale": 1.0
   },
   {
-   "id": "N442",
+   "id": "N432",
    "text": "0.1710",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5896,7 +5807,7 @@
    "scale": 1.0
   },
   {
-   "id": "N443",
+   "id": "N433",
    "text": "0.1723",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5905,7 +5816,7 @@
    "scale": 1.0
   },
   {
-   "id": "N444",
+   "id": "N434",
    "text": "0.1715",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5914,7 +5825,7 @@
    "scale": 1.0
   },
   {
-   "id": "N445",
+   "id": "N435",
    "text": "0.1722",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5923,7 +5834,7 @@
    "scale": 1.0
   },
   {
-   "id": "N446",
+   "id": "N436",
    "text": "0.1702",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5932,7 +5843,7 @@
    "scale": 1.0
   },
   {
-   "id": "N447",
+   "id": "N437",
    "text": "0.1714",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5941,7 +5852,7 @@
    "scale": 1.0
   },
   {
-   "id": "N448",
+   "id": "N438",
    "text": "4",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5950,7 +5861,7 @@
    "scale": 1.0
   },
   {
-   "id": "N449",
+   "id": "N439",
    "text": "4",
    "kind": "read",
    "src": "data/teams_v4/v4_numbers.json",
@@ -5959,7 +5870,7 @@
    "scale": 1.0
   },
   {
-   "id": "N450",
+   "id": "N440",
    "text": "761",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5968,7 +5879,7 @@
    "scale": 1.0
   },
   {
-   "id": "N451",
+   "id": "N441",
    "text": "489",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5977,7 +5888,7 @@
    "scale": 1.0
   },
   {
-   "id": "N452",
+   "id": "N442",
    "text": "0",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5986,7 +5897,7 @@
    "scale": 1.0
   },
   {
-   "id": "N453",
+   "id": "N443",
    "text": "No player's numbers change clearly once game state is accounted for.",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -5995,7 +5906,7 @@
    "scale": 1.0
   },
   {
-   "id": "N454",
+   "id": "N444",
    "text": "47",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -6004,7 +5915,7 @@
    "scale": 1.0
   },
   {
-   "id": "N455",
+   "id": "N445",
    "text": "761",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -6013,7 +5924,7 @@
    "scale": 1.0
   },
   {
-   "id": "N456",
+   "id": "N446",
    "text": "76",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",
@@ -6022,7 +5933,7 @@
    "scale": 1.0
   },
   {
-   "id": "N457",
+   "id": "N447",
    "text": "Adjusting for Man Utd's game state barely changes his numbers, so his risk-and-reward profile is his own.",
    "kind": "read",
    "src": "data/teams_v4_1/v41.json",

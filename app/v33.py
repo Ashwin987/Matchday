@@ -220,41 +220,115 @@ def st_note_applies() -> bool:
     return c is not None and c < ST_CORR_MIN
 
 
+@lru_cache(maxsize=1)
+def v3data() -> dict | None:
+    """v5: OVR v3 and key measures (app/data/ovr_v3/)."""
+    d = APP / "data" / "ovr_v3"
+    if not (d / "ovr_v3.parquet").exists():
+        return None
+    O = pd.read_parquet(d / "ovr_v3.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+    cfg = json.loads((d / "ovr_v3_config.json").read_text(encoding="utf-8"))["rules"]
+    km = json.loads((d / "key_measures_v1.json").read_text(encoding="utf-8"))["rules"]["groups"]
+    ref = json.loads((d / "reference.json").read_text(encoding="utf-8"))
+    chk = json.loads((d / "checks.json").read_text(encoding="utf-8"))
+    am = d / "ovr_v3_amendment_1.json"
+    amend = json.loads(am.read_text(encoding="utf-8"))["rules"] if am.exists() else None
+    return {"O": O, "cfg": cfg, "km": km, "ref": ref, "corr": {r["group"]: r["ovr_v3_vs_par_p90"] for r in chk["correlation_with_par_p90"]}, "amend": amend}
+
+
+def key_list(group: str) -> list:
+    D = v3data()
+    return [m["metric"] for m in D["km"][group]] if D else []
+
+
+def st_note_applies_v3() -> bool:
+    D = v3data()
+    c = D["corr"].get("ST") if D else None
+    return c is not None and c < ST_CORR_MIN
+
+
+V3_SEASON = {"2024-25": "2024-25", "2025-26": "2025-26", "2026-27": "2025-26"}
+
+
+def goals_line(x, view_all: bool = True) -> dict | None:
+    """v5: strikers (AM and W in Analyst view): npxG per 90 x 34 and the average regular striker."""
+    D = v3data()
+    if D is None or x.group not in ("ST", "AM", "W"):
+        return None
+    k = (x.season, int(x.player_id), int(x.team_id))
+    if k not in D["O"].index or pd.isna(D["O"].at[k, "npxg_goals_season"]):
+        return None
+    n = int(D["O"].at[k, "npxg_goals_season"])
+    m = D["ref"]["striker_goals_average"].get(V3_SEASON[x.season])
+    return {"n": n, "average": None if m is None else int(m), "analyst_only": x.group != "ST",
+            "text": f"Scoring at this rate ≈ {n} non-penalty goals a season" + (f" (an average Premier League striker: ≈ {int(m)})" if m is not None else ""),
+            "rule": "npxG per 90 x 34 (unshrunk); average = mean npxG per 90 of regular strikers x 34"}
+
+
 def ovr_explain(x) -> dict | None:
-    """v4.2: OVR = OVR v2 (position-specific areas, config/ovr_v2.json); the old OVR is the 'On-ball value rating'.
-    v4.3: per group, the adopted version (OVR v2 amendment 1 where it passed its acceptance rule)."""
+    """v5: OVR = OVR v3 (key measures, 75 = the position average; config/ovr_v3.json). The old OVR is the 'On-ball value rating' (Analyst view).
+    Per key measure: value, position average, z, shrinkage and contribution in OVR points."""
     R = d33().ratings
     k = (x.season, int(x.player_id), int(x.team_id))
-    C = ovr_cfg()
-    if k not in R.index or C is None or "onball_ovr" not in R.columns:
+    D = v3data()
+    if k not in R.index or D is None or "onball_ovr" not in R.columns or k not in D["O"].index:
         return None
     r = R.loc[k]
-    if pd.isna(r.ovr) or small_pool(int(r.ovr_n_peers)):
-        return None
+    o = D["O"].loc[k]
+    cov = ovr_v2_read.coverage_text(o.get("n_key"), o.get("n_key_total"))
+    if pd.isna(r.ovr):                                                  # amendment 1: fewer than the minimum key measures
+        return {"ovr": None, "version": "v3", "version_name": "OVR v3", "no_rating": ovr_v2_read.NO_RATING, "coverage": cov,
+                "card_line": ovr_v2_read.NO_RATING + (f" ({cov})." if cov else "."), "keys": [], "areas": [], "onball": None,
+                "gk_note": GK_NOTE if x.group == "GK" else None, "st_note": None, "goals": goals_line(x), "formula": None,
+                "rule": (f"No overall rating: {cov or 'too few key measures'}; at least {D['amend']['min_key_measures']} are needed "
+                         "(config/ovr_v3_amendment_1.json)." if D.get("amend") else ovr_v2_read.NO_RATING), "label": D["cfg"]["label"]}
     noun = v3.GROUP_PLURAL[x.group]
-    ver = ovr_version(x.group)
-    G = (ovr43()["config"] if ver["key"] == "v2-a1" else C)["rules"]["groups"][x.group]
-    areas = [{"key": a["key"], "label": a["label"], "weight": a["weight"], "score": _f(r.get(f"area::{a['key']}")),
-              "measures": [v3.metric_name(m["metric"]) if m["metric"] != "value_p90" else "Value per 90 (pv-v1.2)" for m in a["measures"]],
-              "risk": a["key"] == "risks",
-              "note": ("every keeper scores 50: goals prevented is shrunk to zero because differences between keepers are smaller than the "
-                       "noise, so this area does not change the ranking" if a["key"] == "shot_stopping" else None)} for a in G["areas"]]
+    rs = V3_SEASON[x.season]
+    cref = D["ref"]["composite"][f"{rs}|{x.group}"]
+    keys = []
+    for i, m in enumerate(D["km"][x.group]):
+        km = m["metric"]
+        noisy = km == "gk_goals_prevented_p90"
+        v, mu, sd = _f(o.get(f"k{i}::value")), _f(o.get(f"k{i}::ref_mean")), _f(o.get(f"k{i}::ref_sd"))
+        z = _f(o.get(f"k{i}::z")) if sd else None
+        e = {"key": km, "label": label(km), "named": m["named"], "risk": m["role"] == "risk", "value": v,
+             "value_text": fmt(v, km) if v is not None else ("no data: left out" if D.get("amend") else "no data"), "left_out": v is None and bool(D.get("amend")),
+             "average": mu, "average_text": fmt(mu, km) if mu is not None else "–", "z": z, "shrink": _f(o.get(f"k{i}::shrink")),
+             "z_shrunk": _f(o.get(f"k{i}::z_shrunk")), "points": _f(o.get(f"k{i}::points")),
+             "bar": None if z is None else float(min(97, max(55, round(75 + 8 * z)))), "noisy": noisy}
+        if noisy:
+            e["range"] = {"lo90": _f(o.get("gp_lo90")), "hi90": _f(o.get("gp_hi90")), "raw": _f(o.get("gp_raw_season")), "pooled": _f(o.get("gp_pooled")),
+                          "shrink_factor": _f(o.get("gp_shrink_factor"))}
+            raw = _f(o.get("gp_pooled")) if pd.notna(o.get("gp_pooled")) else _f(o.get("gp_raw_season"))
+            e["value_text"] = (f"{raw:+.2f} per 90 (90% range {e['range']['lo90']:+.2f} to {e['range']['hi90']:+.2f}; noisy)"
+                               if raw is not None and e["range"]["lo90"] is not None else "no data")
+            e["noisy_text"] = ("noisy over one season: shrunk to 0 (differences between keepers are smaller than the noise), so it adds nothing to OVR"
+                               if not e["value"] else "noisy over one season")
+        keys.append(e)
     onball = None
     if pd.notna(r.onball_ovr):
         onball = {"name": "On-ball value rating", "rating": int(r.onball_ovr), "lo90": _f(r.onball_ovr_lo90), "hi90": _f(r.onball_ovr_hi90),
                   "value_p90": _f(r.value_p90), "peer_season": r.onball_ovr_peer_season, "n_peers": int(r.onball_ovr_n_peers),
                   "rule": (f"On-ball value rating (the earlier OVR) = his percentile for total value per 90 (every on-ball action valued by pv-v1.2) "
                            f"among {int(r.onball_ovr_n_peers)} {noun} with 900+ minutes in {r.onball_ovr_peer_season}: value {r.value_p90:.4f} per 90.")}
-    parts = "; ".join(f"{a['label']} {a['weight']}" for a in areas)
-    return {"ovr": int(r.ovr), "ovr_pct": _f(r.ovr_pct), "n_peers": int(r.ovr_n_peers), "peer_season": x.season,
-            "lo90": _f(r.ovr_lo90), "hi90": _f(r.ovr_hi90), "version": ver["key"], "version_name": ver["name"], "version_line": ver["line"],
-            "label": C["rules"]["label"], "card_line": C["rules"]["names"]["card_line"], "areas": areas, "onball": onball,
-            "gk_note": GK_NOTE if x.group == "GK" else None, "st_note": ST_NOTE if x.group == "ST" and st_note_applies() else None,
-            "rule": (f"OVR = weighted mean of his area scores ({parts}), ranked among {int(r.ovr_n_peers)} {noun} with 900+ minutes in {x.season}, "
-                     "rounded and capped at 99. Each area score is the mean percentile of its measures (risk measures flipped so higher = better); "
-                     "only measures that repeat reliably for his position are used, with the version adjusted for opponent touches where there is one. "
-                     f"90% range ({int(r.ovr_lo90)}-{int(r.ovr_hi90)}) from resampling his matches. Descriptive rating; weights are a design choice set "
-                     "before results (config/ovr_v2.json" + ("; amendment 1, post-hoc: config/ovr_v2_amendment_1.json" if ver["key"] == "v2-a1" else "") + ").")}
+    C = D["cfg"]
+    ref_txt = f"regular {noun} (900+ minutes) in {rs}" + (" (2026-27 is compared with 2025-26 regulars)" if x.season == "2026-27" else "")
+    return {"ovr": int(r.ovr), "ovr_pct": _f(r.ovr_pct), "n_peers": int(r.ovr_n_peers), "peer_season": rs,
+            "lo90": _f(r.ovr_lo90), "hi90": _f(r.ovr_hi90), "version": "v3", "version_name": "OVR v3", "version_line": None,
+            "label": C["label"], "card_line": C["names"]["card_line"], "keys": keys, "areas": [], "onball": onball, "coverage": cov,
+            "composite": _f(o.composite), "c_star": _f(o.c_star), "composite_mean": cref["mean"], "composite_sd": cref["sd"],
+            "gk_note": GK_NOTE if x.group == "GK" else None, "st_note": ST_NOTE if x.group == "ST" and st_note_applies_v3() else None,
+            "goals": goals_line(x),
+            "formula": ("z = (his value − position average) / SD among " + ref_txt + "; risk measures flipped; shrunk: z × r × m / (m + 900) "
+                        "(r = the measure's split-half reliability, m = his minutes); composite = mean of the shrunk z's" + (
+                        f" over the key measures he has (a missing measure is left out; at least {D['amend']['min_key_measures']} needed; amendment 1)"
+                        if D.get("amend") else "") + ", rescaled so regulars have "
+                        f"mean 0 and SD 1 (here: ({_f(o.composite):.3f} − {cref['mean']:.3f}) / {cref['sd']:.3f} = {_f(o.c_star):+.2f}); "
+                        "OVR = round(75 + 8 × composite), between 55 and 97."),
+            "rule": (f"OVR compares him with the average regular {v3.GROUP_NOUN[x.group]} (75 = average, +1 SD = 83, +2 SD = 91; cap 97, floor 55), "
+                     f"using the {len(keys)} key measures for his position, with equal weight; each is pulled toward the average by its reliability and his minutes. "
+                     f"90% range ({int(r.ovr_lo90)}-{int(r.ovr_hi90)}) from resampling his matches. Descriptive rating; equal weights and the scale are "
+                     "design choices set before results (config/ovr_v3.json, config/key_measures_v1.json).")}
 
 
 def hybrid_note(x) -> str | None:
@@ -282,7 +356,10 @@ def profile(pid: int, season: str | None = None) -> dict:
                 m["range"] = gkr
                 m["noisy_season"] = "noisy over one season"
                 m["reliability_word"] = "noisy over one season"
-    judged = [m for m in used if m["bar"] is not None and not m["context"]]
+    keyset = set(key_list(g))                                          # v5: strengths and risks from key measures only
+    for m in used:
+        m["key_measure"] = m["key"] in keyset
+    judged = [m for m in used if m["bar"] is not None and not m["context"] and (m["key"] in keyset or not keyset)]
     strengths = sorted([m for m in judged if m["role"] == "strength"], key=lambda m: -m["bar"])[:5]
     risks = sorted([m for m in judged if m["role"] == "risk"], key=lambda m: m["bar"])[:2]
     cats = []
@@ -331,7 +408,10 @@ def compare(ids: list[int], season: str | None = None) -> dict:
             warns.append(c["warning"])
         cols.append(c)
     rows, leads = [], {c["player_id"]: 0 for c in cols}
-    for k, s in G["used"].items():
+    kl = key_list(g)                                                   # v5: key measures first; leads counted on key measures
+    order = [k for k in kl if k in G["used"]] + [k for k in G["used"] if k not in kl]
+    for k in order:
+        s = G["used"][k]
         cells = [c["values"].get(k) for c in cols]
         lead = None
         if s.get("role") != "context":
@@ -341,21 +421,23 @@ def compare(ids: list[int], season: str | None = None) -> dict:
                 top = [p for b, p in bars if b == best]
                 if len(top) == 1:
                     lead = top[0]
-                    leads[lead] += 1
+                    if k in kl or not kl:
+                        leads[lead] += 1
         any_m = next((m for m in cells if m), None) or measure(x0, k, s, peers)
-        rows.append({"key": k, "label": label(k), "category": any_m["category"], "context": s.get("role") == "context",
+        rows.append({"key": k, "label": label(k), "category": any_m["category"], "context": s.get("role") == "context", "key_measure": k in kl,
                      "flipped": s.get("direction") == "higher is bad", "reliability": any_m["reliability"], "reliability_word": any_m["reliability_word"],
                      "leader": lead, "cells": [None if m is None else {"value_text": m["value_text"], "value": m["value"], "percentile": m["percentile"],
                                                                          "bar": m["bar"]} for m in cells]})
     judged = sum(1 for r in rows if not r["context"])
+    nkey = sum(1 for r in rows if r["key_measure"]) or judged
     present = [c for c in cols if not c.get("missing")]
-    summary = "; ".join(f"{c['short']} leads on {leads[c['player_id']]} of {judged} measures" for c in present)
+    summary = "; ".join(f"{c['short']} leads on {leads[c['player_id']]} of {nkey} key measures" for c in present)
     if small_pool(len(peers)):
         summary = f"{small_pool_text(g, len(peers))}: values only, no leader."
     for c in cols:
         c.pop("values", None)
     return {"season": season, "group": g, "noun": v3.GROUP_NOUN[g], "players": cols, "rows": rows, "leads": {str(k): v for k, v in leads.items()},
-            "judged": judged, "n_context": len(rows) - judged, "summary": summary, "warnings": warns,
+            "judged": judged, "n_key": nkey, "n_context": len(rows) - judged, "summary": summary, "warnings": warns,
             "pool_text": pool_text(season, g, len(peers)),
             "small_pool_text": small_pool_text(g, len(peers)) if small_pool(len(peers)) else None,
             "note": f"Measures for a {v3.GROUP_NOUN[g]} (the first player's position). Context measures have no leader."}
@@ -380,7 +462,7 @@ def players_table(group: str = "DM/CM", season: str = "2025-26", age_min: int | 
         d = d[d.age <= age_max]
     keys = list(G["used"])
     cols = [{"key": k, "label": label(k), "flipped": G["used"][k].get("direction") == "higher is bad", "context": G["used"][k].get("role") == "context",
-             "card": k in R["card_attributes"].get(group, [])} for k in keys]
+             "card": k in key_list(group), "key_measure": k in key_list(group)} for k in keys]
     rows = []
     P = d33().par
     for x in d.sort_values("minutes", ascending=False).drop_duplicates("player_id").itertuples(index=False):
@@ -392,11 +474,11 @@ def players_table(group: str = "DM/CM", season: str = "2025-26", age_min: int | 
             m = measure(xs, k, G["used"][k], peers)
             cells[k] = {"v": m["value"], "t": m["value_text"], "p": m["percentile"], "b": m["bar"]}
         Rt = d33().ratings                                             # v4.2: OVR = OVR v2 (no value in a small pool)
-        ovr = _f(Rt.ovr.get(k3)) if k3 in Rt.index and not small_pool(len(peers)) else None
+        ovr = _f(Rt.ovr.get(k3)) if k3 in Rt.index else None                   # v5: OVR v3 (always rated; 2026-27 vs 2025-26 regulars)
         rows.append({"player_id": int(x.player_id), "name": x.player_name, "team": x.team, "team_id": int(x.team_id), "age": _f(x.age),
                      "minutes": float(x.minutes), "small_sample": float(x.minutes) < PEER_MIN, "par": par, "ovr": ovr, "cells": cells})
     return {"group": group, "noun": v3.GROUP_NOUN[group], "plural": v3.GROUP_PLURAL[group], "season": season, "seasons": seasons,
-            "groups": list(R["groups"]), "columns": cols, "default_columns": R["card_attributes"].get(group, []), "rows": rows,
+            "groups": list(R["groups"]), "columns": cols, "default_columns": key_list(group) or R["card_attributes"].get(group, []), "rows": rows,
             "n": len(rows), "pool_text": pool_text(season, group, len(peers)),
             "small_pool_text": small_pool_text(group, len(peers)) if small_pool(len(peers)) else None,
             "par_label": "PAR: points above a fringe player (league standard), this season, at his club"}

@@ -690,9 +690,14 @@ def card_attributes(season, pid, tid) -> list:
         import v3 as _v3
         V = _v3.v3()
         k = (season, int(pid), int(tid))
+        import v33 as _v33
+        D3 = _v33.v3data()
+        g = D3["O"].at[k, "group"] if D3 is not None and k in D3["O"].index else None
+        kb = _v3.key_blocks(season, pid, tid, g) if g else None
+        if kb is not None:                                              # v5: the key measures on the 75 scale, with values
+            return [{"metric": b["metric"], "label": b["block"], "rating": b["rating"], "value_text": b["value_text"], "risk": b["risk"]} for b in kb]
         if V.rel is None or k not in V.cards31.index:
             return []
-        import v33 as _v33
         if _v33.small_pool(len(_v33.pool(season, V.cards31.loc[k].group if "group" in V.cards31.columns else _v33.unit_row(int(pid), season)[0].group))):
             return []                                                   # v3.4 (L2): no percentiles from a pool under 20
         return [{"metric": a["metric"], "label": _v3.metric_name(a["metric"]), "percentile": a["percentile"]}

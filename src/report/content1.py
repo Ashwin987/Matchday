@@ -32,16 +32,23 @@ def J(P, rel):
 
 AUTHOR_LINKS = [("LinkedIn", "https://www.linkedin.com/in/ashwin-ramaseshan-a63188201/"),
                 ("Sports analytics site", "https://sports-analytics-site-wine.vercel.app/")]   # v4.2: plain links; nothing is loaded from them
+PROJECT_TITLE = "Matchday: Player Value and System Fit in the Premier League"          # v5
+CONTACT = ("ashwin.ramases@gmail.com", "mailto:ashwin.ramases@gmail.com")              # v5: title-page contact (mailto; nothing is loaded)
+SOURCE_FOOTER = ("Data: match event data from WhoScored (Opta). Estimated values: FootballTransfers. Estimated wages: Salary Sport (value date "
+                 "2026-12-07). Independent analysis, not affiliated with or endorsed by any club, league or data provider.")
 
 
 def front(doc, P, meta):
     """Title page: title and author, and a footer with the author's two links (provenance stays internal: build script, provenance.json,
     provenance_full.csv and its test)."""
     links_html = " · ".join(f'<a href="{u}" target="_blank" rel="noopener noreferrer">{lab}</a>' for lab, u in AUTHOR_LINKS)
+    links_html += f' · Contact: <a href="{CONTACT[1]}">{CONTACT[0]}</a>'
     doc.add(t="front", html=f"""<section class="titlepage" id="front"><h1>{meta['title']}</h1>
-<div class="meta">{meta['author']}</div><div class="meta links">{links_html}</div></section>""",
-            md=f"# {meta['title']}\n\n**{meta['author']}**\n\n" + " · ".join(f"[{lab}]({u})" for lab, u in AUTHOR_LINKS) + "\n",
-            pdf=[meta["title"], meta["author"]], pdf_links=AUTHOR_LINKS)
+<div class="meta subtitle">{PROJECT_TITLE}</div>
+<div class="meta">{meta['author']}</div><div class="meta links">{links_html}</div><div class="meta small">{SOURCE_FOOTER}</div></section>""",
+            md=(f"# {meta['title']}\n\n*{PROJECT_TITLE}*\n\n**{meta['author']}**\n\n" + " · ".join(f"[{lab}]({u})" for lab, u in AUTHOR_LINKS)
+                + f" · Contact: [{CONTACT[0]}]({CONTACT[1]})\n\n{SOURCE_FOOTER}\n"),
+            pdf=[meta["title"], PROJECT_TITLE, meta["author"]], pdf_links=AUTHOR_LINKS + [CONTACT], pdf_foot=SOURCE_FOOTER)
 
 
 def doc_inline(doc, text):

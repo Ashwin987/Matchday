@@ -623,6 +623,71 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
 
 ---
 
+## v5: OVR v3 (key measures, game scale vs the position average), key measures across the app, bargains contract filter, About and source footer
+
+### Key measures and OVR v3 (descriptive rating; key measures, equal weights and scale set before results)
+
+- config/key_measures_v1.json (settings 0e81104e…, file 241fa668…) and config/ovr_v3.json (settings 6fc14dc8…, file 1abb41e2…) were committed
+  together in 0de3cca before any OVR v3 value was computed. src/ovr_v3.py checks both hashes and reproduces every saved key-measure value
+  exactly where one exists.
+- OVR v3 = round(75 + 8 × composite), clamped to 55–97; composite = mean of z × r × m/(m+900) over the key measures (risk measures
+  flipped), rescaled to mean 0 and SD 1 among the regulars (900+ minutes) of the same group and season; 2026-27 uses the 2025-26 regulars.
+  Goalkeepers' goals prevented uses its pooled reliability: pooled over 17 keepers its halves correlate −0.19, so its reliability is 0 and
+  it adds nothing. 90% ranges from 200 match-bootstrap draws.
+- Regulars' OVR has mean 75.0 ± 0.1 and SD 7.5–8.1 in every group in 2024-25 and 2025-26. Split-half reliability: GK 0.64, CB 0.75,
+  FB 0.80, DM/CM 0.84, AM 0.86, W 0.90, ST 0.72. Spearman with PAR per 90 (2025-26): GK 0.39, CB 0.54, FB 0.36, DM/CM 0.72, AM 0.59,
+  W 0.62, ST 0.35. Full tables in the report (OVR v3 section).
+- **Amendment 1 (post-hoc), config/ovr_v3_amendment_1.json** (settings 179b1e07…, file f006c45e…), committed alone in 149acca before
+  recomputing. Seven regulars (five centre-backs, two strikers) had fewer than 20 aerial duels, so the aerial measures have no value. The
+  player_id join to the duel model's outputs was checked first (every duel appears for both players; counts equal the event data's), so the
+  gaps are genuine. OVR v3 had counted them as average; under the amendment a missing key measure is left out, the card and Analyst view
+  say "based on N of M key measures", and at least 4 key measures are needed ("Not enough data for an overall rating" otherwise). 10 units,
+  all goalkeepers with under 150 minutes, have no rating; 230 units are rated on fewer than all their key measures. Affected regulars
+  (before → after): Cresswell 76 → 76, Stephens 73 → 73, Bree 66 → 62, Igor Julio 69 → 66, Lindelöf 70 → 68, Armstrong 64 → 62,
+  Hwang 61 → 59; 20 further regulars in the same groups move by one or two points because the reference mean and SD change. No named
+  player changes. Pre-amendment outputs are kept in data/ovr_v3/pre_amendment_1/.
+
+### App
+
+- OVR v3 replaces OVR on cards, the Players table, Compare, Transfer Room, bargains, hidden gems, club pages, the Hub, the card gallery and
+  summaries; OVR v2 and its amendment appear only on /models and in the report. The on-ball value rating stays in Analyst view.
+- Card bars are the position's key measures on the 75 scale with the value printed; the Players table's default columns are the key
+  measures ("show all" adds the other used measures); Compare shows key measures first ("leads on X of N key measures") with the rest
+  collapsed; strengths and risks come from key measures only. Summaries regenerated from the key measures: 759 of 764 differ from v4.3.
+  Game cards re-rendered to reports/cards/v5/ (491).
+- Transfer Room, bargains and hidden gems: "How the overall rating is calculated" (/models#m-positions) and an OVR column. Bargains:
+  "Contract until" column and filter (Expires 2027 / 2028 / 2029 / 2030+, Within 12 months, All), combined with the age filter and the
+  wages toggle, kept in the URL, sortable.
+- About: the "Tools and assistance" line removed (app and report); mailto contact and the project title "Matchday: Player Value and System
+  Fit in the Premier League" on /about and the report title page; the source footer on every page, the game cards, both READMEs and the
+  report title page. Remaining placeholders: only [URL] and [DATE] in the report's WhoScored terms sentence.
+- Limitation added to /models and the report: event data cannot see a defender's positioning, recovery pace or the danger he prevents
+  before it becomes an action, so centre-backs on dominant teams (e.g. Saliba, van de Ven) can rate lower than their reputation.
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 767 passed, 0 failed (7 min 23 s). New: tests/test_v5.py (27 tests).
+  Changed, because they check behaviour v5 intentionally changed (none checks a frozen model output; the OVR values they now read are
+  the new app/data/ovr_v3 outputs): tests/test_app_v3.py::test_player_overview_sentences (summaries from the v5 file);
+  tests/test_app_v31.py::test_nav_order_and_footer (Methods added to the footer); tests/test_app_v31.py::test_about and
+  tests/test_app_v32.py::test_about_page_content (footer, mailto and title instead of placeholders; placeholders and the tools line must be
+  absent); tests/test_app_v33.py::test_compare_three_players (leads counted on key measures), ::test_players_table_filters (default
+  columns = key measures), ::test_ovr_explained (OVR v3 value and percentile); tests/test_app_v34.py::test_small_pool_values_only (card bars
+  are key measures against the 2025-26 reference) and ::test_ovr_follows_the_pool_rule (version "v3");
+  tests/test_report.py::test_structure_abstract_and_placeholders (tools placeholder absent; project title and mailto on the title page) and
+  ::test_homepage_assets_local_and_reduced_motion (source footer); tests/test_v42.py (two tests) and tests/test_v43.py (two tests): the app
+  OVR is OVR v3 with key-measure rows. One code fix found by the old tests: the OVR rule text names "the key measures for his position".
+- **Hashes:** src/final_audit_hashes.py is the official audit (the ad-hoc whole-tree "before" snapshot started at the beginning of v5 was
+  stopped unfinished and is not used). Registered rules 27/27 (new: config/key_measures_v1.json, config/ovr_v3.json, config/ovr_v3_amendment_1.json), amendments 4/4,
+  registered outputs 1,307/1,307 (new: the data/ovr_v3 manifest), references 19/19, input snapshots 48,598/48,615 (the same 17 as in M2:
+  snapshots of inputs taken before earlier steps ran). 0 frozen or model outputs changed.
+- **Browser pass** (python app/screens_v5.py; reports/app_screens/v5/): Saliba, Haaland, Brobbey, Raya, Wharton and Saka (card and
+  Overview, Compare, All measures), the Players table for every position, Transfer Room, bargains (all, and contract 2028 with age up to
+  25), /models#m-positions, /about and the home page, at 1440 and 390 px in Scout and Analyst: 124 loads, 0 problems, 0 console errors,
+  0 external requests; the source footer on every page.
+
+---
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.
@@ -637,6 +702,7 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
 - **No player clearly changes once game state is accounted for.** After the false-discovery-rate correction (post-hoc), no player's shift survives.
 - **Single manager changes cannot be judged.** Once match-to-match noise and the ratings' own uncertainty are counted, no style change is clear; four changes have too few matches to judge.
 - **OVR is a descriptive rating.** Its weights are a design choice set before results, not estimated; it is not a prediction of value. Amendment 1 (v4.3) is post-hoc: written after the OVR v2 results, adopted per group by a rule fixed before it was computed.
+- **OVR v3 (v5) is descriptive too.** Key measures, equal weights and the 75-centred scale are design choices set before results. A missing key measure is left out (amendment 1, post-hoc). Event data cannot see a defender's positioning, recovery pace or the danger he prevents before it becomes an action, so centre-backs on dominant teams (e.g. Saliba, van de Ven) can rate lower than their reputation.
 - **Goalkeepers: shot-stopping isn't included.** Over one season, differences between keepers are smaller than the noise (the between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26), so the shrinkage sets shot-stopping to 50 for every keeper. The rating covers distribution, claiming and errors; goals prevented is shown separately with its 90% range and "noisy over one season". Goalkeepers keep OVR v2 (amendment 1's split-half reliability was not estimable).
 - **Centre-back ratings and team context.** OVR v2's aerial and box defending counted actions per 90, which favours defenders in deep teams. Amendment 1 (post-hoc, v4.3) uses only context-free defending measures and was adopted for centre-backs, but Saliba still rates 35 (Senesi 86), so his low rating is not only a volume effect.
 - **The striker rating tracks overall value only loosely; use it alongside npxG and points above replacement.** Its rank correlation with PAR per 90 is 0.32 (2025-26), and its split-half reliability (0.50) is no better than the old rating's. Strikers keep OVR v2 (amendment 1's reliability, 0.56, was below 0.60).

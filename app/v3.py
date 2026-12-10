@@ -168,8 +168,9 @@ class V3:
             self.scout31 = pd.read_parquet(pr / "scout_summaries_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             s42 = APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet"   # v4.2: the same rule re-applied with OVR v2
             s43 = APP / "data" / "ovr_v43" / "scout_summaries_v43.parquet"  # v4.3: with the adopted OVR per group
-            if s43.exists() or s42.exists():
-                self.scout31 = pd.read_parquet(s43 if s43.exists() else s42).set_index(["season", "player_id", "team_id"]).sort_index()
+            s5 = APP / "data" / "ovr_v3" / "scout_summaries_v5.parquet"     # v5: from the key measures, with OVR v3
+            if s5.exists() or s43.exists() or s42.exists():
+                self.scout31 = pd.read_parquet(s5 if s5.exists() else s43 if s43.exists() else s42).set_index(["season", "player_id", "team_id"]).sort_index()
             self.cards31 = pd.read_parquet(pr / "card_attributes_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.units31 = pd.read_parquet(pr / "unit_metrics_v31.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
             self.stories31 = json.loads((pr / "story_picks.json").read_text(encoding="utf-8"))
@@ -754,6 +755,48 @@ def risk_tag(r: dict, season: str | None = None) -> dict:
     return {"tags": tags or ["No big risk flag"], "flagged": bool(tags), "cut": cut, "metrics": [d["metric"] for d in rk if d["percentile"] >= cut]}
 
 
+KEY_BLOCKS_RULE = ("Bars: the key measures for his position (config/key_measures_v1.json), each on the OVR scale: 75 + 8 x z against regular "
+                   "players of his position (75 = average; between 55 and 97), with his value printed. Risk measures are flipped (higher bar = fewer).")
+
+
+def key_blocks(season: str, pid: int, tid: int, g: str) -> list | None:
+    """v5: one bar per key measure: 75 + 8 z (unshrunk, risk flipped), clamped 55-97, with the value printed."""
+    import v33 as _v33
+    D = _v33.v3data()
+    k = (season, int(pid), int(tid))
+    if D is None or k not in D["O"].index:
+        return None
+    o = D["O"].loc[k]
+    out = []
+    for i, m in enumerate(D["km"][g]):
+        km, z, v = m["metric"], fnum(o.get(f"k{i}::z")), fnum(o.get(f"k{i}::value"))
+        if z is not None and not math.isfinite(z):                       # SD 0 among regulars: z = 0 (config/ovr_v3.json)
+            z = 0.0
+        if km == "gk_goals_prevented_p90":
+            raw = fnum(o.get("gp_pooled")) if pd.notna(o.get("gp_pooled")) else fnum(o.get("gp_raw_season"))
+            vt = "no data" if raw is None else f"{raw:+.2f} (noisy)"
+            if z is None and raw is not None:                           # shrunk to the average (reliability 0): counted as average
+                z, vt = 0.0, f"{raw:+.2f} (noisy; counted as average)"
+        else:
+            vt = ("no data: left out" if D.get("amend") else "no data") if v is None else _v33.fmt(v, km)
+        out.append({"block": _v33.label(km), "short": m["named"], "metric": km, "risk": m["role"] == "risk", "value": v, "value_text": vt,
+                    "rating": None if z is None else int(min(97, max(55, math.floor(75 + 8 * z + 0.5)))), "key_measure": True})
+    return out
+
+
+def ovr_of(season: str, pid: int, tid: int) -> dict:
+    """v5: OVR v3 (with its 90% range) for a list row."""
+    R = srv.store_par().ratings.set_index(["season", "player_id", "team_id"])
+    k = (season, int(pid), int(tid))
+    if k not in R.index:
+        return {"ovr": None, "ovr_lo90": None, "ovr_hi90": None}
+    x = R.loc[k]
+    return {"ovr": fnum(x.ovr), "ovr_lo90": fnum(x.ovr_lo90), "ovr_hi90": fnum(x.ovr_hi90)}
+
+
+OVR_HOW = {"text": "How the overall rating is calculated", "href": "/models#m-positions"}
+
+
 def transfer_rows(tr: dict, signed: list | None = None) -> list:
     out = []
     for r in tr["rows"]:
@@ -769,7 +812,8 @@ def transfer_rows(tr: dict, signed: list | None = None) -> list:
         cn = club_now(r["player_id"], r["team"])
         rng = f", {likely(r['score_lo90'], r['score_hi90'])}" if r["score_lo90"] is not None else ""
         mk = market(r["player_id"])
-        out.append({**r, "initials": initials(r["player_name"]), "photo": photo_url(r["player_id"]), "noun": noun, "risk": risk_tag(r, tr.get("season")),
+        out.append({**r, **ovr_of(r.get("season") or tr.get("season") or "2025-26", r["player_id"], r["team_id"]),
+                    "initials": initials(r["player_name"]), "photo": photo_url(r["player_id"]), "noun": noun, "risk": risk_tag(r, tr.get("season")),
                     "market": mk, "price_note": mk["gems_note"], "club_now": cn["club"], "club_now_source": cn["source"],
                     "form_note": f"2025-26 form at {r['team']}" if cn["club"] != r["team"] else None,
                     "no_forecast": any("no M0 forecast" in f for f in (r["reliability_flags"] or [])),
@@ -798,13 +842,42 @@ def transfer(season: str = "2025-26", age_min: int | None = None, age_max: int |
     signed = []
     rows_all = transfer_rows(tr, signed)
     rows = [r for r in rows_all if age_ok(r["age"], age_min, age_max)]
-    return {**tr, "rows": rows, "n_all": len(rows_all), "age_min": age_min, "age_max": age_max, "signed": signed,
+    return {**tr, "rows": rows, "n_all": len(rows_all), "age_min": age_min, "age_max": age_max, "signed": signed, "ovr_how": OVR_HOW,
             "showing": f"Showing {len(rows)} of {len(rows_all)} hidden gems", "title": GEMS, "list_note": GEMS_NOTE if any(r["price_note"] for r in rows) else None,
             "rule": relabel(tr["rule"]), "banner": banner, "banner_verdict": verdict, "banner_verdict_plain": verdict_word(verdict),
             "banner_analyst": {"diamonds": rc["diamonds"], "non_diamonds": rc["non_diamonds"], "difference": diff, "ci95": ci}}
 
 
-def bargains(age_min: int | None = None, age_max: int | None = None, wages: bool | None = None) -> dict:
+CONTRACT_FILTERS = [("all", "All"), ("2027", "Expires 2027"), ("2028", "Expires 2028"), ("2029", "Expires 2029"), ("2030+", "Expires 2030 or later"),
+                    ("12m", "Within 12 months")]
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def contract_cell(e: dict) -> dict:
+    """v5: 'Contract until' (month and year), 'out of date' or 'not available'; sort key = the expiry date (unknown last)."""
+    exp = e.get("contract_expiry")
+    if not exp:
+        return {"contract_until": "not available", "contract_sort": None, "contract_year": None, "contract_months": None, "contract_known": False}
+    y, mth = int(exp[:4]), int(exp[5:7])
+    if e.get("contract_status") == "contract date out of date":
+        return {"contract_until": "out of date", "contract_sort": None, "contract_year": None, "contract_months": None, "contract_known": False}
+    return {"contract_until": f"{MONTHS[mth - 1]} {y}", "contract_sort": exp, "contract_year": y, "contract_months": e.get("contract_months"),
+            "contract_known": True}
+
+
+def contract_ok(c: dict, f: str | None) -> bool:
+    if f in (None, "", "all"):
+        return True
+    if not c["contract_known"]:
+        return False
+    if f == "12m":
+        return c["contract_months"] is not None and c["contract_months"] <= 12
+    if f == "2030+":
+        return c["contract_year"] >= 2030
+    return str(c["contract_year"]) == f
+
+
+def bargains(age_min: int | None = None, age_max: int | None = None, wages: bool | None = None, contract: str | None = None) -> dict:
     """Bargains (value for money): 'Waiting for market values' until src/bargains.py has run; then a ranked table (DESCRIPTIVE).
     v3.3: total cost = fee + 52 x weekly wage (user setting, default on; wages=False -> fee only), current club, age filter, coverage line."""
     M = market_data()
@@ -837,7 +910,8 @@ def bargains(age_min: int | None = None, age_max: int | None = None, wages: bool
         wage = e.get("annual_wage_gbp")
         total = e["market_value_gbp"] + (wage or 0.0)
         age = fnum(x.age)
-        ranked.append({"player_id": pid, "player_name": x.player_name, "team": x.team, "team_id": int(x.team_id), "group": x.group, "age": age,
+        ranked.append({**ovr_of("2025-26", pid, int(x.team_id)), **contract_cell(e),
+                       "player_id": pid, "player_name": x.player_name, "team": x.team, "team_id": int(x.team_id), "group": x.group, "age": age,
                        "initials": initials(x.player_name), "photo": photo_url(pid), "tier": tier, "par38": e.get("par38"),
                        "fee_gbp": e["market_value_gbp"], "wage_gbp": wage, "total_gbp": total if inc else e["market_value_gbp"], "wage_missing": not wage,
                        "pts_per_10m": vfm, "value_for_money": e.get("value_for_money"), "value_for_money_total": e.get("value_for_money_total"),
@@ -848,11 +922,14 @@ def bargains(age_min: int | None = None, age_max: int | None = None, wages: bool
     ranked.sort(key=lambda r: -(r["pts_per_10m"] if r["pts_per_10m"] is not None else -1e9))
     for i, r in enumerate(ranked, 1):
         r["rank"] = i
-    rows = [r for r in ranked if age_ok(r["age"], age_min, age_max)]
+    contract = contract if contract in dict(CONTRACT_FILTERS) else "all"
+    rows = [r for r in ranked if age_ok(r["age"], age_min, age_max) and contract_ok(r, contract)]
     no_value = [int(p) for p in pool.index if "market_value_gbp" not in M["players"].get(str(int(p)), {})]
     left = [f for f in M.get("flags_table", []) if f["exclude_from_lists"]]
     return {**base, "status": "ready", "rows": rows, "n_ranked": len(ranked), "n_shown": len(rows), "age_min": age_min, "age_max": age_max,
-            "include_wages": inc, "include_wages_default": wages_default(),
+            "include_wages": inc, "include_wages_default": wages_default(), "ovr_how": OVR_HOW,
+            "contract": contract, "contract_filters": [{"value": v, "label": l} for v, l in CONTRACT_FILTERS],
+            "contract_note": "Contract dates as entered with the estimated values; 'Within 12 months' counts from the value date.",
             "showing": f"Showing {len(rows)} of {len(ranked)} ranked players",
             "coverage": f"Ranked among {len(ranked)} players with an estimated value ({len(no_value)} players in the forecast pool have none).",
             "basis": ("Points per £10m of total cost: estimated value + 52 x weekly wage (Salary Sport, gross). A missing wage ranks on the fee alone."
@@ -937,6 +1014,10 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
         card.update({"ovr": fnum(x.ovr), "ovr_lo90": fnum(x.ovr_lo90), "ovr_hi90": fnum(x.ovr_hi90), "low_minutes": bool(x.low_minutes),
                      "ovr_scout": None if pd.isna(x.ovr) else f"Overall {int(x.ovr)}, {likely(x.ovr_lo90, x.ovr_hi90, lambda v: str(int(v)))}.",
                      "blocks": []})                                     # v3.4 (L1): the v2 area ratings are retired
+        import ovr_v2_read as _o2r                                      # v5 amendment 1: coverage / no rating
+        card["coverage"] = _o2r.coverage_text(x.get("n_key"), x.get("n_key_total"))
+        if pd.isna(x.ovr):
+            card["ovr_scout"] = card["no_rating"] = _o2r.NO_RATING + (f" ({card['coverage']})" if card["coverage"] else "")
     if len(sc):
         card["summary"] = sc.iloc[0].scout
         card["summary_template"] = sc.iloc[0].template
@@ -953,7 +1034,11 @@ def player(pid: int, season: str | None = None, view: str = "scout") -> dict:
     import v33 as _v33
     pool_n = int(len(_v33.pool(season, g)))
     small = _v33.small_pool(pool_n)
-    if small:                                                           # v3.4 (L2): too few peers this season -> no bars or ranks on the card
+    kb = key_blocks(season, pid, tid, g)
+    if kb is not None:                                                  # v5: the card bars are the key measures on the 75 scale
+        card["blocks"] = kb
+        card["attributes_rule"] = KEY_BLOCKS_RULE
+    elif small:                                                          # v3.4 (L2): too few peers this season -> no bars or ranks on the card
         card["small_pool_text"] = _v33.small_pool_text(g, pool_n)
         card["summary"] = card["small_pool_text"] + "."
         card.pop("summary_analyst", None)
@@ -1381,7 +1466,7 @@ def card_view(pid: int) -> dict:
     c["photo"] = photo_url(pid)
     c["market_info"] = market(pid)
     c["ovr_scout"] = (f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}." if c["ovr"] is not None
-                      else "No overall rating: too few players of his position with 900+ minutes this season to rank fairly.")
+                      else c.get("no_rating") or "Not enough data for an overall rating.")
     return c
 
 
@@ -1556,8 +1641,8 @@ def register(app, server_module):
         return js(card_view(pid))
 
     @app.get("/v3/bargains")
-    def _bargains(age_min: int | None = None, age_max: int | None = None, wages: int | None = None):
-        return js(bargains(age_min, age_max, None if wages is None else bool(wages)))
+    def _bargains(age_min: int | None = None, age_max: int | None = None, wages: int | None = None, contract: str | None = None):
+        return js(bargains(age_min, age_max, None if wages is None else bool(wages), contract))
 
     @app.get("/v3/departure")
     def _dep(player: int, season: str, team_id: int | None = None, replacement: int | None = None, replacement_season: str | None = None):

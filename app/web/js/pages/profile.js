@@ -74,11 +74,23 @@ export function ovrNote(Pr) {
   if (!Pr || !Pr.ovr) return null;
   const O = Pr.ovr;
   const kids = [h("p", { class: "tiny muted" }, O.card_line)];
+  if (O.ovr != null && O.coverage) kids.push(h("p", { class: "tiny", "data-ovr": "coverage" }, `OVR ${O.coverage}; a missing key measure is left out, not counted as average.`));   // v5 amendment 1
   if (O.gk_note) kids.push(h("p", { class: "tiny", "data-note": "gk" }, O.gk_note));            // v4.3: goalkeeper cards and Analyst view
+  if (O.goals && !O.goals.analyst_only && !analyst()) kids.push(h("p", { class: "tiny", "data-ovr": "goals" }, `${O.goals.text}.`));   // v5: strikers
   if (analyst()) {
     if (O.st_note) kids.push(h("p", { class: "tiny", "data-note": "st" }, O.st_note));         // v4.3: striker cards, Analyst view
     if (O.version_line) kids.push(h("p", { class: "tiny", "data-note": "version" }, [h("strong", {}, `${O.version_name}. `), O.version_line]));
     kids.push(h("p", { class: "tiny" }, O.rule));
+    if (O.keys && O.keys.length) kids.push(h("div", { class: "tw" }, h("table", { class: "tiny", "aria-label": "OVR key measures", "data-ovr": "keys" }, [   // v5: OVR v3
+      h("thead", {}, h("tr", {}, ["Key measure", "His value", "Position average", "z", "Shrinkage", "Contribution (OVR points)"].map((x) => h("th", { style: "text-align:left" }, x)))),
+      h("tbody", {}, O.keys.map((k) => h("tr", {}, [h("td", {}, [k.label, k.risk ? h("span", { class: "muted" }, " (risk: lower is better; flipped)") : null,
+          k.noisy && k.noisy_text ? h("div", { class: "muted" }, k.noisy_text) : null, k.left_out ? h("div", { class: "muted" }, "no value this season (too few duels or actions): left out of OVR") : null]),
+        h("td", {}, k.value_text), h("td", {}, k.average_text),
+        h("td", { style: "text-align:right" }, k.z == null ? "–" : (k.z >= 0 ? "+" : "") + k.z.toFixed(2)),
+        h("td", { style: "text-align:right" }, k.shrink == null ? "–" : `× ${k.shrink.toFixed(2)}`),
+        h("td", { style: "text-align:right" }, k.points == null ? "–" : (k.points >= 0 ? "+" : "") + k.points.toFixed(1))])))])));
+    if (O.formula) kids.push(h("p", { class: "tiny", "data-ovr": "formula" }, [h("strong", {}, "Formula. "), O.formula]));
+    if (O.goals) kids.push(h("p", { class: "tiny", "data-ovr": "goals" }, `${O.goals.text}. ${O.goals.rule}.`));
     if (O.areas && O.areas.length) kids.push(h("table", { class: "tiny", "aria-label": "OVR areas and weights" }, [
       h("thead", {}, h("tr", {}, ["Area", "Weight", "Score (0-100)", "Measures"].map((x) => h("th", { style: "text-align:left" }, x)))),
       h("tbody", {}, O.areas.map((a) => h("tr", {}, [h("td", {}, a.label), h("td", { style: "text-align:right" }, `${a.weight}%`),
@@ -95,16 +107,21 @@ export async function compareView(el, ids, season, onChange) {
   const A = analyst();
   const head = h("tr", {}, [h("th", { scope: "col" }, "Measure"), ...C.players.map((p) => h("th", { scope: "col", class: "num" }, [p.name, p.small_sample ? h("div", { class: "tag risk tiny" }, "small sample") : null,
     p.missing ? h("div", { class: "tiny muted" }, p.note) : null])), A ? h("th", { scope: "col" }, "Reliability") : null]);
-  const body = C.rows.map((r) => h("tr", { class: r.context ? "ctxrow" : "" }, [h("th", { scope: "row" }, [r.label, r.flipped ? h("span", { class: "tiny muted" }, " (higher is bad, bar flipped)") : null,
+  const row = (r) => h("tr", { class: r.context ? "ctxrow" : "" }, [h("th", { scope: "row" }, [r.label, r.flipped ? h("span", { class: "tiny muted" }, " (higher is bad, bar flipped)") : null,
     r.context ? h("span", { class: "tiny muted" }, " (context)") : null]),
     ...r.cells.map((c, i) => h("td", { class: `num${r.leader != null && C.players[i].player_id === r.leader ? " leader" : ""}` }, c ? [h("div", {}, c.value_text),
       pbar({ ...c, label: r.label, context: r.context, flipped: r.flipped })] : "–")),
-    A ? h("td", { class: "tiny" }, r.reliability == null ? "not measured" : r.reliability.toFixed(2)) : null]));
+    A ? h("td", { class: "tiny" }, r.reliability == null ? "not measured" : r.reliability.toFixed(2)) : null]);
+  const keyRows = C.rows.filter((r) => r.key_measure), rest = C.rows.filter((r) => !r.key_measure);   // v5: key measures first, the rest collapsed
+  const body = (keyRows.length ? keyRows : C.rows).map(row);
+  const more = keyRows.length && rest.length ? h("details", { class: "drawer", "data-compare": "rest" }, [h("summary", {}, `Other measures (${rest.length})`),
+    h("div", { class: "tw" }, h("table", { class: "cmp" }, [h("thead", {}, head.cloneNode(true)), h("tbody", {}, rest.map(row))]))]) : null;
   el.replaceChildren(...nn(
     h("p", { class: "callout", style: "font-size:16px" }, C.summary || "No measures to compare."),
     ...C.warnings.map((w) => h("p", { class: "small", style: "color:var(--orange)" }, w)),
     h("p", { class: "small muted" }, C.small_pool_text ? `${C.small_pool_text}. Values only; no leader.` : `${C.note} ${C.pool_text}. Leader per row is highlighted.`),
-    h("div", { class: "tw" }, h("table", { class: "cmp" }, [h("thead", {}, head), h("tbody", {}, body)]))));
+    keyRows.length ? h("h3", { class: "small" }, `Key measures (${keyRows.length})`) : null,
+    h("div", { class: "tw" }, h("table", { class: "cmp", "data-compare": "key" }, [h("thead", {}, head), h("tbody", {}, body)])), more));
   return C;
 }
 

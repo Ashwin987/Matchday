@@ -62,12 +62,18 @@ function ageFilter(st, onChange) {
   return h("div", { class: "row", role: "group", "aria-label": "Age filter" }, [...btns, inp(" Age from ", "age_min"), inp(" to ", "age_max")]);
 }
 const m1 = (v) => (v == null ? "–" : `£${(v / 1e6).toFixed(1)}m`);
+// v5: link to the /models OVR card
+const ovrHow = (o) => (o ? h("p", { class: "small" }, h("a", { href: o.href, "data-link": "ovr-how" }, o.text)) : null);
+const ovrCell = (r) => h("td", { class: "num", title: r.ovr == null ? "" : `90% range ${Math.round(r.ovr_lo90)}–${Math.round(r.ovr_hi90)}` },
+  r.ovr == null ? "–" : h("strong", {}, String(Math.round(r.ovr))));
 
 function bargainRow(r, M) {
   return h("tr", {}, [h("td", { class: "num" }, String(r.rank)),
     h("th", { scope: "row" }, [h("a", { href: `/player/${r.player_id}` }, r.player_name), h("div", { class: "tiny muted" }, M.group_noun[r.group])]),
     h("td", {}, [h("div", {}, r.club_now), r.form_note ? h("div", { class: "tiny muted" }, r.form_note) : null]),
     h("td", { class: "num" }, r.age == null ? "–" : String(Math.round(r.age))),
+    ovrCell(r),
+    h("td", { "data-col": "contract" }, r.contract_known ? r.contract_until : h("span", { class: "muted" }, r.contract_until)),
     h("td", { class: "num" }, r.par38 == null ? "–" : r.par38.toFixed(1)),
     h("td", { class: "num" }, m1(r.fee_gbp)),
     h("td", { class: "num" }, r.wage_missing ? h("span", { class: "tag tiny" }, "wage not available") : m1(r.wage_gbp)),
@@ -77,29 +83,48 @@ function bargainRow(r, M) {
 }
 
 async function bargainsPanel(panel, M, params) {
-  const st = { age_min: params.get("age_min") || "", age_max: params.get("age_max") || "", wages: params.get("wages") };
+  const st = { age_min: params.get("age_min") || "", age_max: params.get("age_max") || "", wages: params.get("wages"), contract: params.get("contract") || "all",
+    sort: params.get("sort") || "", dir: params.get("dir") || "" };
   const body = h("div", { "aria-live": "polite" });
   const draw = async () => {
     const q = new URLSearchParams();
     if (st.age_min) q.set("age_min", st.age_min);
     if (st.age_max) q.set("age_max", st.age_max);
     if (st.wages === "0") q.set("wages", "0");
-    history.replaceState(null, "", `/bargains${q.toString() ? `?${q}` : ""}`);
+    if (st.contract && st.contract !== "all") q.set("contract", st.contract);
+    const qu = new URLSearchParams(q);                                 // the sort lives in the URL only (client-side)
+    if (st.sort) { qu.set("sort", st.sort); if (st.dir) qu.set("dir", st.dir); }
+    history.replaceState(null, "", `/bargains${qu.toString() ? `?${qu}` : ""}`);
     const B = await get(`/v3/bargains${q.toString() ? `?${q}` : ""}`);
     if (B.status !== "ready") {
       body.replaceChildren(...nn(h("div", { class: "callout", role: "status", style: "margin-top:12px" }, [h("strong", {}, B.message), h("p", { class: "small muted" }, analyst() ? B.detail : "Estimated values, contracts and wages have not been entered yet. Until then, players show \"Value not available\".")])));
       return;
     }
     const wages = h("label", { class: "small" }, [h("input", { type: "checkbox", checked: B.include_wages, onchange: (e) => { st.wages = e.target.checked ? null : "0"; draw(); } }), " Include wages"]);
+    const contract = h("label", { class: "small" }, ["Contract ", h("select", { "aria-label": "Contract filter", "data-filter": "contract", onchange: (e) => { st.contract = e.target.value; draw(); } },
+      (B.contract_filters || []).map((o) => h("option", { value: o.value, selected: o.value === (B.contract || "all") }, o.label)))]);
+    const SORT = { ovr: (r) => r.ovr, age: (r) => r.age, contract: (r) => r.contract_sort, pts: (r) => r.pts_per_10m, rank: (r) => r.rank };
+    let rows = B.rows.slice();
+    if (st.sort && SORT[st.sort]) {
+      const f = SORT[st.sort], sgn = st.dir === "desc" ? -1 : 1;
+      rows.sort((a, b) => { const x = f(a), y = f(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return x < y ? -sgn : x > y ? sgn : 0; });
+    }
+    const sortTh = (t, k, num) => h("th", { scope: "col", class: num ? "num" : "", "aria-sort": st.sort === k ? (st.dir === "desc" ? "descending" : "ascending") : "none" },
+      h("button", { type: "button", class: "linkish", "data-sort": k, onclick: () => { st.dir = st.sort === k && st.dir !== "desc" ? "desc" : "asc"; st.sort = k; draw(); } },
+        `${t}${st.sort === k ? (st.dir === "desc" ? " ▼" : " ▲") : ""}`));
+    const heads = [sortTh("#", "rank", true), h("th", { scope: "col" }, "Player"), h("th", { scope: "col" }, "Current club"), sortTh("Age", "age", true), sortTh("OVR", "ovr", true),
+      sortTh("Contract until", "contract", false), ...["PAR/38", "Fee", "Wages a year", B.include_wages ? "Total cost" : "Cost (fee only)"].map((t) => h("th", { scope: "col", class: "num" }, t)),
+      sortTh("Pts per £10m", "pts", true), h("th", { scope: "col" }, "Tier")];
     body.replaceChildren(...nn(
-      h("div", { class: "controls" }, [ageFilter(st, draw), wages]),
+      h("div", { class: "controls" }, [ageFilter(st, draw), wages, contract]),
+      ovrHow(B.ovr_how),
       h("p", { class: "small" }, [h("strong", {}, B.showing), ". ", B.basis]),
       h("p", { class: "small muted" }, `${B.coverage} Sources: ${B.sources.value}; ${B.sources.wage}.`),
       h("p", { class: "small muted" }, `${B.n_left_pl} players with no 2026-27 minutes are not listed (the source lists them at another club; this could be injury).`),
       h("p", { class: "small muted" }, B.young_note),
       analyst() ? h("p", { class: "tiny muted" }, `Tiers: ${Object.entries(B.tiers).map(([k, v]) => `${k} ${v}`).join(", ")}; EUR→GBP ${B.eur_to_gbp} (user setting, ${B.rate_date}). ${B.cost_rule_label || ""}`) : null,
-      h("div", { class: "tw" }, h("table", { class: "btable" }, [h("thead", {}, h("tr", {}, ["#", "Player", "Current club", "Age", "PAR/38", "Fee", "Wages a year", B.include_wages ? "Total cost" : "Cost (fee only)", "Pts per £10m", "Tier"]
-        .map((t, i) => h("th", { scope: "col", class: [0, 3, 4, 5, 6, 7, 8].includes(i) ? "num" : "" }, t)))), h("tbody", {}, B.rows.map((r) => bargainRow(r, M)))])),
+      h("p", { class: "tiny muted" }, B.contract_note || ""),
+      h("div", { class: "tw" }, h("table", { class: "btable" }, [h("thead", {}, h("tr", {}, heads)), h("tbody", {}, rows.map((r) => bargainRow(r, M)))])),
       analyst() && B.left_pl.length ? h("details", { class: "drawer" }, [h("summary", {}, `Not listed (${B.left_pl.length})`), h("ul", { class: "small" }, B.left_pl.map((x) => h("li", {}, `${x.name} (${x.club}): ${x.text}`)))]) : null));
   };
   panel.append(...nn(h("h2", { style: "margin-top:0" }, "Bargains (value for money)"), h("div", { class: "row", style: "gap:8px" }, [verdictChip("DESCRIPTIVE", "Description"), h("span", { class: "small muted" }, "Value for money from our forecast, estimated values (FootballTransfers) and estimated wages (Salary Sport); not validated.")]), body));
@@ -129,6 +154,7 @@ async function gemsPanel(el, season, params, M) {
   let T = await get(`/v3/transfer?${q0()}`);
   el.append(...nn(h("h2", { style: "margin-top:0" }, T.title),
     T.list_note ? h("p", { class: "small", style: "color:var(--gold)" }, T.list_note) : null,
+    ovrHow(T.ovr_how),
     h("div", { class: "callout", role: "note" }, [h("div", { class: "row" }, [verdictChip(T.banner_verdict, T.banner_verdict_plain), h("strong", {}, T.banner)]),
       analyst() ? h("p", { class: "tiny muted" }, `${T.banner_analyst.diamonds.top20}/${T.banner_analyst.diamonds.n_900_next} hidden gems vs ${T.banner_analyst.non_diamonds.top20}/${T.banner_analyst.non_diamonds.n_900_next} others in their position's top 20% next season; difference ${sg(T.banner_analyst.difference, 2)}, 95% [${sg(T.banner_analyst.ci95[0], 2)}, ${sg(T.banner_analyst.ci95[1], 2)}]`) : null]),
     h("p", { class: "small muted" }, analyst() ? `${T.rule} Score: ${T.score} ${T.k_note}. Big-six eligibility uses the CURRENT club (2026-27 rounds 1-10, else the estimated-value source).` : "Young players outside the big six (by their current club), ranked by what our forecast says they would be worth over a fringe player of their position."),

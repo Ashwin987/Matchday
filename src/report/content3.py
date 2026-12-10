@@ -171,6 +171,4 @@ def appendices(doc, P, meta):
             "**Spearman-Brown**: step-up of a half-length reliability to full length ([[eq:sb]]).",
             "**Style axes**: factor scores summarising team style descriptors; **style ratings**: their filtered pre-match states ([[eq:state]]).",
             "**Verdicts**: SUCCESS, FAILURE, NOT TESTABLE (registered tests); EXPLORATORY (not registered); DESCRIPTIVE (no test)."])
-    # F
-    doc.ch("Tools and assistance", "app-f", appendix=True)
-    doc.p("[Describe the tools and assistance used, including AI coding assistants]")
+    # v5: the "Tools and assistance" appendix is removed

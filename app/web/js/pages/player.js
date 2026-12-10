@@ -1,7 +1,7 @@
 import { get } from "../api.js";
 import * as F from "../format.js";
 import { h, legend } from "../svg.js";
-import { analyst, chip, combobox, countUp, fold, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, verdictChip, view } from "../ui.js";
+import { CARD_LINE, analyst, chip, combobox, countUp, fold, keyAttrs, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, verdictChip, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
 import { allMeasures, clubValues, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
@@ -22,8 +22,10 @@ export function gameCard(P, M) {
     h("div", { class: "ph" }, photoSlot({ name: P.name, initials: P.initials, photo: P.photo, col, size: 92 })),
     h("div", { class: "name" }, P.name),
     h("div", { class: "row", style: "justify-content:center;margin-top:6px" }, [P.team ? chip(P.team, P.team_id, col) : null, P.age != null ? h("span", { class: "tag" }, `age ${P.age}`) : null]),
-    c.blocks && c.blocks.length ? h("div", { class: "attrs", role: "list", "aria-label": "Position measures (percentile among regulars of his position)" }, c.blocks.map((b) =>
-      h("div", { class: "attr", role: "listitem" }, [h("b", {}, String(Math.round(b.rating))), b.block, h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(2, b.rating)}%` }))]))) : null,
+    keyAttrs(c.blocks),
+    c.ovr != null ? h("p", { class: "tiny muted", style: "text-align:center;margin:8px 0 0" }, CARD_LINE) : null,
+    c.ovr != null && c.coverage ? h("p", { class: "tiny", style: "text-align:center;margin:4px 0 0", "data-ovr": "coverage" }, `OVR ${c.coverage}.`) : null,   // v5 amendment 1
+    c.ovr == null && c.no_rating ? h("p", { class: "tiny", style: "text-align:center;margin:8px 0 0", "data-ovr": "no-rating" }, c.no_rating) : null,
     c.low_minutes ? h("p", { class: "tiny muted", style: "text-align:center" }, "under 900 minutes: rating is provisional") : null,
     c.small_pool_text ? h("p", { class: "tiny muted", style: "text-align:center" }, c.small_pool_text) : null]);   // v4.2: value, contract, wage -> Contract tab
 }

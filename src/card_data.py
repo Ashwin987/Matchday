@@ -6,6 +6,7 @@ market value if one has been entered (app/data/market/bargains.json). No photos 
 app/web/img/players/<player_id>.(jpg|png|webp) exists; otherwise initials on the club's kit colours.
 """
 import json
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -16,7 +17,8 @@ APP = ROOT / "app"
 IMG = APP / "web" / "img" / "players"
 PHOTO_EXT = (".jpg", ".png", ".webp")
 MIN_MINUTES = 900
-FOOTER = "Data: [DATA SOURCE & LICENCE]"
+FOOTER = ("Data: match event data from WhoScored (Opta). Estimated values: FootballTransfers. Estimated wages: Salary Sport (value date 2026-12-07). "
+          "Independent analysis, not affiliated with or endorsed by any club, league or data provider.")   # v5
 GK_NOTE = ("Shot-stopping isn't included: over one season, differences between keepers are smaller than the noise. "
            "This rating covers distribution, claiming and errors.")     # v4.3: same text as src/ovr_v2_read.GK_NOTE (checked by tests)
 GROUP_NOUN = {"GK": "goalkeeper", "CB": "centre-back", "FB": "full-back", "DM/CM": "central midfielder", "AM": "attacking midfielder",
@@ -69,7 +71,8 @@ def v31_tables():
     CA = pd.read_parquet(d / "card_attributes_v31.parquet").set_index(key).sort_index()
     s42 = APP / "data" / "ovr_v2" / "scout_summaries_v42.parquet"       # v4.2: the v3.1 summary rule re-applied with OVR v2
     s43 = APP / "data" / "ovr_v43" / "scout_summaries_v43.parquet"      # v4.3: with the adopted OVR per group
-    SS = pd.read_parquet(s43 if s43.exists() else s42 if s42.exists() else d / "scout_summaries_v31.parquet").set_index(key).sort_index()
+    s5 = APP / "data" / "ovr_v3" / "scout_summaries_v5.parquet"         # v5: from the key measures, with OVR v3
+    SS = pd.read_parquet(s5 if s5.exists() else s43 if s43.exists() else s42 if s42.exists() else d / "scout_summaries_v31.parquet").set_index(key).sort_index()
     lang = {m["key"]: m.get("plain_name") for m in json.loads((APP / "content" / "plain_language_v3.json").read_text(encoding="utf-8"))["metrics"]}
     cat = json.loads((ROOT / "data" / "positions_v2_1" / "catalogue.json").read_text(encoding="utf-8"))["metrics"]
     new = json.loads((ROOT / "config" / "position_relevance.json").read_text(encoding="utf-8"))["rules"]["new_metrics"]
@@ -81,6 +84,54 @@ def v31_tables():
             return new[m]["label"].replace(" per 90", "")
         return cat[m]["label"].replace(" per 90", "") if m in cat else m
     return CA, SS, names
+
+
+@lru_cache(maxsize=1)
+def v3_tables():
+    """v5: OVR v3 per key measure (app/data/ovr_v3, src/ovr_v3_app.py) and the label map, or None."""
+    d = APP / "data" / "ovr_v3"
+    if not (d / "ovr_v3.parquet").exists():
+        return None
+    O = pd.read_parquet(d / "ovr_v3.parquet").set_index(["season", "player_id", "team_id"]).sort_index()
+    km = json.loads((d / "key_measures_v1.json").read_text(encoding="utf-8"))["rules"]["groups"]
+    lab = json.loads((APP / "content" / "metric_labels.json").read_text(encoding="utf-8"))["metrics"]
+    return O, km, lab
+
+
+def fmt_value(v, e: dict | None) -> str:
+    """same rule as app/v33.fmt"""
+    if v is None:
+        return "no data"
+    if e and e.get("unit") == "pct":
+        return f"{v:.0f}%"
+    a = abs(v)
+    return f"{v:.3f}" if a < 0.1 else f"{v:.2f}" if a < 10 else f"{v:.1f}"
+
+
+def key_blocks(k: tuple, group: str) -> list | None:
+    """v5: one bar per key measure: 75 + 8 z (unshrunk, risk flipped), clamped 55-97, with the value printed (same as app/v3.key_blocks)."""
+    T = v3_tables()
+    if T is None or k not in T[0].index:
+        return None
+    O, km, lab = T
+    o = O.loc[k]
+    num = lambda x: None if x is None or pd.isna(x) else float(x)  # noqa: E731
+    out = []
+    for i, m in enumerate(km[group]):
+        mk, z, v = m["metric"], num(o.get(f"k{i}::z")), num(o.get(f"k{i}::value"))
+        if z is not None and not math.isfinite(z):                   # SD 0 among regulars: z = 0 (config/ovr_v3.json)
+            z = 0.0
+        if mk == "gk_goals_prevented_p90":
+            raw = num(o.get("gp_pooled")) if pd.notna(o.get("gp_pooled")) else num(o.get("gp_raw_season"))
+            vt = "no data" if raw is None else f"{raw:+.2f} (noisy)"
+            if z is None and raw is not None:                       # shrunk to the average (reliability 0): counted as average
+                z, vt = 0.0, f"{raw:+.2f} (noisy; counted as average)"
+        else:
+            vt = fmt_value(v, lab.get(mk)) if v is not None else "no data: left out"
+        out.append({"block": lab[mk]["label"] if mk in lab else mk, "short": m["named"], "metric": mk, "risk": m["role"] == "risk", "value": v,
+                    "value_text": vt, "rating": None if z is None else float(min(97, max(55, math.floor(75 + 8 * z + 0.5)))),
+                    "key_measure": True})
+    return out
 
 
 def market_entry(pid: int, market_file: Path | None = None):
@@ -111,6 +162,10 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
                       for a in json.loads(CA.loc[k].attributes) if a["percentile"] is not None]
         if k in SS.index:
             summary = SS.loc[k].scout
+    import ovr_v2_read                                               # v5 amendment 1: coverage / no rating
+    kb = key_blocks(k, u.group)
+    if kb is not None:                                               # v5: the card bars are the key measures on the 75 scale
+        blocks = kb
     ph = photo_file(pid, img_root)
     fnum = lambda x: None if pd.isna(x) else float(x)  # noqa: E731
     col = clubs.get(int(u.team_id), {"primary": "#4C8DFF", "secondary": "#F2F5FA"})
@@ -119,6 +174,8 @@ def card(pid: int, market_file: Path | None = None, img_root: Path = IMG) -> dic
             "age": int(age.iloc[-1]) if len(age) else None, "colours": {"primary": col["primary"], "secondary": col["secondary"]},
             "ovr": fnum(r.ovr), "ovr_lo90": fnum(r.ovr_lo90), "ovr_hi90": fnum(r.ovr_hi90), "blocks": blocks,
             "onball_ovr": fnum(r.get("onball_ovr")), "ovr_version": r.get("ovr_version"),
+            "coverage": ovr_v2_read.coverage_text(r.get("n_key"), r.get("n_key_total")),        # v5 amendment 1
+            "no_rating": ovr_v2_read.NO_RATING if pd.isna(r.ovr) else None,
             "gk_note": GK_NOTE if u.group == "GK" else None,                 # v4.3
             "summary": summary,
             "photo": f"/web/img/players/{ph.name}" if ph else None, "photo_file": str(ph) if ph else None,

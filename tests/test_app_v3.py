@@ -309,7 +309,7 @@ def test_player_overview_sentences(client, v3):
         if c.get("ovr") is not None:
             assert f"Overall {int(c['ovr'])}, likely between {int(c['ovr_lo90'])} and {int(c['ovr_hi90'])}." == c["ovr_scout"]
         if c.get("summary"):                                       # v3.1: the position-relevance summary (only the group's used metrics)
-            S31 = pd.read_parquet(APP / "data" / "ovr_v43" / "scout_summaries_v43.parquet")  # v4.3: summaries rebuilt with the adopted OVR
+            S31 = pd.read_parquet(APP / "data" / "ovr_v3" / "scout_summaries_v5.parquet")    # v5: summaries rebuilt from the key measures with OVR v3
             k = S31[(S31.season == X["season"]) & (S31.player_id == X["player_id"]) & (S31.team_id == X["team_id"])]
             if len(k):
                 a31 = json.loads(k.iloc[0].analyst)

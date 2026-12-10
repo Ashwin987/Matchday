@@ -292,6 +292,7 @@ def ch7(doc, P):
             "Example position panel (central midfielder, 2025-26): block panels with percentiles against group peers and reliability markers. Data: positions v2.1 metrics.")
     import content6                                                    # v4.2: the overall rating (OVR v2) and the on-ball value rating
     content6.ovr_v2(doc, P)
+    content6.ovr_v3(doc, P)                                            # v5: OVR v3 (key measures, game scale)
     doc.sec("Risk profiles and turnover danger", "risk")
     tc = J(P, "data/turnover_danger/cv_decision.json")
     trl = J(P, "data/turnover_danger/reliability.json")
