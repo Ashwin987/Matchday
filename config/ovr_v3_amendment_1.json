@@ -1,0 +1,28 @@
+{
+ "rules": {
+  "name": "OVR v3 amendment 1: missing key measures are left out, not counted as average",
+  "post_hoc": true,
+  "label": "post-hoc amendment to OVR v3 (written after the OVR v3 results were seen); descriptive rating",
+  "written": "2026-12-10",
+  "amends": {
+   "file": "config/ovr_v3.json",
+   "settings_sha256": "6fc14dc87403c55a5c2317ae7d9b3a9f8f41eda6fb962e26a06894d3c2d75020",
+   "commit": "0de3cca"
+  },
+  "reason": "Seven regulars (five centre-backs, two strikers) have fewer than 20 aerial duels in the unit, so aerial_win_pct and aerial_above_exp_per_duel have no value (the minimum denominator of the positions catalogue, src/positions.py MIN_DEN). OVR v3 counted a missing measure as the position average (z = 0), which rates an unmeasured skill as average. The player_id join to the xDuel outputs (data/positions/duels_aerial.parquet) was checked first: every duel appears for both players and the counts equal the event data's aerial counts for every unit, so the gaps are genuine, not a join error.",
+  "replaces": {
+   "missing": "a key measure that cannot be computed for a unit (no denominator) contributes z_shrunk = 0 (the position average)"
+  },
+  "missing": "a key measure with no value for the unit (no denominator, or below its minimum denominator) is left out: the composite is the mean of the shrunk z's over the key measures he has. A measure that has a value still counts even if its shrunk z is 0 (SD 0 among regulars, or reliability 0 as for goals prevented).",
+  "min_key_measures": 4,
+  "below_min": "no overall rating; shown as 'Not enough data for an overall rating'",
+  "coverage_label": "'based on N of M key measures', shown on the card and in the Analyst view when N < M",
+  "reference": "the regulars' composite mean and SD used for the rescale are recomputed under this rule; regulars below the minimum are left out of the reference",
+  "bootstrap": "the same rule in every draw; a draw with fewer than the minimum number of measures is left out of the 90% range",
+  "contributions": "a measure's contribution in OVR points = per_sd x z_shrunk / N_available / reference SD of the composite",
+  "unchanged": "key measures, reliabilities, reference group, shrinkage, equal weights, scale, goalkeeper goals prevented, uncertainty draws and seed, goals line: as in config/ovr_v3.json",
+  "no_tuning": "nothing else changes; the rule was written before any amended value was computed",
+  "outputs": "data/ovr_v3/ recomputed (pre-amendment outputs copied to data/ovr_v3/pre_amendment_1/); app/data/ovr_v3/"
+ },
+ "settings_sha256": "179b1e07648f29e3b7310244b70a0456b296540fef8a9fc8a86716d618e8caf0"
+}
