@@ -1,0 +1,318 @@
+{
+ "rules": {
+  "name": "Key measures v1",
+  "written": "2026-12-10, before any OVR v3 value was computed",
+  "rule": "The ONLY measures used to judge each position: game-card bars, OVR v3, Players table default columns, Compare default rows, Overview strengths and risks, and Scout summaries. Each is in the group's USED list (data/positions/relevance_final.json); the opponent-touch-adjusted version (per 1,000 opponent touches) where the measure is named that way. Exception: goalkeeper goals prevented is always allowed and always shown with its 90% range and 'noisy'.",
+  "source_matrix": {
+   "file": "data/positions/relevance_final.json",
+   "settings_sha256": "f0b42c1063aa37def92b63e716361f10dc15f50055db4bfe8520da6a07e1051e"
+  },
+  "noisy_always_labelled": [
+   "gk_goals_prevented_p90"
+  ],
+  "groups": {
+   "GK": [
+    {
+     "metric": "gk_goals_prevented_p90",
+     "named": "goals prevented per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": null
+    },
+    {
+     "metric": "gk_cross_claim_rate",
+     "named": "crosses claimed or punched %",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6580673491532395
+    },
+    {
+     "metric": "gk_sweeper_outside_p90",
+     "named": "sweeper actions outside the box per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7680367174150032
+    },
+    {
+     "metric": "gk_long_pcoe_per100",
+     "named": "long-pass completion above expected per 100",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7422402280713924
+    },
+    {
+     "metric": "errors_shot_p90",
+     "named": "errors leading to a shot per 90 (risk)",
+     "role": "risk",
+     "direction": "higher is bad",
+     "reliability": 0.4794595593304545
+    }
+   ],
+   "CB": [
+    {
+     "metric": "aerial_win_pct",
+     "named": "aerial win %",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7002144687390061
+    },
+    {
+     "metric": "aerial_above_exp_per_duel",
+     "named": "aerials won above expected per duel (xDuel)",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7090508445577154
+    },
+    {
+     "metric": "tackles_won_padj",
+     "named": "tackles won per 1,000 opponent touches",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6494275057072607
+    },
+    {
+     "metric": "interceptions_padj",
+     "named": "interceptions per 1,000 opponent touches",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6287011211427573
+    },
+    {
+     "metric": "prog_passes_p90",
+     "named": "progressive passes per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8974282235849479
+    },
+    {
+     "metric": "dribbled_past_p90",
+     "named": "times dribbled past per 90 (risk)",
+     "role": "risk",
+     "direction": "higher is bad",
+     "reliability": 0.5077064129472412
+    }
+   ],
+   "FB": [
+    {
+     "metric": "recoveries_padj",
+     "named": "ball recoveries per 1,000 opponent touches",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8664310968244017
+    },
+    {
+     "metric": "dribbled_past_p90",
+     "named": "times dribbled past per 90 (risk)",
+     "role": "risk",
+     "direction": "higher is bad",
+     "reliability": 0.7069302838986247
+    },
+    {
+     "metric": "prog_carries_p90",
+     "named": "progressive carries per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.9286362853109223
+    },
+    {
+     "metric": "crosses_p90",
+     "named": "crosses per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.9322129728382316
+    },
+    {
+     "metric": "xa_p90",
+     "named": "xA per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6280820768437724
+    },
+    {
+     "metric": "sca_p90",
+     "named": "shot-creating actions per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7036798563393993
+    }
+   ],
+   "DM/CM": [
+    {
+     "metric": "recoveries_padj",
+     "named": "ball recoveries per 1,000 opponent touches",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8291206535352195
+    },
+    {
+     "metric": "tackles_won_padj",
+     "named": "tackles won per 1,000 opponent touches",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7418014324585079
+    },
+    {
+     "metric": "prog_passes_p90",
+     "named": "progressive passes per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.901846336699375
+    },
+    {
+     "metric": "pcoe_per100",
+     "named": "pass completion above expected per 100 (PCOE)",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6491628594524759
+    },
+    {
+     "metric": "gains_p90",
+     "named": "value gained per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8914998444133051
+    },
+    {
+     "metric": "turnover_cost_mid_third_p90",
+     "named": "turnover cost in middle third per 90 (risk)",
+     "role": "risk",
+     "direction": "higher is bad",
+     "reliability": 0.8213911145115975
+    }
+   ],
+   "AM": [
+    {
+     "metric": "xa_p90",
+     "named": "xA per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.830730867512683
+    },
+    {
+     "metric": "sca_p90",
+     "named": "shot-creating actions per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7977330606644318
+    },
+    {
+     "metric": "passes_into_box_p90",
+     "named": "passes into the box per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8505687925124477
+    },
+    {
+     "metric": "npxg_p90",
+     "named": "npxG per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8458850168341071
+    },
+    {
+     "metric": "pv_dribbling_p90",
+     "named": "dribbling value per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.739595095028485
+    },
+    {
+     "metric": "turnover_cost_per100",
+     "named": "turnover cost per 100 (risk)",
+     "role": "risk",
+     "direction": "higher is bad",
+     "reliability": 0.9374755775982245
+    }
+   ],
+   "W": [
+    {
+     "metric": "npxg_p90",
+     "named": "npxG per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6961387549536684
+    },
+    {
+     "metric": "xa_p90",
+     "named": "xA per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6171306780100023
+    },
+    {
+     "metric": "prog_carries_p90",
+     "named": "progressive carries per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.9273245441242236
+    },
+    {
+     "metric": "take_ons_p90",
+     "named": "take-ons attempted per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8946091617256442
+    },
+    {
+     "metric": "sca_p90",
+     "named": "shot-creating actions per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.8444350779713216
+    },
+    {
+     "metric": "turnover_cost_per100",
+     "named": "turnover cost per 100 (risk)",
+     "role": "risk",
+     "direction": "higher is bad",
+     "reliability": 0.8756012808638021
+    }
+   ],
+   "ST": [
+    {
+     "metric": "npxg_p90",
+     "named": "npxG per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6196455750821694
+    },
+    {
+     "metric": "np_shots_p90",
+     "named": "non-penalty shots per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6642864963701945
+    },
+    {
+     "metric": "box_touches_p90",
+     "named": "touches in the opponent box per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.7658594678062377
+    },
+    {
+     "metric": "aerial_above_exp_per_duel",
+     "named": "aerials won above expected per duel (xDuel)",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.602754357969383
+    },
+    {
+     "metric": "high_regains_padj",
+     "named": "high regains per 1,000 opponent touches",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6305577337041334
+    },
+    {
+     "metric": "sca_p90",
+     "named": "shot-creating actions per 90",
+     "role": "strength",
+     "direction": "higher is good",
+     "reliability": 0.6269821686756203
+    }
+   ]
+  }
+ },
+ "settings_sha256": "0e81104e70939fd754fded47e9beb1de5769ebc121ad18565cf938d10de5cd4e"
+}

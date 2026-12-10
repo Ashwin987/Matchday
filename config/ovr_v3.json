@@ -1,0 +1,67 @@
+{
+ "rules": {
+  "name": "OVR v3: key measures on a game scale anchored to the position average",
+  "label": "descriptive rating; equal weights and the scale are design choices set before results",
+  "written": "2026-12-10, before any OVR v3 value was computed",
+  "key_measures": {
+   "file": "config/key_measures_v1.json",
+   "settings_sha256": "0e81104e70939fd754fded47e9beb1de5769ebc121ad18565cf938d10de5cd4e"
+  },
+  "reference": "Same position group and season, players with 900+ minutes for the unit ('regulars'; unit_metrics peer flag). 2026-27 (rounds 1-10) units use the 2025-26 regulars of their group as the reference (measure means and SDs, and the composite rescaling).",
+  "min_regular_minutes": 900,
+  "z": "z = (player value - reference mean) / reference SD (SD with ddof 1); risk measures sign-flipped so higher = better; if the reference SD is 0 or not finite, z = 0.",
+  "shrinkage": {
+   "formula": "z_shrunk = z * r * m / (m + 900)",
+   "k_minutes": 900,
+   "r": "the measure's split-half reliability for the group (relevance_final.json 'reliability'); goalkeeper goals prevented uses its own pooled reliability (below)",
+   "m": "the minutes behind the measure's value (the unit's minutes; for pooled goalkeeper goals prevented, the pooled minutes)"
+  },
+  "missing": "a key measure that cannot be computed for a unit (no denominator) contributes z_shrunk = 0 (the position average)",
+  "weights": "equal weight per key measure",
+  "composite": "composite = mean of the shrunk z's over the group's key measures; rescaled so the reference regulars' composite has mean 0 and SD 1 (ddof 1): c* = (composite - mean_ref) / sd_ref",
+  "scale": {
+   "formula": "OVR v3 = round(75 + 8 * c*), clamped to 55-97",
+   "centre": 75,
+   "per_sd": 8,
+   "floor": 55,
+   "cap": 97,
+   "reading": "position average = 75, +1 SD = 83, +2 SD = 91, cap 97, floor 55"
+  },
+  "goalkeeper_goals_prevented": {
+   "pool": "for a keeper with goalkeeper units in both 2024-25 and 2025-26, goals prevented per 90 is pooled over both seasons' matches (sum of PSxG minus goals conceded over the summed minutes, all clubs); the pooled value is used for both seasons' units. Otherwise (one season only, or 2026-27) the unit's own season value is used.",
+   "shrink": "the value is shrunk toward 0: factor = tau2 / (tau2 + se2), tau2 = max(0, var of the values among reference regulars - mean se2), se2 = the value's match-bootstrap variance; computed per season over that season's regular keepers",
+   "reliability": "pooled split-half reliability: keepers with 900+ minutes in both 2024-25 and 2025-26; their pooled matches sorted by date and split alternately; Pearson r of goals prevented per 90 between halves, Spearman-Brown 2r/(1+r); if r <= 0, the reliability is 0 and the measure contributes 0",
+   "display": "always shown with its 90% range and 'noisy over one season'"
+  },
+  "uncertainty": {
+   "method": "match bootstrap: each unit's matches resampled with replacement; every key measure recomputed and taken through the same steps with the point-estimate reference statistics, r and m held fixed; 90% range = 5th-95th percentile of the draws, rounded and clamped like the rating",
+   "draws": 200,
+   "seed": 20261210
+  },
+  "goals_line": {
+   "groups": [
+    "ST",
+    "AM",
+    "W"
+   ],
+   "shown": "ST in both views; AM and W in Analyst view",
+   "text": "Scoring at this rate ≈ N non-penalty goals a season",
+   "formula": "N = round(npxG per 90 * 34) (unshrunk, the unit's own value)",
+   "average": "an average Premier League striker: ≈ M, M = round(mean npxG per 90 of the reference regular strikers * 34)"
+  },
+  "checks_reported_not_tuned": [
+   "mean and SD of OVR v3 among regulars per position and season",
+   "top 10 per position (2025-26)",
+   "lowest 5 regulars per position (2025-26)",
+   "named players OVR v2 (adopted) / OVR v3 with 90% range: Saliba, Gabriel, van Dijk, Senesi, Guéhi, Humphreys, Rice, Wharton, Bruno, Saka, Haaland, Brobbey, R. Jiménez, Raya, Pickford, Roefs",
+   "split-half reliability per position (as OVR v2: alternating matches, 2024-25 and 2025-26 units with 1,800+ minutes, each half scored against that half's units)",
+   "Spearman correlation with PAR per 90 per position (2025-26 regulars)"
+  ],
+  "no_tuning": "Nothing is changed after seeing results.",
+  "names": {
+   "card_line": "OVR compares him with the average regular in his position (75 = average), using the key measures below."
+  },
+  "outputs": "data/ovr_v3/ (new files only)"
+ },
+ "settings_sha256": "6fc14dc87403c55a5c2317ae7d9b3a9f8f41eda6fb962e26a06894d3c2d75020"
+}
