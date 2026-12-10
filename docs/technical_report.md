@@ -1767,7 +1767,7 @@ The measurement models (xG, xPass, possession value, style ratings) were tested 
 
 ## 11.3 Ethics and data rights
 
-The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's permission. The event data are subject to WhoScored's Terms of Use ([URL], checked [DATE]); value and wage estimates are subject to the terms of FootballTransfers and Salary Sport.
+The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's permission. The event data are subject to WhoScored's Terms of Use (WhoScored's Terms of Use, available on whoscored.com, checked 10 December 2026); value and wage estimates are subject to the terms of FootballTransfers and Salary Sport.
 
 
 # 12 Conclusion and future work
@@ -1930,6 +1930,7 @@ Table 59 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 0de3cca | 2026-12-10 | Key measures + OVR v3 config (before results) |
 | 149acca | 2026-12-10 | OVR v3 amendment 1 config (post-hoc, before recomputing) |
 | 2a66803 | 2026-12-10 | v5: OVR v3 (key measures, game scale vs position average), key measures across the app, bargains contract filter, About and source footer |
+| 4b2514d | 2026-12-10 | Report rebuilt at final commit |
 
 Table 60 is generated from the repository at build time.
 
@@ -2063,6 +2064,6 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Discussion | 2 | app/data/, data/ovr_v2_amend1/ |
+| 11 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 12 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 561 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 564 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

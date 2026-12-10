@@ -57,10 +57,12 @@ def ch10(doc, P):
         f"the striker rating tracks overall value only loosely (rank correlation with PAR per 90 "
         f"{P.v('data/ovr_v2_amend1/checks.json', 'decision/6/par_corr_final', '.2f')}); use it alongside npxG and points above replacement."])
     doc.sec("Ethics and data rights")
+    day = P.rx("docs/data_terms.json", "whoscored_terms/checked", r"^(\d+) ", fmt="d")   # v5: the terms check date (docs/data_terms.json)
     doc.p("The data concern identifiable professional players' public on-field actions. Results are presented as estimates with uncertainty, and "
           "low-reliability measures are hidden from the plain-language view, to reduce the risk of over-interpreting noise about individuals. The data "
           "were collected without bypassing any protection and are not redistributed; publication of player-level outputs requires the data owner's "
-          "permission. The event data are subject to WhoScored's Terms of Use ([URL], checked [DATE]); value and wage estimates are subject to the "
+          f"permission. The event data are subject to WhoScored's Terms of Use (WhoScored's Terms of Use, available on whoscored.com, checked {day} "
+          "December 2026); value and wage estimates are subject to the "
           "terms of FootballTransfers and Salary Sport.")
 
 
