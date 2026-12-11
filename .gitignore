@@ -21,3 +21,4 @@ reports/
 
 # Static export for the public site (src/export_static.py): a build output, never committed
 dist/
+dist_vercel_link/

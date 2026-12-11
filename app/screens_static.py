@@ -240,7 +240,7 @@ def main():
                                                           "const r = e.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && scrollY > 0; }")
                             if name == "about" and loaded:
                                 r["links"] = pg.evaluate("() => [...document.querySelectorAll('#main a')].map((a) => a.getAttribute('href'))"
-                                                         ".filter((h) => /^mailto:|linkedin\\.com|sports-analytics-site/.test(h))")
+                                                         ".filter((h) => /^mailto:|linkedin\\.com|sports-analytics-site|matchday-two-inky/.test(h))")
                             if name.startswith("bargains") and loaded:
                                 r["showing"] = next((ln for ln in txt.splitlines() if ln.startswith("Showing ")), None)
                             res["pages"][f"{name}|{width}|{view}|{how}"] = r

@@ -61,6 +61,7 @@ export async function render(el) {
       h("a", { href: "https://www.linkedin.com/in/ashwin-ramaseshan-a63188201/", target: "_blank", rel: "noopener noreferrer" }, "LinkedIn"), " · ",
       h("a", { href: "https://sports-analytics-site-wine.vercel.app/", target: "_blank", rel: "noopener noreferrer" }, "Sports analytics site"), " · Contact: ",
       h("a", { href: "mailto:ashwin.ramases@gmail.com", "data-link": "contact" }, "ashwin.ramases@gmail.com")]),
+    h("p", {}, [h("strong", {}, "Live site: "), h("a", { href: "https://matchday-two-inky.vercel.app/", "data-link": "live" }, "matchday-two-inky.vercel.app")]),
     h("p", {}, [h("strong", {}, "Cite as: "), "Ramaseshan, A. (2026). ", h("a", { href: "/report" }, "Technical Report: Matchday: Player Value and System Fit in the Premier League"), "."]),
     h("p", { class: "small muted" }, `Version ${show(A.commit, "[VERSION]")} · data ${show(A.data_version, "[DATA VERSION]")} · last updated ${show(A.updated, "[LAST UPDATED]")}`),
   ]));

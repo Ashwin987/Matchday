@@ -81,7 +81,7 @@ def test_tokens_and_contrast():
 
 
 def test_every_stylesheet_uses_tokens_and_no_external_urls():
-    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg|www\.linkedin\.com/in/ashwin-ramaseshan-a63188201/|sports-analytics-site-wine\.vercel\.app/)", re.I)
+    url = re.compile(r"https?://(?!www\.w3\.org/2000/svg|www\.linkedin\.com/in/ashwin-ramaseshan-a63188201/|sports-analytics-site-wine\.vercel\.app/|matchday-two-inky\.vercel\.app/)", re.I)
     for p in (APP / "web").rglob("*"):
         if p.is_file() and p.suffix in (".css", ".js", ".html"):
             t = p.read_text(encoding="utf-8")

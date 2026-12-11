@@ -7,7 +7,7 @@ would change, through a transfer simulator, a hidden-gems list and a value-for-m
 test is scored once on held-out matches. The technical report (on the site at /report) explains the methods, the test results and
 the limits.
 
-Live site: (added after deploy)
+Live site: <https://matchday-two-inky.vercel.app/>
 
 ## Run it locally
 

@@ -383,6 +383,9 @@ VERCEL = {
 }
 
 
+VERCELIGNORE = ".env*\n.vercel\n.gitignore\n.vercelignore\n"
+
+
 def copy_static(dist: Path, out: Out, api: Api):
     web = APP / "web"
     shutil.copytree(web, dist / "web", ignore=shutil.ignore_patterns("index.html", "__pycache__"))
@@ -397,6 +400,7 @@ def copy_static(dist: Path, out: Out, api: Api):
         if f.is_file():
             out.write(f"model-cards/{f.name}", f.read_bytes())
     (dist / "vercel.json").write_text(json.dumps(VERCEL, indent=2) + "\n", encoding="utf-8")
+    (dist / ".vercelignore").write_text(VERCELIGNORE, encoding="utf-8")   # never upload env files or the link folder
 
 
 def tree_stats(dist: Path) -> tuple[int, int]:
@@ -410,9 +414,15 @@ def main(argv=None):
     ap.add_argument("--players", type=int, default=0, help="only the first N players (quick check)")
     a = ap.parse_args(argv)
     dist = Path(a.out)
+    link = None
+    if (dist / ".vercel").is_dir():                                   # the host's project link (vercel link) survives a rebuild
+        link = Path(str(dist) + "_vercel_link")
+        shutil.move(str(dist / ".vercel"), str(link))
     if dist.exists():
         shutil.rmtree(dist)                                           # dist/ is a build output (git-ignored), rebuilt in full
     dist.mkdir(parents=True)
+    if link:
+        shutil.move(str(link), str(dist / ".vercel"))
     t0 = time.time()
     api, out = Api(), Out(dist)
     copy_static(dist, out, api)

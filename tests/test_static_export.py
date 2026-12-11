@@ -158,6 +158,7 @@ def test_static_browser_pass():
     assert all(P[f"models_ovr|{w}|{v}|direct"]["anchor"] for w in (1440, 390) for v in ("scout", "analyst"))
     links = P["about|1440|scout|direct"]["links"]
     assert any(h.startswith("mailto:") for h in links) and any("linkedin" in h for h in links) and any("sports-analytics-site" in h for h in links)
+    assert "https://matchday-two-inky.vercel.app/" in links                     # 9.4: the live site on /about
     F = R["files"]
     assert F["/technical_report.pdf"]["type"] == "application/pdf" and F["/report"]["type"].startswith("text/html")
     assert F["/api/x/search.json.gz"]["status"] == 200 and F["/api/missing.json"]["status"] == 404
