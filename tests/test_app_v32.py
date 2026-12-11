@@ -268,7 +268,7 @@ def test_report_citations():
                   "situation (Robberechts & Davis, 2020; Decroos et al., 2019).",
                   "Published forecasts of how a player will perform after a transfer are few; Dinsdale & Gallagher (2022) is the closest earlier work, "
                   "using a personalised neural network to simulate a player's output at any chosen club.",
-                  "The event data are subject to WhoScored's Terms of Use ([URL], checked [DATE]); value and wage estimates are subject to the terms of "
+                  "The event data are subject to WhoScored's Terms of Use (WhoScored's Terms of Use, available on whoscored.com, checked 10 December 2026); value and wage estimates are subject to the terms of "
                   "FootballTransfers and Salary Sport.", "[CITATION NEEDED]"):
             if s == "[CITATION NEEDED]":
                 assert s not in md

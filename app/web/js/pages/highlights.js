@@ -1,8 +1,10 @@
-import { get } from "../api.js";
+import { get, STATIC } from "../api.js";
 import { h, s, figure, pitchSvg, py, fmt, sgn, CAT } from "../svg.js";
 
 // Animated SVG replay of a player's top 10 actions, each with its full possession (phases v1.5).
 export async function renderHighlights(el, pid, season, option, pen = false, base = null) {
+  // public static site: event-level clips are not published (the local app shows them)
+  if (STATIC) { el.append(h("p", { class: "muted", "data-highlights": "local-only" }, "Event-level highlights are available in the local version.")); return; }
   const H = await get(`/highlights/${pid}?season=${season}${option ? `&option=${option}` : ""}${pen ? "&include_penalties=true" : ""}`);
   const nav = (o, p) => (location.hash = `${base || `#/players/${pid}/highlights`}?season=${season}&option=${o}${p ? "&pen=1" : ""}`);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;   // reduced motion: no animation, each clip is drawn complete
