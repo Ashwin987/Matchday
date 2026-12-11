@@ -76,7 +76,8 @@ v3 API (GET, JSON): `/v3/home`, `/v3/meta`, `/v3/search?q=`, `/v3/hub`, `/v3/sim
 
 ## Rules it follows
 
-- **Local only.** The server binds to `127.0.0.1` (WhoScored terms: local use only). No external fonts, CDNs, analytics or
+- **Local server, static public site.** The server binds to `127.0.0.1`. The public site is a static export of the derived outputs
+  (`src/export_static.py`) with the source credits; the raw match event data (WhoScored/Opta) are not redistributed. No external fonts, CDNs, analytics or
   map tiles; the front end calls only its own origin. Tests fail if a web asset contains an external URL or a request tries
   to open a non-loopback connection. Screenshots use a headless browser whose non-local traffic goes to a dead proxy.
 - **Read-only.** The exports only read frozen model outputs and record the sha256 of every input (`app/data/meta.json`,

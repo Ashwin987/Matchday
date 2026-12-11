@@ -1,6 +1,6 @@
-"""Read-only JSON API and static front end for the tactical platform (local use only).
+"""Read-only JSON API and static front end for the tactical platform (served on 127.0.0.1; the public site is a static export).
 
-    python app/server.py [--port 8765]          binds to 127.0.0.1 only (WhoScored terms: local use)
+    python app/server.py [--port 8765]          binds to 127.0.0.1 only (public site: src/export_static.py; raw event data are not redistributed)
 
 Endpoints (all GET, all read-only): /findings, /teams, /teams/{id}, /players?search=, /players/{id},
 /players/{id}/scouting, /compare?a=&b=&season=, /matches?team=&season=, /matches/{id}, /movers, /models,
