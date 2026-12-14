@@ -1,0 +1,496 @@
+{
+ "rules": {
+  "name": "v6 definitions: pressure situations, tactics, role slots, low-block profile measures, reliability",
+  "written": "2026-12-14, before any v6 value was computed",
+  "data": {
+   "development": [
+    "2024-25",
+    "2025-26"
+   ],
+   "pooled": "all tests and reliability checks pool the two development seasons (760 matches)",
+   "descriptive_only": "2026-27 rounds 1-10 (the 100 matches in data/clean/matches_all.parquet); never used in a test; no 2026-27 match after round 10 is used",
+   "player_key": "player_id (pooled across clubs where a measure is pooled)",
+   "shots": "xg-v1.2 shots (data/model/xg_shots.parquet + xg_v1.2/xg_shot_predictions.parquet); non-penalty = is_penalty false; own goals are not shots",
+   "psxg": "PSxG v2 (data/positions/pred_PSxG.parquet p_used), labelled 'PSxG model test pending'"
+  },
+  "final_tables": {
+   "rule": "league table from data/clean/matches_all.parquet results: 3 points a win, 1 a draw; order by points, then goal difference, then goals scored, then team name",
+   "top_six": "ranks 1-6 of that season's final table",
+   "bottom_six": "ranks 15-20 of that season's final table",
+   "top_half": "ranks 1-10",
+   "bottom_half": "ranks 11-20",
+   "2026-27": "the table after round 10 (all 100 matches), descriptive only"
+  },
+  "clock": "match minute: first half = elapsed minutes; second half = 45 + elapsed minutes after the first-half end (data/game_state timeline, as game_state_players.player_minutes)",
+  "pressure_situations": {
+   "LATE": "his on-pitch minutes from match minute 70 onwards while his team is drawing or trailing (score from data/game_state/timeline.parquet); events at minute >= 70 in those states",
+   "SIX_POINTER": "a match in which both teams are in the bottom six of that season's final table; shown only for players at bottom-six clubs",
+   "VS_TOP_SIX": "a match against an opponent in the top six of that season's final table",
+   "elsewhere": "the comparison is his output in the rest of his minutes (same season scope)",
+   "min_minutes_to_show": 270,
+   "players": "W, AM, ST and DM/CM units (position groups as data/positions/units.parquet) with 900+ pooled development minutes"
+  },
+  "tactics": {
+   "unit": "team-match; formation = formation_main (most minutes) in data/context/team_match_style_v1_2.parquet; style values from the same file",
+   "thresholds": "league percentiles of team-matches within the season (development seasons separately; 2026-27 uses its own 10 rounds, descriptive)",
+   "measures": {
+    "ppda": "ppda (lower = more intense)",
+    "press_height": "press_height_m",
+    "block_height": "block_height_mix_m (the app's block height)",
+    "possession": "possession_share (0-1)",
+    "directness": "directness"
+   },
+   "HIGH_PRESS_433": {
+    "label": "High press 4-3-3",
+    "formations": [
+     "433",
+     "4141",
+     "4231",
+     "4321"
+    ],
+    "formation_note": "4-3-3 and its single-pivot / double-pivot variants (4-1-4-1, 4-2-3-1, 4-3-2-1)",
+    "style": [
+     "ppda <= 33.33rd percentile (most intense third)",
+     "press_height_m >= 66.67th percentile (top third)"
+    ]
+   },
+   "LOW_BLOCK_541": {
+    "label": "Low block 5-4-1",
+    "formations": [
+     "541",
+     "532",
+     "343",
+     "3421",
+     "352",
+     "3412",
+     "3511",
+     "3241",
+     "3142"
+    ],
+    "formation_note": "back five or back three with wing-backs; the event data carries no out-of-possession shape, so a back three is treated as a back five without the ball (its wing-backs drop)",
+    "style": [
+     "block_height_mix_m <= 33.33rd percentile (bottom third)",
+     "possession_share < 0.45"
+    ]
+   },
+   "COUNTER_442": {
+    "label": "Counter 4-4-2",
+    "formations": [
+     "442",
+     "4411",
+     "4222",
+     "41212"
+    ],
+    "formation_note": "4-4-2, 4-4-1-1, 4-2-2-2 and the 4-4-2 diamond",
+    "style": [
+     "possession_share < 0.45",
+     "directness >= 66.67th percentile (top third)"
+    ]
+   },
+   "all_conditions": "a team-match qualifies only if the formation and every style condition hold",
+   "fallback": "if a tactic has fewer than 30 qualifying team-matches in a development season, this is reported and that season's tactic uses the style conditions alone ('style-only')"
+  },
+  "role_slots": {
+   "rule": "a player's slot in a qualifying team-match = his starting lineup position (data/clean/lineups_all.parquet position); substitutes' minutes are not counted for templates. Each slot lists the lineup position codes it takes and the position group(s) a player must belong to (his unit group) to be scored for it.",
+   "HIGH_PRESS_433": [
+    {
+     "slot": "GK",
+     "n": 1,
+     "positions": [
+      "GK"
+     ],
+     "groups": [
+      "GK"
+     ]
+    },
+    {
+     "slot": "CB",
+     "n": 2,
+     "positions": [
+      "DC"
+     ],
+     "groups": [
+      "CB"
+     ]
+    },
+    {
+     "slot": "FB",
+     "n": 2,
+     "positions": [
+      "DL",
+      "DR"
+     ],
+     "groups": [
+      "FB"
+     ]
+    },
+    {
+     "slot": "CM",
+     "n": 3,
+     "positions": [
+      "DMC",
+      "MC",
+      "AMC",
+      "DML",
+      "DMR"
+     ],
+     "groups": [
+      "DM/CM",
+      "AM"
+     ]
+    },
+    {
+     "slot": "W",
+     "n": 2,
+     "positions": [
+      "FWL",
+      "FWR",
+      "AML",
+      "AMR",
+      "ML",
+      "MR"
+     ],
+     "groups": [
+      "W"
+     ]
+    },
+    {
+     "slot": "ST",
+     "n": 1,
+     "positions": [
+      "FW"
+     ],
+     "groups": [
+      "ST"
+     ]
+    }
+   ],
+   "LOW_BLOCK_541": [
+    {
+     "slot": "GK",
+     "n": 1,
+     "positions": [
+      "GK"
+     ],
+     "groups": [
+      "GK"
+     ]
+    },
+    {
+     "slot": "CB",
+     "n": 3,
+     "positions": [
+      "DC"
+     ],
+     "groups": [
+      "CB"
+     ]
+    },
+    {
+     "slot": "WB",
+     "n": 2,
+     "positions": [
+      "DL",
+      "DR",
+      "DML",
+      "DMR"
+     ],
+     "groups": [
+      "FB"
+     ]
+    },
+    {
+     "slot": "CM",
+     "n": 2,
+     "positions": [
+      "DMC",
+      "MC"
+     ],
+     "groups": [
+      "DM/CM"
+     ]
+    },
+    {
+     "slot": "WM",
+     "n": 2,
+     "positions": [
+      "ML",
+      "MR",
+      "AML",
+      "AMR",
+      "AMC",
+      "FWL",
+      "FWR"
+     ],
+     "groups": [
+      "W",
+      "AM"
+     ]
+    },
+    {
+     "slot": "ST",
+     "n": 1,
+     "positions": [
+      "FW"
+     ],
+     "groups": [
+      "ST"
+     ]
+    }
+   ],
+   "COUNTER_442": [
+    {
+     "slot": "GK",
+     "n": 1,
+     "positions": [
+      "GK"
+     ],
+     "groups": [
+      "GK"
+     ]
+    },
+    {
+     "slot": "CB",
+     "n": 2,
+     "positions": [
+      "DC"
+     ],
+     "groups": [
+      "CB"
+     ]
+    },
+    {
+     "slot": "FB",
+     "n": 2,
+     "positions": [
+      "DL",
+      "DR"
+     ],
+     "groups": [
+      "FB"
+     ]
+    },
+    {
+     "slot": "CM",
+     "n": 2,
+     "positions": [
+      "DMC",
+      "MC"
+     ],
+     "groups": [
+      "DM/CM"
+     ]
+    },
+    {
+     "slot": "WM",
+     "n": 2,
+     "positions": [
+      "ML",
+      "MR",
+      "AML",
+      "AMR"
+     ],
+     "groups": [
+      "W",
+      "AM"
+     ]
+    },
+    {
+     "slot": "ST",
+     "n": 2,
+     "positions": [
+      "FW",
+      "AMC"
+     ],
+     "groups": [
+      "ST",
+      "AM"
+     ]
+    }
+   ]
+  },
+  "tactic_fit_measures": {
+   "rule": "per slot: the key measures (config/key_measures_v1.json) of each eligible group plus the style measures below; only measures in the group's USED list (data/positions/relevance_final.json) are used for that group, except gk_goals_prevented_p90 which is left out of fit (noisy)",
+   "style_measures": {
+    "GK": [
+     "gk_launch_share",
+     "gk_prog_passes_p90"
+    ],
+    "CB": [
+     "prog_carries_p90",
+     "clearances_padj",
+     "aerials_won_p90"
+    ],
+    "FB": [
+     "prog_passes_p90",
+     "take_ons_p90",
+     "tackles_won_padj"
+    ],
+    "DM/CM": [
+     "prog_carries_p90",
+     "pv_passing_p90",
+     "interceptions_padj"
+    ],
+    "AM": [
+     "prog_carries_p90",
+     "take_ons_p90",
+     "box_touches_p90"
+    ],
+    "W": [
+     "crosses_p90",
+     "box_touches_p90",
+     "high_regains_padj"
+    ],
+    "ST": [
+     "xa_p90",
+     "prog_carries_p90",
+     "aerials_won_p90"
+    ]
+   },
+   "style_measure_rule": "a listed style measure not in the group's USED list is dropped for that group (reported)"
+  },
+  "low_block_profiles": {
+   "groups": [
+    "DM/CM",
+    "AM"
+   ],
+   "scale": "OVR v3 method (config/ovr_v3.json): z vs the group's regulars (900+ minutes, same season; 2026-27 uses 2025-26 regulars), risk measures flipped, z_shrunk = z * r * m / (m + 900) with r = the group's reliability in relevance_final.json, equal weights, composite rescaled to mean 0 / SD 1 over regulars, score = round(75 + 8 c*), clamped 55-97",
+   "measures": {
+    "TECHNICAL_RETAINER": {
+     "DM/CM": [
+      [
+       "pcoe_per100",
+       "good"
+      ],
+      [
+       "turnover_cost_own_third_p90",
+       "risk"
+      ],
+      [
+       "pv_passing_p90",
+       "good"
+      ]
+     ],
+     "AM": [
+      [
+       "turnover_cost_per100",
+       "risk"
+      ],
+      [
+       "pv_passing_p90",
+       "good"
+      ],
+      [
+       "take_on_success",
+       "good"
+      ]
+     ]
+    },
+    "COUNTER_LAUNCHER": {
+     "DM/CM": [
+      [
+       "prog_passes_p90",
+       "good"
+      ],
+      [
+       "prog_carries_p90",
+       "good"
+      ],
+      [
+       "gains_p90",
+       "good"
+      ]
+     ],
+     "AM": [
+      [
+       "prog_carries_p90",
+       "good"
+      ],
+      [
+       "passes_final_third_p90",
+       "good"
+      ],
+      [
+       "gains_p90",
+       "good"
+      ]
+     ]
+    },
+    "DEFENSIVE_BASE": {
+     "DM/CM": [
+      [
+       "recoveries_padj",
+       "good"
+      ],
+      [
+       "tackles_won_padj",
+       "good"
+      ],
+      [
+       "dribbled_past_p90",
+       "risk"
+      ]
+     ],
+     "AM": [
+      [
+       "high_regains_padj",
+       "good"
+      ],
+      [
+       "recoveries_final_p90",
+       "good"
+      ]
+     ]
+    }
+   },
+   "substitutions": [
+    "turnover cost per 100 in own half: no such measure is USED; DM/CM uses turnover_cost_own_third_p90 (USED, risk); AM uses turnover_cost_per100 (USED, risk) because own-half/own-third turnover cost is not relevant for AM",
+    "take-on success: USED for AM only; not relevant for DM/CM (omitted there)",
+    "pass completion above expected (pcoe_per100): not relevant for AM (omitted there)",
+    "value gained per 90 = gains_p90 (possession value gained on successful actions)",
+    "long-pass completion above expected (pcoe_long_per100): noisy for DM/CM, not relevant for AM; omitted for both",
+    "progressive passes per 90: not relevant for AM; AM uses passes_final_third_p90 (USED)",
+    "recoveries / tackles won per 1,000 opponent touches and times dribbled past: not relevant for AM; AM defensive base uses high_regains_padj and recoveries_final_p90 (both USED)"
+   ],
+   "descriptions": {
+    "TECHNICAL_RETAINER": "keeps the ball under pressure: completes harder passes and gives little away",
+    "COUNTER_LAUNCHER": "moves the ball forward quickly once it is won",
+    "DEFENSIVE_BASE": "wins the ball back and is hard to get past"
+   },
+   "label": "descriptive style profile, not a performance prediction"
+  },
+  "set_pieces": {
+   "deliveries": {
+    "corner": "Pass with qualifier CornerTaken",
+    "free_kick": "Pass with qualifier FreekickTaken or IndirectFreekickTaken",
+    "throw_in_into_box": "Pass with qualifier ThrowIn whose end point (PassEndX, PassEndY qualifiers, 0-100 scale) is inside the opponent penalty area (x >= 83, 21.1 <= y <= 78.9)",
+    "penalties": "excluded everywhere"
+   },
+   "shots": "set-piece shots = non-penalty xg-v1.2 shots with situation 'corner', 'other set piece' or 'direct free kick'",
+   "direct_free_kicks": "shots with situation 'direct free kick'",
+   "xA": "set-piece xA = npxG of set-piece shots he assisted (assist_player_id); a chance created from a set piece = such an assisted shot",
+   "window": "a set-piece phase = the 10 seconds (same period) after a set-piece delivery by the attacking team",
+   "attacking_headers": "Aerial won (outcome successful) by the attacking team's player in the opponent box during his team's set-piece phase",
+   "defending": {
+    "aerials": "Aerial won by the defending team's player inside his own box during an opponent set-piece phase",
+    "clearances": "Clearance by the defending team's player during an opponent set-piece phase",
+    "gk_claims": "Claim or Punch by the defending goalkeeper during an opponent set-piece phase"
+   },
+   "groups": {
+    "TAKERS": "all outfield groups",
+    "TARGETS": "all outfield groups",
+    "DEFENDING": [
+     "CB",
+     "GK",
+     "DM/CM"
+    ]
+   },
+   "team": "team set-piece xG and goals for/against per 90, per corner and per free kick; share of non-penalty goals (own goals excluded) and of npxG from set pieces"
+  },
+  "reliability": {
+   "method": "odd/even-match split-half over the two development seasons pooled: each player's (or team's) development matches sorted by date and alternately assigned; the measure computed in each half; Pearson r across players/teams with 900+ pooled minutes (players) unless a test states another minimum; Spearman-Brown 2r/(1+r); r <= 0 gives reliability 0",
+   "threshold_used": 0.4
+  }
+ },
+ "settings_sha256": "9440e6a559197a69fe1623bbfdb426ba8a44e1a5cec3643bdadf38e1a3ad2bb0"
+}

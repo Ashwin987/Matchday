@@ -1,0 +1,129 @@
+{
+ "registration": {
+  "name": "v6 pre-registration: finishing (multilevel), win probability, clutch value, pressure (multilevel), set pieces, profiles and tactic fit",
+  "status": "registered before any v6 quantity was computed",
+  "registered_before_results": "2026-12-14, before any v6 value was computed",
+  "definitions": {
+   "file": "config/v6_definitions.json",
+   "settings_sha256": "9440e6a559197a69fe1623bbfdb426ba8a44e1a5cec3643bdadf38e1a3ad2bb0"
+  },
+  "data": "2024-25 and 2025-26 pooled for every test and reliability; 2026-27 rounds 1-10 descriptive only",
+  "multilevel_method": {
+   "logistic": "random-intercept logistic models are fitted by maximum likelihood with adaptive Gauss-Hermite quadrature (25 nodes) in numpy/scipy (statsmodels has no maximum-likelihood logistic mixed model with a likelihood-ratio test)",
+   "gaussian": "Gaussian linear mixed models are fitted by maximum likelihood with statsmodels MixedLM (installed, 0.14.2); weights enter by scaling y, X and Z rows by sqrt(weight)",
+   "variance_test": "likelihood-ratio test against the model without the random term; boundary-corrected p: one variance component 0.5*P(chi2_1 > LR); random slope with its covariance vs intercept only 0.5*P(chi2_1 > LR) + 0.5*P(chi2_2 > LR)",
+   "shrunk_estimates": "empirical-Bayes posterior means of the player effects; 90% range = posterior 5th-95th percentiles (quadrature posterior for logistic models; normal posterior for Gaussian models)",
+   "reliability": "split-half as v6_definitions reliability: the model refitted separately on odd and on even matches; Pearson r of the players' shrunk estimates; Spearman-Brown"
+  },
+  "FINISHING": {
+   "data": "all non-penalty shots 2024-25 + 2025-26",
+   "models": {
+    "OUTCOME": "goal ~ logit(xG) + (1 | player)",
+    "EXECUTION": "(PSxG - xG) per shot on target ~ 1 + (1 | player); PSxG v2 labelled 'PSxG model test pending'",
+    "ON_TARGET": "on target ~ logit(xG) + (1 | player)"
+   },
+   "reliability_players": "players with 30+ non-penalty development shots (EXECUTION: 15+ shots on target)",
+   "real_skill_rule": "a skill is real only if the player variance is supported (LRT p < 0.05) AND the pooled split-half reliability of the shrunk estimates >= 0.4",
+   "labels": "only then: OUTCOME -> 'clinical finisher', EXECUTION -> 'strong striker of the ball', each only for players whose 90% range is entirely above 0",
+   "display_units": "OUTCOME and ON_TARGET effects are shown as goals (or shots on target) above expected per 100 shots: 100 * mean over his shots of [p(xG, b) - p(xG, 0)], range from b's 5th and 95th percentiles; EXECUTION in PSxG above xG per shot on target",
+   "context_only": "raw conversion % and goals - npxG are context only",
+   "on_target_vs_expected": "shots on target % minus the mean fixed-part on-target probability of his shots"
+  },
+  "SHOT_SELECTION": {
+   "measure": "npxG per shot (non-penalty)",
+   "rule": "'used' if pooled split-half reliability >= 0.4 (players with 30+ shots); else 'noisy'"
+  },
+  "TEAM_FINISHING": {
+   "measures": "the same three models with a team-season random intercept; goals - npxG; points from finishing above expectation = (non-penalty goals - npxG) * 0.70; goalkeeping = (PSxG faced on target, non-penalty - goals conceded from those shots) * 0.70",
+   "label": "Teams far above expectation usually regress."
+  },
+  "WIN_PROBABILITY": {
+   "rows": "one row per development match per played minute (match minute 0, 1, ..., to the final whistle), home side's point of view; state at the start of the minute",
+   "outcome": "final result (home win / draw / away win)",
+   "full_model": "multinomial logistic regression (sklearn, lbfgs, C = 1e4) on: score difference clipped to [-3, 3] (sd), sd*t, sd*t^2, t, t^2 (t = match minute / 90, capped at 1.1), man advantage clipped to [-2, 2] (ma), ma*t, pre-match strength difference (Elo home - Elo away) / 100 (s), s*(1-t); intercept = home advantage",
+   "baseline": "the same regression on sd, sd*t, sd*t^2, t, t^2 only",
+   "pre_match_strength": "Elo from results of earlier matches only: start 1500 in 2024-25; K = 20; home advantage 60 points in the expectation; at each new season every team regresses 1/3 toward 1500; a team new to the league starts at 1450",
+   "cv": "5-fold, grouped by match (folds = match_id sorted ascending, assigned round-robin)",
+   "metrics": "mean multinomial log loss per row; calibration error = mean over the three outcomes of the expected calibration error (10 equal-width probability bins, weighted by rows)",
+   "keep_rule": "the full model is used only if its log loss is lower than the baseline's in all 5 folds AND its calibration error <= baseline + 0.002 (pooled out-of-fold); otherwise the baseline is used for leverage and the site says so",
+   "final_fit": "the kept model refitted on all development rows"
+  },
+  "LEVERAGE": {
+   "definition": "for a team at a moment (score, minute, players, strengths): L = E[pts | his team scores now] - E[pts | now], E[pts] = 3 P(win) + P(draw) for that team",
+   "events": "every event gets L at its state and minute; minutes get L on the per-minute grid",
+   "weight": "w = L / (mean L over all development team-minutes)"
+  },
+  "CLUTCH_VALUE": {
+   "who": "outfield players with 900+ pooled development minutes",
+   "raw": "weighted per 90 = 90 * sum over his events of w*(npxG + xA) / sum over his on-pitch minutes of w; unweighted = 90 * sum (npxG + xA) / minutes; raw = weighted - unweighted",
+   "shrink": "normal-normal empirical Bayes toward the mean of raw over the players: se^2 = match-bootstrap variance (1000 resamples), tau^2 = max(0, var(raw) - mean(se^2)); shrunk = mean + (raw - mean) * tau^2/(tau^2 + se^2); 90% range = shrunk +/- 1.645*sqrt(tau^2*se^2/(tau^2+se^2)); if tau^2 = 0 every player's clutch value equals the mean and the site says no player differs beyond noise",
+   "reliability": "split-half of raw, reported (descriptive)"
+  },
+  "PRESSURE": {
+   "who": "players with W, AM, ST or DM/CM units and 900+ minutes in those groups (development seasons pooled)",
+   "cells": "player x match x game-state segment (timeline segments: constant score and players within a 15-minute bucket, split at match minute 70); weight = cell minutes / 90",
+   "measures": [
+    "npxg",
+    "xa",
+    "box_touches",
+    "shots",
+    "sca",
+    "prog_actions"
+   ],
+   "measure_definitions": "as positions v2.1 player_match_counts (positions.stage_counts), counted per event: npxG and shots non-penalty (xg-v1.2), xA = npxG of shots he assisted, box touches, shot-creating actions, progressive actions = progressive passes + progressive carries",
+   "response": "the measure per 90 in the cell",
+   "pressure": "cell mean of his team's leverage L on the minute grid, standardised (minute-weighted z over all cells)",
+   "model": "rate ~ pressure_z + minute bucket (6) + opponent pre-match Elo (z) + home + (1 + pressure_z | player), weighted Gaussian LMM, ML",
+   "tests": "per measure: league-wide fixed effect of pressure_z with 90% interval; random-slope variance LRT (mixture p); slope reliability (odd/even matches, models refitted)",
+   "rule": "'differ under pressure' only if the slope variance is supported (p < 0.05) AND slope reliability >= 0.4, per measure",
+   "label": "'performs under pressure' only for a passing measure, and only for players whose slope 90% range is entirely above 0",
+   "no_pass_statement": "Using two seasons and a win-probability model, we found no reliable evidence that players raise their game in high-stakes moments; judge them on their overall output."
+  },
+  "SITUATIONS": {
+   "rule": "LATE, SIX-POINTER and VS TOP SIX panels are descriptive: minutes in the situation, per 90 in vs elsewhere for the six pressure measures, and the difference shrunk as CLUTCH_VALUE (match bootstrap se, normal-normal EB toward the players' mean difference); shown only with 270+ minutes in the situation"
+  },
+  "SET_PIECES": {
+   "measure_rule": "each player measure is used for judgements only if its pooled split-half reliability >= 0.4; else labelled 'noisy'",
+   "player_measures": {
+    "TAKERS": [
+     "set_pieces_taken_p90",
+     "corners_taken_p90",
+     "sp_xa_p90",
+     "sp_xa_per_delivery",
+     "sp_chances_p90",
+     "dfk_shots_p90",
+     "dfk_xg_p90"
+    ],
+    "TARGETS": [
+     "sp_shots_p90",
+     "sp_npxg_p90",
+     "sp_headers_won_opp_box_p90",
+     "sp_goals_p90_shrunk"
+    ],
+    "DEFENDING": [
+     "sp_aerials_won_own_box_p90",
+     "sp_clearances_p90",
+     "sp_gk_claims_p90"
+    ]
+   },
+   "per_delivery_minimum": "per-delivery measures need 20+ deliveries (players and reliability halves: 10+)",
+   "goals_shrunk": "set-piece goals per 90 shrunk as CLUTCH_VALUE (match bootstrap, normal-normal EB toward the group mean)",
+   "team_hypothesis": "bottom-half sides (final-table ranks 11-20) get a larger share of their non-penalty goals and of their npxG from set pieces than top-half sides (ranks 1-10). Statistic per season pool: share_bottom - share_top, share = sum of set-piece goals (xG) / sum of non-penalty goals (npxG) over the group's team-matches; 90% interval by match bootstrap (2000 resamples, matches resampled within season). 'Supported' if the interval lies entirely above 0; 'descriptive (interval includes 0)' otherwise; goals and xG reported separately"
+  },
+  "PROFILES_AND_TACTIC_FIT": {
+   "low_block_profiles": "descriptive only (style); measures listed in v6_definitions before computing",
+   "template": "per tactic and slot: players with 450+ minutes started in that slot in qualifying team-matches (both development seasons); template mean and SD (ddof 1) of each fit measure over those players' pooled development values in the slot's group; the number of players is reported; a slot with fewer than 5 template players is shown as 'too few players'",
+   "fit": "z_k = (x_k - template mean_k) / max(template SD_k, 0.5 * SD_k over the group's regulars); d = sqrt(mean_k z_k^2); fit = round(100 * exp(-d^2 / 2)); 90% range = 5th-95th percentile of fit over 1000 draws of x_k ~ N(x_k, se_k^2) with se_k^2 = (1 - r_k) * var_k(regulars) * 1800 / (m + 900), r_k = the group's reliability, m = his minutes in the unit (seed 6)",
+   "help_hurt": "the 3 measures with the smallest |z| help most, the 3 with the largest |z| hurt most (with direction: above / below the template)",
+   "units": "every (season, player) unit with 450+ minutes whose group is eligible for the slot; a player's tactic fit = his best slot",
+   "label": "Fits this style - describes his style, not a prediction that he will perform better.",
+   "earlier_result": "the earlier system-fit tests (v1-v3) found no reliable evidence that a player's output changes with the system he plays in"
+  },
+  "CONFIRMATORY": {
+   "rule": "FINISHING and PRESSURE are rerun unchanged once 50+ matches of 2026-27 round 11 onwards, or a full extra season, exist",
+   "guard": "src/v6_confirmatory_guard.py (registered here; not run in v6)",
+   "status": "pending"
+  }
+ },
+ "settings_sha256": "7e07114b77a2dff3ce10f1f83da9eb4256ea56d18b56c4916155ed62f68a1324"
+}
