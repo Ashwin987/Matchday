@@ -5,10 +5,11 @@ import { CARD_LINE, analyst, chip, combobox, countUp, fold, keyAttrs, kitStyle, 
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
 import { allMeasures, clubValues, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
+import { finishingPanel, lowblockPanel, pressurePanel, setPiecesTab, tacticFitSection, v6player } from "./v6.js";
 const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
-// PLAYER: tabs Overview / Contract / Highlights / At another club / Compare / All measures (v3.3; Contract v4.2).
-const TABS = [["overview", "Overview"], ["contract", "Contract"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "All measures"]];
+// PLAYER: tabs Overview / Contract / Highlights / At another club / Compare / All measures / Set pieces (v3.3; Contract v4.2; Set pieces v6).
+const TABS = [["overview", "Overview"], ["contract", "Contract"], ["highlights", "Highlights"], ["another", "At another club"], ["compare", "Compare"], ["details", "All measures"], ["setpieces", "Set pieces"]];
 
 export function gameCard(P, M) {
   const col = M.clubs[String(P.team_id)];
@@ -106,6 +107,7 @@ async function overview(el, P, M) {
   } catch (e) { /* no position unit: no profile panel */ }
   const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s) : sectionCard(s)));
   if (secs.length) el.append(...nn(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs)));
+  try { const V = await v6player(P.player_id, P.season); el.append(...nn(finishingPanel(V), pressurePanel(V), lowblockPanel(V))); } catch (e) { /* no v6 data */ }   // v6
   if (!analyst()) el.append(...nn(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges.")));
   if (analyst()) { try { el.append(...nn(gameStatePanel(await get(`/v4/player-gs/${P.player_id}?season=${encodeURIComponent(P.season)}`)))); } catch (e) { /* no v4 data */ } }
 }
@@ -200,7 +202,9 @@ export async function render(el, [pid, tab = "overview"], params) {
       else if (t === "another") {
         await clubValues(node, +pid, M);
         node.append(...nn(h("p", { class: "small" }, [h("a", { href: `/hub?player=${pid}` }, "Try him in the simulator →"), " ", h("a", { href: `/scouting/${pid}` }, "Job and share of the ball at each club (v2) →")])));
+        try { await tacticFitSection(node, +pid, P.season); } catch (e) { /* no v6 data */ }   // v6
       } else if (t === "compare") await compareTab(node, P, M, params);
+      else if (t === "setpieces") await setPiecesTab(node, P);
       else await details(node, P);
       panel.replaceChildren(...nn(node));
     } catch (e) { panel.replaceChildren(...nn(h("p", { class: "err" }, e.message))); }

@@ -1,6 +1,7 @@
 import { get } from "../api.js";
 import { h, s, figure, lines, legend, pitchSvg, L, W, CAT } from "../svg.js";
 import { analyst, meta, kitStyle, chip, sectionTitle, verdictChip } from "../ui.js";
+import { teamV6 } from "./v6.js";
 
 // TEAMS & STYLES (v4): /styles (style map, clusters, manager changes) and /styles/team/<id>?season= (team page).
 // Every number comes from app/data/v4 (src/teams_v4.py and the game-state modules). Scout view uses plain labels only.
@@ -223,6 +224,7 @@ async function teamPage(el, tid, params) {
       h("p", { class: "small" }, ok(T.game_management.npxg_conceded_p90_leading_by_1) ? `When a goal up: ${f(T.game_management.npxg_conceded_p90_leading_by_1)} npxG conceded per 90, against ${f(T.game_management.expected_p90)} expected for those opponents and minutes (${sg(T.game_management.vs_expected_p90)}; lower is better).` : "Never led by one goal for long enough to measure."),
       h("p", { class: "small" }, `Points won after falling behind: ${T.game_management.points_from_losing_positions ?? 0} from ${T.game_management.matches_trailed ?? 0} matches. Points dropped from winning positions: ${T.game_management.points_dropped_from_winning_positions ?? 0} from ${T.game_management.matches_led ?? 0} matches.`),
       analyst() ? h("p", { class: "tiny muted" }, `Minutes a goal up: ${f(T.game_management.minutes_leading_by_1, 0)}. Expected = league npxG conceded per 90 by teams leading by one, by minute bucket, times each opponent's attacking strength (its npxG per 90 / league).`) : null])]));
+  try { const box = h("div", { id: "setpieces" }); await teamV6(box, T.team_id, T.season, ["finishing", "setpieces"]); if (box.childNodes.length) el.append(sectionTitle("Finishing and set pieces", "Finishing and goalkeeping vs expected · set pieces"), box); } catch (e) { /* no v6 data */ }   // v6
   el.append(sectionTitle("Game state", "When they're winning / drawing / losing"),
     h("p", { class: "small muted" }, `Blue: ${T.team}; grey: league average in the same state. Better teams lead more often, so compare each bar with the league bar for the same state.${T.partial ? " 2026-27 has only 10 matches: thin samples." : ""}`),
     stateMultiples(T));

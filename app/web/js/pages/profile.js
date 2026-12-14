@@ -146,7 +146,8 @@ export async function comparePicker(el, P, params) {
 export async function playersTable(el, params) {
   const M = await meta();
   const st = { group: params.get("group") || "DM/CM", season: params.get("season") || "2025-26", age_min: params.get("age_min") || "", age_max: params.get("age_max") || "",
-    sort: params.get("sort") || "par", dir: params.get("dir") || "desc", all: params.get("all") === "1", min900: params.get("min900") !== "0" };
+    sort: params.get("sort") || "par", dir: params.get("dir") || "desc", all: params.get("all") === "1", min900: params.get("min900") !== "0",
+    view6: params.get("view6") || "", tactic: params.get("tactic") || "" };   // v6: "Set-piece specialists" / "Low-block midfielders" views, "Fits tactic" filter
   const holder = h("div");
   const count = h("span", { class: "small muted", "aria-live": "polite" });
   const draw = async () => {
@@ -154,29 +155,61 @@ export async function playersTable(el, params) {
     if (st.age_min) q.set("age_min", st.age_min);
     if (st.age_max) q.set("age_max", st.age_max);
     const T = await get(`/v33/players?${q}`);
+    let L6 = null;
+    try { L6 = await get(`/v6/lists?season=${encodeURIComponent(st.season)}`); } catch (e) { L6 = null; }
+    const x6 = (r) => (L6 && L6.rows[`${r.player_id}:${r.team_id}`]) || {};
+    const ex = [];                                                     // v6 extra columns: {key, label, v(r) -> number|null, t(r) -> text, noisy}
+    if (L6) {
+      const fmt = (v, d) => (v === null || v === undefined ? "–" : Number(v).toFixed(d));
+      if (st.view6 === "setpieces" || (st.all && st.view6 !== "lowblock")) {
+        if (st.view6 === "setpieces" || st.all) for (const c of L6.meta.sp_columns) {
+          if (!T.rows.some((r) => x6(r).sp && c.key in x6(r).sp)) continue;     // only measures relevant to this position (server list)
+          if (!st.all && st.view6 === "setpieces" && c.status !== "used") continue;
+          ex.push({ key: `sp:${c.key}`, label: c.label, noisy: c.status !== "used", v: (r) => (x6(r).sp || {})[c.key] ?? null, t: (r) => fmt((x6(r).sp || {})[c.key], 3) });
+        }
+      }
+      if (st.view6 === "lowblock" || (st.all && ["DM/CM", "AM"].includes(st.group))) for (const c of L6.meta.lowblock_columns)
+        ex.push({ key: `lb:${c.key}`, label: c.label, v: (r) => (x6(r).lowblock || {})[c.key] ?? null, t: (r) => fmt((x6(r).lowblock || {})[c.key], 0) });
+      if (st.all && ["W", "AM", "ST"].includes(st.group)) for (const c of L6.meta.fin_columns)
+        ex.push({ key: `fin:${c.key}`, label: c.label, noisy: c.status === "noisy", v: (r) => (x6(r).fin || {})[c.key] ?? null, t: (r) => fmt((x6(r).fin || {})[c.key], c.key === "npxg_per_shot" ? 3 : c.key === "execution" ? 3 : 1) });
+      if (st.tactic) ex.push({ key: `fit:${st.tactic}`, label: `Fit: ${(L6.meta.tactics.find((t) => t.key === st.tactic) || {}).label}`, v: (r) => ((x6(r).fit || {})[st.tactic] || {}).fit ?? null, t: (r) => fmt(((x6(r).fit || {})[st.tactic] || {}).fit, 0) });
+    }
+    const exMap = new Map(ex.map((c) => [c.key, c]));
+    if (st.view6 === "setpieces" && !exMap.has(st.sort) && exMap.has("sp:sp_xa_p90")) { st.sort = "sp:sp_xa_p90"; st.dir = "desc"; }
+    if (st.view6 === "lowblock" && !exMap.has(st.sort)) { st.sort = "lb:technical_retainer"; st.dir = "desc"; }
+    if (st.tactic && !exMap.has(st.sort)) { st.sort = `fit:${st.tactic}`; st.dir = "desc"; }
     const url = new URLSearchParams({ group: st.group, season: st.season, sort: st.sort, dir: st.dir });
     if (st.age_min) url.set("age_min", st.age_min);
     if (st.age_max) url.set("age_max", st.age_max);
     if (st.all) url.set("all", "1");
     if (!st.min900) url.set("min900", "0");
+    if (st.view6) url.set("view6", st.view6);
+    if (st.tactic) url.set("tactic", st.tactic);
     history.replaceState(null, "", `/player?${url}`);
     const cols = T.columns.filter((c) => st.all || T.default_columns.includes(c.key) || c.key === st.sort);   // the sorted measure is always shown
-    const val = (r, k) => (k === "par" ? r.par : k === "ovr" ? r.ovr : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
-    const rows = T.rows.slice().sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    const val = (r, k) => (exMap.has(k) ? exMap.get(k).v(r) : k === "par" ? r.par : k === "ovr" ? r.ovr : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
+    const fitsMin = L6 ? L6.meta.fits_min : 60;
+    const base = st.tactic ? T.rows.filter((r) => (((x6(r).fit || {})[st.tactic] || {}).fit ?? -1) >= fitsMin) : T.rows;
+    const rows = base.slice().sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
       const c = typeof x === "string" ? x.localeCompare(y) : x - y; return st.dir === "asc" ? c : -c; });
     const th = (k, label, extra = "") => h("th", { scope: "col", class: `num sortable${st.sort === k ? " sorted" : ""}`, "aria-sort": st.sort === k ? (st.dir === "asc" ? "ascending" : "descending") : "none" },
       h("button", { type: "button", class: "ghost small", onclick: () => { if (st.sort === k) st.dir = st.dir === "asc" ? "desc" : "asc"; else { st.sort = k; st.dir = k === "name" || k === "age" ? "asc" : "desc"; } draw(); } },
         [label, extra, st.sort === k ? (st.dir === "asc" ? " ▲" : " ▼") : ""]));
     const table = h("table", { class: "ptable" }, [h("thead", {}, h("tr", {}, [th("name", "Player"), th("age", "Age"), th("minutes", "Minutes"), th("ovr", "OVR"), th("par", "PAR"),
-      ...cols.map((c) => th(c.key, c.label, c.flipped ? " (bar flipped)" : ""))])),
+      ...cols.map((c) => th(c.key, c.label, c.flipped ? " (bar flipped)" : "")), ...ex.map((c) => th(c.key, c.label, c.noisy ? " (noisy)" : ""))])),
     h("tbody", {}, rows.map((r) => h("tr", { class: "rowlink", tabindex: "0", onclick: (e) => { if (!e.target.closest("a")) go(`/player/${r.player_id}?season=${st.season}`); },
       onkeydown: (e) => { if (e.key === "Enter" && !e.target.closest("a")) go(`/player/${r.player_id}?season=${st.season}`); } }, [
       h("th", { scope: "row" }, [h("a", { href: `/player/${r.player_id}?season=${st.season}` }, r.name), h("div", { class: "tiny muted" }, r.team), r.small_sample ? h("span", { class: "tag risk tiny" }, "small sample") : null]),
       h("td", { class: "num" }, r.age == null ? "–" : String(Math.round(r.age))), h("td", { class: "num" }, Math.round(r.minutes).toLocaleString("en-GB")),
       h("td", { class: "num" }, r.ovr == null ? "–" : String(Math.round(r.ovr))),
       h("td", { class: "num" }, r.par == null ? "–" : r.par.toFixed(1)),
-      ...cols.map((c) => { const x = r.cells[c.key] || {}; return h("td", { class: "num" }, [h("div", {}, x.t || "–"), x.b == null ? null : pbar({ bar: x.b, percentile: x.p, label: c.label, context: c.context, flipped: c.flipped })]); })])))]);
-    holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.small_pool_text ? `${T.small_pool_text}: values only, no percentiles` : T.pool_text}. ${T.par_label}.`), h("div", { class: "tw" }, table)));
+      ...cols.map((c) => { const x = r.cells[c.key] || {}; return h("td", { class: "num" }, [h("div", {}, x.t || "–"), x.b == null ? null : pbar({ bar: x.b, percentile: x.p, label: c.label, context: c.context, flipped: c.flipped })]); }),
+      ...ex.map((c) => h("td", { class: "num", "data-v6": c.key }, c.t(r)))])))]);
+    holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.small_pool_text ? `${T.small_pool_text}: values only, no percentiles` : T.pool_text}. ${T.par_label}.`),
+      st.tactic && L6 ? h("p", { class: "small", "data-filter": "tactic" }, `Fits tactic: ${L6.meta.fits_rule}.`) : null,
+      st.view6 === "lowblock" ? h("p", { class: "small muted" }, "Low-block profiles: descriptive style scores (75 = average regular), not performance predictions.") : null,
+      st.view6 === "setpieces" ? h("p", { class: "small muted" }, "Set-piece specialists: reliable set-piece measures relevant to this position. Tick \"show all measures\" to add the noisy ones.") : null,
+      h("div", { class: "tw" }, table)));
     count.textContent = `${rows.length} ${T.plural}`;
   };
   const sel = (label, k, opts) => h("label", {}, [label, h("select", { onchange: (e) => { st[k] = e.target.value; if (k === "group") st.sort = "par"; draw(); } },
@@ -187,7 +220,12 @@ export async function playersTable(el, params) {
   el.append(...nn(h("div", { class: "controls", role: "group", "aria-label": "Filter the players table" }, [
     sel("Position ", "group", ["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"].map((g) => [g, M.group_noun[g]])),
     sel("Season ", "season", [["2024-25", "2024-25"], ["2025-26", "2025-26"], ["2026-27", "2026-27 (rounds 1-10)"]]),
-    num("Age from ", "age_min"), num("to ", "age_max"), tog(" show all measures", "all"), tog(" 900+ minutes only", "min900"), count]), holder));
+    num("Age from ", "age_min"), num("to ", "age_max"), tog(" show all measures", "all"), tog(" 900+ minutes only", "min900"),
+    h("label", {}, ["View ", h("select", { "aria-label": "Players table view", "data-filter": "view6", onchange: (e) => { st.view6 = e.target.value; if (st.view6 === "lowblock" && !["DM/CM", "AM"].includes(st.group)) st.group = "DM/CM"; st.sort = "par"; draw(); } },
+      [["", "Standard"], ["setpieces", "Set-piece specialists"], ["lowblock", "Low-block midfielders"]].map(([v, t]) => h("option", { value: v, selected: v === st.view6 }, t)))]),
+    h("label", {}, ["Fits tactic ", h("select", { "aria-label": "Fits tactic", "data-filter": "tactic", onchange: (e) => { st.tactic = e.target.value; st.sort = "par"; draw(); } },
+      [["", "any"], ["HIGH_PRESS_433", "High press 4-3-3"], ["LOW_BLOCK_541", "Low block 5-4-1"], ["COUNTER_442", "Counter 4-4-2"]].map(([v, t]) => h("option", { value: v, selected: v === st.tactic }, t)))]),
+    count]), holder));
   await draw();
 }
 

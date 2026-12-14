@@ -4,7 +4,10 @@ import { analyst, sectionTitle, verdictChip } from "../ui.js";
 
 // RESULTS: every finding as a plain sentence + verdict word + why it matters, expandable to the Analyst details.
 export async function render(el) {
-  const R = await get("/v3/results");
+  const R0 = await get("/v3/results");
+  let V6 = null;
+  try { V6 = await get("/v6/models"); } catch (e) { V6 = null; }   // v6: only findings that passed their pre-registered test
+  const R = V6 ? { ...R0, findings: [...R0.findings, ...V6.findings] } : R0;
   const A = analyst();
   el.append(h("div", { class: "kicker" }, "Results"), h("h1", {}, "What we found"),
     h("p", { class: "muted" }, `${R.findings.length} findings that passed their test or that two methods agree on. Data: ${R.data_limit}.`),

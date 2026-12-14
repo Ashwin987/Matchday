@@ -686,6 +686,73 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
   25), /models#m-positions, /about and the home page, at 1440 and 390 px in Scout and Analyst: 124 loads, 0 problems, 0 console errors,
   0 external requests; the source footer on every page.
 
+## v6: finishing and pressure (multilevel), win probability and clutch value, set pieces, low-block profiles, tactic fit
+
+### Definitions and pre-registration (written before results)
+
+- config/v6_definitions.json (settings 9440e6a5…, file 6b51cf6b…) and config/v6_prereg.json (settings 7e07114b…, file 554209b9… at
+  fe9c395) were committed in fe9c395 before any v6 value was computed. **Amendment 1** (amendment_1_sha256 314b660a…), committed alone in
+  15877f4 before any Gaussian mixed-model result: statsmodels 0.14.2 is installed but fails to import with scipy 1.17.1, so the Gaussian
+  linear mixed models use an own numpy/scipy profiled-likelihood implementation (src/v6_common.py `lmm`), checked on synthetic data first.
+  No package was installed. Logistic random-intercept models: own maximum likelihood with adaptive Gauss–Hermite quadrature (25 nodes), as
+  registered. Variance tests: boundary-corrected likelihood ratio (0.5·χ²₁; 0.5·χ²₁ + 0.5·χ²₂ for a slope with its covariance).
+- Every test and reliability check pools 2024-25 and 2025-26. 2026-27 rounds 1–10 are shown descriptively only. The confirmatory reruns
+  (finishing and pressure) are registered in src/v6_confirmatory_guard.py and were not run.
+
+### Results
+
+- **Finishing** (19,178 non-penalty shots): goal vs xG (outcome) variance p 0.28, split-half reliability 0 → not a real skill, so the
+  "clinical finisher" label is never shown; on target vs xG p 0.009 but reliability 0.04 → not shown; shot execution (PSxG − xG per shot on
+  target) p 8e-60, reliability 0.72 → real, "strong striker of the ball" for 36 players whose whole range is above 0 (PSxG model test still
+  pending, shown with that note); shot selection (npxG per shot) reliability 0.80 → used. Team level: execution real (p 0.0001,
+  reliability 0.50), outcome and on target not.
+- **Win probability:** multinomial logistic on 76,496 match-minutes (760 matches); full model (score difference, minute, man advantage,
+  pre-match Elo) beat the score-and-minute baseline in log loss in all 5 match-grouped folds (pooled 0.783 vs 0.809) and pooled calibration
+  0.0128 vs 0.0198 → full model kept. Mean leverage 0.623 expected points per team-minute.
+- **Clutch value** (457 players, 900+ minutes): τ² 6.7e-5, raw split-half reliability 0.19 → descriptive; 10 of 457 ranges exclude 0.
+- **Pressure** (274 players, 83,321 player × match × game-state cells): output rises league-wide with pressure for every measure. Players
+  differ (slope variance p < 0.05 and slope reliability ≥ 0.4) for box touches (p 3.5e-5, reliability 0.43; 5 performers), shot-creating
+  actions (p 0.040, 0.88; 71) and progressive actions (p 2.8e-6, 0.57; 9); not for npxG, xA or shots. The fitted intercept–slope
+  correlation for shot-creating actions is +1.00 (at the boundary), so that verdict mostly restates volume; the card, chapter, player
+  panel and Transfer Room list say so. Box touches 0.37 and progressive actions 0.45.
+- **Set pieces:** qualifiers CornerTaken 8,622, free kicks 20,739, throw-ins 29,614 (2,542 into the box), 17,324 CornerAwarded events (one
+  per team per corner), 0 deliveries without an end point. Every player measure has split-half reliability ≥ 0.4 except set-piece goals
+  per 90 (0.32, noisy). Hypothesis: bottom-half sides take 26.9% of their npxG from set pieces vs 23.5% for top-half sides (difference
+  +3.5 points, 90% 1.7 to 5.2) → supported; goals 26.5% vs 23.9% (90% −0.8 to 6.0) → descriptive.
+- **Tactic qualification** (team-matches meeting formation and style / style only): high press 4-3-3 121 / 150 (2024-25) and 121 / 144
+  (2025-26) → full rule; low block 5-4-1 47 / 146 and 56 / 145 → full rule; counter 4-4-2 5 / 139 and 8 / 138 → the registered style-only
+  fallback (also 2026-27: 1 / 41). Templates with too few players (not scored): low block wide midfielder (W 1, AM 3), low block striker
+  (3), counter wide midfielder (AM 2).
+- **Low-block profiles and tactic fit** are descriptive (OVR v3 method; fit 0–100 vs the template with a 90% range). Sanity fits
+  (2025-26, best slot): Saliba 77–82, Rice (high press CM) 74, Xhaka 67–75, Saka (W) 53 high press / 15 counter, Bruno Fernandes 44,
+  Andersen 39–60, Wharton 24–34, Haaland 8–17, Senesi 6–17.
+
+### App
+
+- Player Overview: Finishing (W/AM/ST), Under pressure (clutch value, situation tables for late / six-pointer / vs top six with 270+
+  minutes, the "performs under pressure" tag only on passing measures), Low-block profile (DM/CM, AM). New "Set pieces" tab after All
+  measures (Taking / Attacking / Defending, relevant sections only, noisy measures flagged). "At another club": Tactic fit (best slot per
+  tactic, range, helps / hurts; main position group only).
+- Club page "Set pieces and tactics" (takers, targets, shot pitch chart; most-played tactic, best fits); Teams & styles "Finishing and set
+  pieces". Players table: "Set-piece specialists" and "Low-block midfielders" views, "Fits tactic" filter (fit ≥ 60), finishing columns for
+  W/AM/ST under "show all". Transfer Room and bargains: "Fits tactic" filter and the "Pressure performers" list (passing measures only, top
+  15 per measure with ranges). /models: six v6 cards; /results: only the findings that passed; 14 glossary terms.
+- Fixed while checking: the club page printed "null" under "Where to strengthen" for clubs without a club value (pre-existing; Wolves).
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process on the final code: 800 passed, 0 failed (24 min 8 s).
+  New: tests/test_v6.py (19 tests: configs and hashes, definitions on hand-checked matches and qualifiers, synthetic mixed-model and
+  boundary-p checks, leverage by hand, shrinkage, split-half, qualification, fit score, relevance, label rules, no raw values, API,
+  provenance, frozen files untouched). No existing test was changed.
+- **Hashes:** src/final_audit_hashes.py before and after v6: registered rules 29/29 (new: config/v6_definitions.json,
+  config/v6_prereg.json), amendments 5/5, registered outputs 1,307/1,307, references 19/19, input snapshots 48,598/48,615 (the same 17 as
+  in M2, identical lists before and after). 0 frozen or model outputs changed; OVR v3, key measures, PAR and club value untouched.
+- **Browser pass** (python app/screens_v6.py; reports/app_screens/v6/): Haaland, Bruno Fernandes, Saka, Wharton, Xhaka, Andersen and
+  Saliba (Overview, Set pieces, At another club), Wolves and Arsenal (club and Teams & styles pages), the Players table views and filters,
+  Transfer Room and bargains with the tactic filter, /models and /results, at 1440 and 390 px in Scout and Analyst: 132 loads, 0 problems,
+  0 console errors, 0 external requests.
+
 ---
 
 ## Known limitations
@@ -706,3 +773,4 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
 - **Goalkeepers: shot-stopping isn't included.** Over one season, differences between keepers are smaller than the noise (the between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26), so the shrinkage sets shot-stopping to 50 for every keeper. The rating covers distribution, claiming and errors; goals prevented is shown separately with its 90% range and "noisy over one season". Goalkeepers keep OVR v2 (amendment 1's split-half reliability was not estimable).
 - **Centre-back ratings and team context.** OVR v2's aerial and box defending counted actions per 90, which favours defenders in deep teams. Amendment 1 (post-hoc, v4.3) uses only context-free defending measures and was adopted for centre-backs, but Saliba still rates 35 (Senesi 86), so his low rating is not only a volume effect.
 - **The striker rating tracks overall value only loosely; use it alongside npxG and points above replacement.** Its rank correlation with PAR per 90 is 0.32 (2025-26), and its split-half reliability (0.50) is no better than the old rating's. Strikers keep OVR v2 (amendment 1's reliability, 0.56, was below 0.60).
+- **v6 results are on the development seasons only.** Finishing and pressure confirmatory reruns wait for fresh matches (src/v6_confirmatory_guard.py). Clutch value repeats poorly (reliability 0.19) and is descriptive. The shot-creating-actions pressure verdict reflects volume (intercept–slope correlation at +1). Tactic fit and low-block profiles describe style, not performance; the counter 4-4-2 template uses the style-only fallback.

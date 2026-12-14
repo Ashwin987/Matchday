@@ -1,0 +1,502 @@
+"""App v6 export: view models for finishing, win probability / clutch / pressure, set pieces, low-block profiles and tactic fit
+-> app/data/v6/ (+ meta.json with sha256 of every source and output).
+
+    python app/build_data_v6.py
+
+Inputs: data/v6/* (src/v6_finishing.py, src/v6_pressure.py, src/v6_setpieces.py, src/v6_profiles.py) and the frozen units
+(data/positions/units.parquet) for each player's position group. Every number in the app's v6 panels is read from these files.
+Players by player_id. Nothing outside app/data/v6/ is written.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+import v6_common as c  # noqa: E402
+
+SRC = ROOT / "data" / "v6"
+DST = ROOT / "app" / "data" / "v6"
+SEASONS = ["2024-25", "2025-26", "2026-27"]
+ATTACK = {"W", "AM", "ST"}
+MID_ATT = {"W", "AM", "ST", "DM/CM"}
+TACTIC_LABEL = {"HIGH_PRESS_433": "High press 4-3-3", "LOW_BLOCK_541": "Low block 5-4-1", "COUNTER_442": "Counter 4-4-2"}
+SLOT_LABEL = {"GK": "goalkeeper", "CB": "centre-back", "FB": "full-back", "WB": "wing-back", "CM": "central midfielder", "W": "winger",
+              "WM": "wide midfielder", "ST": "striker"}
+PROFILE_LABEL = {"technical_retainer": "Technical retainer", "counter_launcher": "Counter launcher", "defensive_base": "Defensive base"}
+FITS_MIN = 60                                     # the "Fits tactic" filter: best-slot fit score 60 or more (descriptive)
+
+PRESSURE_LABEL = {"npxg": "npxG", "xa": "xA", "box_touches": "box touches", "shots": "shots", "sca": "shot-creating actions",
+                  "prog_actions": "progressive actions"}
+SITUATION_LABEL = {"late": "Late (minute 70+, drawing or losing)", "six_pointer": "Six-pointers (both teams in the bottom six)",
+                   "vs_top6": "Against the top six"}
+SP_LABEL = {
+    "set_pieces_taken_p90": ("Set pieces taken per 90", "taking"), "corners_taken_p90": ("Corners taken per 90", "taking"),
+    "sp_xa_p90": ("Set-piece xA per 90", "taking"), "sp_xa_per_delivery": ("Set-piece xA per delivery", "taking"),
+    "sp_chances_p90": ("Chances created from set pieces per 90", "taking"), "dfk_shots_p90": ("Direct free-kick shots per 90", "taking"),
+    "dfk_xg_p90": ("Direct free-kick xG per 90", "taking"),
+    "sp_shots_p90": ("Set-piece shots per 90", "attacking"), "sp_npxg_p90": ("Set-piece xG per 90", "attacking"),
+    "sp_headers_won_opp_box_p90": ("Headers won in the opponent box at set pieces per 90", "attacking"),
+    "sp_goals_p90_shrunk": ("Set-piece goals per 90 (shrunk)", "attacking"),
+    "sp_aerials_won_own_box_p90": ("Aerials won in his own box at set pieces per 90", "defending"),
+    "sp_clearances_p90": ("Set-piece clearances per 90", "defending"), "sp_gk_claims_p90": ("Claims and punches at set pieces per 90", "defending"),
+}
+# set-piece sections relevant to each position group (v6_definitions set_pieces.groups)
+SP_SECTIONS = {"GK": ["defending"], "CB": ["taking", "attacking", "defending"], "DM/CM": ["taking", "attacking", "defending"],
+               "FB": ["taking", "attacking"], "AM": ["taking", "attacking"], "W": ["taking", "attacking"], "ST": ["taking", "attacking"]}
+SP_GK_ONLY = {"sp_gk_claims_p90"}
+SP_DEF_OUTFIELD = {"sp_aerials_won_own_box_p90", "sp_clearances_p90"}
+LOWBLOCK_LINES = {"technical_retainer": "keeps the ball under pressure: completes harder passes and gives little away",
+                  "counter_launcher": "moves the ball forward quickly once it is won",
+                  "defensive_base": "wins the ball back and is hard to get past"}
+MEASURE_LABEL = None
+
+
+def plain_keys(text: str) -> str:
+    """Replace measure keys in a definitions note with their labels (no raw keys on pages); '(key)' after a name is dropped."""
+    text = re.sub(r"\s*\(([a-z0-9]+_[a-z0-9_]+)\)", lambda m: "" if m.group(1) in MEASURE_LABEL else m.group(0), text)
+    return re.sub(r"\b[a-z0-9]+_[a-z0-9_]+\b", lambda m: MEASURE_LABEL.get(m.group(0), m.group(0)).lower() if m.group(0) in MEASURE_LABEL else m.group(0), text)
+
+
+def measure_labels() -> dict:
+    p = ROOT / "app" / "content" / "metric_labels.json"
+    d = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    out = {}
+    for k, v in d.get("metrics", {}).items():
+        out[k] = v if isinstance(v, str) else (v.get("label") or v.get("name") or k) if isinstance(v, dict) else k
+    return out
+
+
+def f(x, k=3):
+    if x is None:
+        return None
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if not np.isfinite(x) else round(x, k)
+
+
+def sp_relevant(group: str) -> list:
+    secs = SP_SECTIONS.get(group, [])
+    out = []
+    for m, (_, sec) in SP_LABEL.items():
+        if sec not in secs:
+            continue
+        if m in SP_GK_ONLY and group != "GK":
+            continue
+        if group == "GK" and m not in SP_GK_ONLY and m not in SP_DEF_OUTFIELD:
+            continue
+        out.append(m)
+    return out
+
+
+def cards(Mo, FS, WP, CS, PT, SS, PS, hashes):
+    """/models cards (six-section format, as app/content/model_results_v32.json), glossary entries and /results findings."""
+    preg = hashes["v6_prereg.json"]["settings_sha256"]
+    dfn = hashes["v6_definitions.json"]["settings_sha256"]
+    pend = [Mo["pending"]]
+    amend = ["Amendment 1 (before the Gaussian-model results): Gaussian mixed models fitted with an own numpy/scipy implementation because statsmodels fails to import with the installed scipy."]
+    reg = f"Pre-registration config/v6_prereg.json (sha256 {preg[:12]}…); definitions config/v6_definitions.json (sha256 {dfn[:12]}…)."
+    fm = FS["models"]
+    pr = lambda p: "below 0.001" if p < 0.001 else f"{p:.3f}"  # noqa: E731
+
+    def card(id_, title, verdict, vline, what_s, what_a, how, why, rtext, chart, pl_s, pl_a, read, not_say, lim, measures, method, metric, validation, formula=None):
+        return {"id": id_, "title": title, "verdict": verdict, "verdict_line": vline, "what": {"scout": what_s, "analyst": what_a}, "how": how, "formula": formula,
+                "why": why, "results": {"text": rtext, "metrics": [], "chart": chart}, "players": {"scout": pl_s, "analyst": pl_a, "read": read, "not_say": not_say},
+                "limits": {"text": lim + " " + reg, "pending": pend if id_ in ("v6-finishing", "v6-pressure") else [], "amendments": amend if id_ in ("v6-finishing", "v6-pressure") else []},
+                "summary": {"measures": measures, "method": method, "data": "2024-25 + 2025-26 pooled (2026-27 rounds 1-10 descriptive)", "metric": metric,
+                            "validation": validation, "verdict": verdict},
+                "report_href": "/report#v6", "card_href": f"/models#m-{id_}"}
+    out = []
+    real = [k for k in ("OUTCOME", "EXECUTION", "ON_TARGET") if fm[k]["real"]]
+    out.append(card("v6-finishing", "Finishing (multilevel)", "Passed" if real else "Failed",
+        ("Shot execution passed: players differ in how well they strike the ball, and it repeats. " if fm["EXECUTION"]["real"] else "") +
+        ("Finishing (goals vs xG) did not: " if not fm["OUTCOME"]["real"] else "Finishing passed. ") +
+        ("on two seasons, goals above xG is not a reliable player skill." if not fm["OUTCOME"]["real"] else ""),
+        "Whether a player turns chances into goals better than expected, split into shot selection, finishing, shot execution and hitting the target.",
+        f"Three random-intercept models on {FS['n_shots']:,} non-penalty shots: goal ~ logit(xG) + player; (PSxG − xG) per shot on target ~ player; on target ~ logit(xG) + player.",
+        "Each player gets an effect pulled toward zero by how much evidence he has (shrinkage). A skill counts as real only if the spread between players is supported by a likelihood-ratio test (p &lt; 0.05) and the shrunk estimates repeat across odd and even matches (reliability ≥ 0.4).",
+        "Raw goals minus xG mixes skill with luck. A multilevel model separates the two and says how much of the spread is real.",
+        " ".join(f"{r['model']}: variance test p {r['p'] or '–'}, reliability {r['reliability']} → {r['verdict']}." for r in Mo["finishing"]["rows"]),
+        {"type": "bars", "title": "Split-half reliability of each finishing layer", "items": [{"label": r["model"].split(" (")[0], "value": max(0.0, r["reliability"] or 0), "text": f"{(r['reliability'] or 0):.2f}", "model": r["verdict"] in ("real skill", "used")} for r in Mo["finishing"]["rows"]], "ref": 0.4, "lower_better": False},
+        ["Judge shooters on shot selection and (if it passed) shot execution, not on goals minus xG.", "A 'clinical finisher' label appears only if the finishing test passed; it did not." if not fm["OUTCOME"]["real"] else "Clinical finishers are flagged only where the whole 90% range is above 0."],
+        [f"Labels given: clinical finisher {FS['labels']['n_clinical_finisher']}, strong striker of the ball {FS['labels']['n_strong_striker']}."],
+        "Ranges are 90% posterior ranges. 'Noisy' layers are shown for context only.", "It does not say that a hot streak will continue.",
+        "PSxG v2's model test is pending, so execution is labelled. Shots are pooled over clubs and seasons.", "Finishing, execution, shot selection", "Logistic and Gaussian random-intercept models (ML)", "LRT p, split-half reliability", "Pre-registered rule"))
+    W = Mo["wp"]
+    out.append(card("v6-wp", "Win probability and clutch value", "Passed" if W["kept"] == "full" else "Failed", W["verdict"],
+        "The chance of a win, draw or loss at any minute, and how much a goal at that moment would change a team's expected points (leverage).",
+        "Multinomial logistic regression on score difference, minute, man advantage and pre-match Elo (earlier results only), one row per match-minute.",
+        "Fitted on development matches; compared with a score-and-minute baseline by 5-fold cross-validation grouped by match. Leverage = E[points if his team scores now] − E[points now], with E = 3·P(win) + P(draw). Clutch value = his leverage-weighted (npxG + xA) per 90 minus his usual rate, shrunk toward the average.",
+        "Leverage needs probabilities that know the score, the clock, red cards and team strength.",
+        f"Log loss {W['logloss_full']} (full) vs {W['logloss_baseline']} (baseline), better in {sum(1 for f_ in W['folds'] if f_['full_better'])} of 5 folds; calibration error {W['calibration_full']} vs {W['calibration_baseline']}. Clutch: {CS['statement']} Split-half reliability of raw clutch value {Mo['clutch']['reliability']}.",
+        {"type": "pairs", "title": "Log loss by fold (lower is better)", "items": [{"label": f"Fold {f_['fold']}", "model": {"value": f_["logloss_full"], "text": f"{f_['logloss_full']:.3f}", "label": "full"}, "base": {"value": f_["logloss_baseline"], "text": f"{f_['logloss_baseline']:.3f}", "label": "baseline"}} for f_ in W["folds"]], "lower_better": True},
+        ["Clutch value is descriptive: most ranges include zero."], [f"Mean leverage per team-minute {W['mean_leverage']} expected points."],
+        "A positive clutch value means a larger share of his output came when a goal mattered most.", "It does not say he will do it again: clutch value repeats poorly.",
+        "Team strength is a simple Elo; the model ignores substitutions and in-match momentum.", "Win/draw/loss probability, leverage, clutch value", "Multinomial logistic regression", "Log loss, calibration error", "5-fold match-grouped CV vs baseline"))
+    P = Mo["pressure"]
+    out.append(card("v6-pressure", "Pressure (multilevel)", "Passed" if P["any_pass"] else "Failed",
+        ("Players differ under pressure in: " + ", ".join(P["passing"]) + ".") if P["any_pass"] else P["statement"],
+        "Whether some players raise (or lower) their output when the stakes are high.",
+        f"Weighted linear mixed model per measure on {P['n_cells']:,} player × match × game-state cells ({P['n_players']} attackers and midfielders): rate ~ pressure + minute bucket + opponent Elo + home + player intercept + player slope on pressure.",
+        "Pressure = his team's leverage in that spell, standardised. A player 'differs under pressure' on a measure only if the random-slope variance is supported (LRT, p &lt; 0.05) and the slopes repeat across odd and even matches (reliability ≥ 0.4).",
+        "A random slope per player is the direct test of 'some players respond to pressure differently'.",
+        " ".join(f"{r['measure']}: league effect {r['league_effect']} per SD of pressure (90% {r['lo']} to {r['hi']}), slope variance p {r['p']}, slope reliability {r['reliability']} → {r['verdict']}." for r in P["rows"]),
+        {"type": "interval", "title": "League-wide change per SD of pressure (per 90)", "items": [{"label": r["measure"], "est": r["league_effect"], "lo": r["lo"], "hi": r["hi"], "text": f"{r['league_effect']:+.3f}"} for r in P["rows"]], "ref": 0},
+        ["The Transfer Room shows a 'pressure performers' list only for measures that passed."], ["Slope reliability can look high when slopes track the intercepts through the fitted correlation; the variance test is the binding part of the rule."]
+        + [f"{r['measure']}: the fitted intercept–slope correlation is {r['re_corr']:+.2f} (at the boundary), so its {r['n_performers']} 'performers' are largely the players with high {r['measure']} overall: a scale effect, not a separate pressure skill." for r in P["rows"] if r["verdict"].startswith("differs under pressure") and r["re_corr"] is not None and abs(r["re_corr"]) >= 0.99],
+        "Treat every player's under-pressure numbers as descriptive.", "It does not say pressure has no effect on the league as a whole: see the league-wide effects.",
+        "Cells are short spells, so per-90 rates are noisy; weights are minutes.", "Six attacking output measures", "Weighted linear mixed model, random slopes (ML)", "LRT p, slope reliability", "Pre-registered rule"))
+    H = Mo["setpieces"]["hypothesis"]
+    out.append(card("v6-setpieces", "Set pieces", "Passed" if H["xg"]["verdict"].startswith("supported") or H["goals"]["verdict"].startswith("supported") else "Exploratory",
+        f"xG share: {H['xg']['verdict']}; goals share: {H['goals']['verdict']}.",
+        "Who takes set pieces, who attacks and defends them, and how much teams rely on them.",
+        "Corners (CornerTaken), free kicks (FreekickTaken / IndirectFreekickTaken) and throw-ins into the box; penalties excluded; a 10-second window after each delivery for headers, clearances and claims.",
+        "Each player measure is used for judgements only if its odd/even split-half reliability is at least 0.4. Team test: bottom-half minus top-half share of non-penalty goals (and npxG) from set pieces, 90% interval by match bootstrap.",
+        "Set pieces are a large, separate part of the game that open-play models miss.",
+        f"Bottom half {100 * H['xg']['bottom_half_share']:.1f}% vs top half {100 * H['xg']['top_half_share']:.1f}% of npxG from set pieces (difference {100 * H['xg']['difference']:.1f} points, 90% {100 * H['xg']['lo90']:.1f} to {100 * H['xg']['hi90']:.1f}); goals {100 * H['goals']['bottom_half_share']:.1f}% vs {100 * H['goals']['top_half_share']:.1f}% (90% {100 * H['goals']['lo90']:.1f} to {100 * H['goals']['hi90']:.1f}). Noisy measures: " + (", ".join(r["measure"] for r in Mo["setpieces"]["rows"] if r["status"] == "noisy") or "none") + ".",
+        {"type": "bars", "title": "Split-half reliability of the set-piece measures", "items": [{"label": r["measure"][:28], "value": max(0.0, r["reliability"] or 0), "text": f"{(r['reliability'] or 0):.2f}", "model": r["status"] == "used"} for r in Mo["setpieces"]["rows"]], "ref": 0.4, "lower_better": False},
+        ["Every player page has a Set pieces tab; clubs show takers, targets and a shot map."], [f"Gaps: {SS['gaps']['qualifier_counts']['CornerTaken']} corners taken vs {SS['gaps']['qualifier_counts']['CornerAwarded events']} CornerAwarded events (logged once for each team)."],
+        "Rates are per 90 minutes on the pitch; per-delivery values need 20+ deliveries.", "It does not judge delivery quality beyond the xG of the shots that follow.",
+        "Second phases after 10 seconds are not counted as set pieces.", "Takers, targets, defending; team shares", "Split-half reliability; match bootstrap", "Reliability ≥ 0.4; 90% interval", "Pre-registered rule"))
+    out.append(card("v6-lowblock", "Low-block midfielder profiles", "Exploratory", "Descriptive style scores on the 75 scale; not performance predictions.",
+        "Three scores for central and attacking midfielders: technical retainer, counter launcher, defensive base.",
+        "OVR v3 method: z-scores vs regulars of his position, shrunk by reliability and minutes, equal weights, 75 = average. Measures were listed in the definitions before computing; substitutions: " + "; ".join(Mo["lowblock"]["substitutions"]),
+        "Each score averages the shrunk z-scores of its measures and rescales so the average regular is 75 and one SD is 8 points.",
+        "Clubs that defend deep need midfielders who keep the ball, launch counters, or protect the back line.",
+        "Descriptive only; no test.", None, ["Use the scores to shortlist styles, then watch the player."], [], "75 = average regular; ranges follow OVR v3.",
+        "It does not say he will play better in a low block.", "Only measures in the group's USED list are used.", "Three style scores", "OVR v3 method", "none (descriptive)", "none (descriptive)"))
+    Q = Mo["tactic_fit"]["qualification"]
+    out.append(card("v6-fit", "Tactic fit", "Exploratory", Mo["tactic_fit"]["label"],
+        "How closely a player's style matches the average player in a role in teams that play high press 4-3-3, low block 5-4-1 or counter 4-4-2.",
+        "Team-matches qualify by formation plus style percentiles within season; templates come from players with 450+ minutes in the slot. Counter 4-4-2: " +
+        ", ".join(f"{s_} {v['formation_and_style']} formation+style matches → {v['used']}" for s_, v in Q["COUNTER_442"].items()) + ".",
+        "Fit = 100·exp(−d²/2), d = root-mean-square standardised distance from the template over key and style measures; 90% range by simulating measurement error.",
+        "A style description helps scouts search; the earlier system-fit tests found no evidence that output changes with the system.",
+        "Qualifying team-matches: " + "; ".join(f"{k}: " + ", ".join(f"{s_} {v['qualifying']} ({v['used']})" for s_, v in q.items()) for k, q in Q.items()) + ".",
+        None, [Mo["tactic_fit"]["earlier_result"].capitalize() + "."], [], "Higher = closer to the template's style.", "It does not predict that he will perform better in that tactic.",
+        "Templates with fewer than 5 players are not scored.", "Fit 0-100 per tactic slot", "Standardised distance to a role template", "none (descriptive)", "none (descriptive)"))
+    gl = [
+        ("Multilevel model", "A model with a separate effect for each player, pulled toward the average by how much evidence he has.", "Random-effects (mixed) model fitted by maximum likelihood.", "a supported player variance and reliability ≥ 0.4"),
+        ("Shrinkage", "Pulling a noisy estimate toward the average; the less data, the stronger the pull.", "Empirical-Bayes posterior mean.", "estimates that repeat across halves"),
+        ("Shot selection", "How good his chances are on average (npxG per shot).", "Mean xG-v1.2 of non-penalty shots.", "higher is better"),
+        ("Shot execution", "How much his strike improves the chance once on target (post-shot xG minus xG).", "Player random intercept on PSxG − xG per shot on target.", "a positive shrunk effect"),
+        ("Finishing above expectation", "Goals scored beyond the xG of his shots.", "Player random intercept in goal ~ logit(xG).", "only meaningful if the test passed"),
+        ("Win probability", "The chance of winning, drawing or losing from this moment.", "Multinomial logistic model on score, minute, red cards and Elo.", "well calibrated"),
+        ("Leverage", "How many expected points a goal right now would add.", "E[pts | score now] − E[pts], E = 3·P(win) + P(draw).", "high late in close games"),
+        ("Clutch value", "Whether more of his output came when goals mattered most.", "Leverage-weighted minus unweighted (npxG + xA) per 90, shrunk.", "ranges that exclude 0 are rare"),
+        ("Pressure situations", "Late and level or behind, six-pointers between bottom-six sides, and matches against the top six.", "Defined in config/v6_definitions.json.", "270+ minutes to show a value"),
+        ("Six-pointer", "A match between two of the bottom six teams.", "Final-table ranks 15-20 (2026-27: after round 10).", "–"),
+        ("Set-piece xG", "xG of shots from corners, free kicks and other set plays.", "xG-v1.2 situations corner, other set piece, direct free kick; penalties excluded.", "higher for, lower against"),
+        ("Technical retainer", "A midfielder who keeps the ball and gives little away.", "Low-block profile score (OVR v3 method).", "above 75"),
+        ("Counter launcher", "A midfielder who moves the ball forward quickly once it is won.", "Low-block profile score (OVR v3 method).", "above 75"),
+        ("Tactic fit", "How close his style is to the average player in a role in a given tactic.", "100·exp(−d²/2) from the role template.", "describes style, not future performance"),
+    ]
+    glossary = [{"term": a, "plain": b, "technical": c, "good": d} for a, b, c, d in gl]
+    findings = [{"verdict": "SUCCESS", "verdict_plain": "Passed", "title": r["title"], "scout": r["text"], "why": None, "analyst": r["text"],
+                 "source": "app/data/v6/models.json (data/v6/*_summary.json)", "registration": {"label": "v6 pre-registration", "model": None, "hash": preg}} for r in Mo["results"]]
+    return out, glossary, findings
+
+
+def main() -> int:
+    global MEASURE_LABEL
+    MEASURE_LABEL = measure_labels()
+    DST.mkdir(parents=True, exist_ok=True)
+    P = c.prereg()
+    D = c.defs()
+    prov = c.provenance("app/build_data_v6.py")
+    units = pd.read_parquet(ROOT / "data" / "positions" / "units.parquet")
+    group_of = {(r.season, int(r.player_id)): r.group for r in units.sort_values("minutes").itertuples()}
+    dev_u = units[units.season.isin(c.DEV)].groupby(["player_id", "group"]).minutes.sum().reset_index().sort_values("minutes")
+    main_group = dev_u.groupby("player_id").group.last().to_dict()
+    groups_any = units.groupby("player_id").group.agg(set).to_dict()
+
+    FS = c.load("finishing_summary.json")
+    WP = c.load("wp_cv.json")
+    CS = c.load("clutch_summary.json")
+    PT = c.load("pressure_tests.json")
+    SS = c.load("setpiece_summary.json")
+    PS = c.load("profiles_summary.json")
+    TT = c.load("tactic_templates.json")
+
+    fin = pd.read_parquet(SRC / "finishing_players.parquet")
+    fteam = pd.read_parquet(SRC / "finishing_teams.parquet")
+    clutch = pd.read_parquet(SRC / "clutch.parquet")
+    sit = pd.read_parquet(SRC / "situations.parquet")
+    slopes = pd.read_parquet(SRC / "pressure_slopes.parquet")
+    spp = pd.read_parquet(SRC / "setpiece_players.parquet")
+    spt = pd.read_parquet(SRC / "setpiece_teams.parquet")
+    sps = pd.read_parquet(SRC / "setpiece_shots.parquet")
+    lb = pd.read_parquet(SRC / "lowblock_profiles.parquet")
+    tf = pd.read_parquet(SRC / "tactic_fit.parquet")
+    tcl = pd.read_parquet(SRC / "tactic_clubs.parquet")
+
+    passing = set(PT["passing_measures"])
+    fm = FS["models"]
+    status_text = {"used": "reliable", "noisy": "noisy: not a reliable skill on two seasons of data"}
+
+    # ------------------------------------------------------------------ players
+    players: dict[str, dict] = {}
+
+    def P_(pid):
+        return players.setdefault(str(int(pid)), {"player_id": int(pid)})
+
+    for r in fin.itertuples(index=False):
+        g = groups_any.get(int(r.player_id), set())
+        show = bool((g & ATTACK) or r.shots >= 30)
+        if not show:
+            continue
+        labels = []
+        if bool(r.clinical_finisher):
+            labels.append("Clinical finisher")
+        if bool(r.strong_striker):
+            labels.append("Strong striker of the ball")
+        P_(r.player_id)["finishing"] = {
+            "name": r.player_name, "shots": int(r.shots), "goals": int(r.goals), "conversion_pct": f(r.conversion_pct, 1), "npxg": f(r.npxg, 2),
+            "goals_minus_npxg": f(r.goals_minus_npxg, 2), "sot_pct": f(r.sot_pct, 1), "sot_pct_vs_exp": f(r.sot_pct_vs_exp, 1),
+            "shot_selection": {"value": f(r.npxg_per_shot, 3), "lo": f(r.npxg_per_shot_lo, 3), "hi": f(r.npxg_per_shot_hi, 3), "status": r.shot_selection_status},
+            "finishing": {"value": f(r.finishing, 1), "lo": f(r.finishing_lo, 1), "hi": f(r.finishing_hi, 1), "status": r.finishing_status},
+            "execution": {"value": f(100 * r.execution, 3), "lo": f(100 * r.execution_lo, 3), "hi": f(100 * r.execution_hi, 3), "status": r.execution_status,
+                          "note": "PSxG model test pending"},
+            "on_target": {"value": f(r.on_target_skill, 1), "lo": f(r.on_target_skill_lo, 1), "hi": f(r.on_target_skill_hi, 1), "status": r.on_target_skill_status},
+            "labels": labels,
+            "current": None if pd.isna(r.cur_shots) else {"shots": int(r.cur_shots), "goals": int(r.cur_goals), "npxg": f(r.cur_npxg, 2)},
+            "few_shots": bool(r.shots < 30),
+        }
+    for r in clutch.itertuples(index=False):
+        P_(r.player_id)["clutch"] = {"value": f(r.clutch, 3), "lo": f(r.clutch_lo, 3), "hi": f(r.clutch_hi, 3), "minutes": f(r.mins, 0),
+                                     "weighted_p90": f(r.weighted_p90, 3), "unweighted_p90": f(r.unweighted_p90, 3), "raw": f(r.raw, 3)}
+    sd = sit[sit.scope == "development"]
+    for (pid, s_), g in sd.groupby(["player_id", "situation"]):
+        rows = []
+        for r in g.itertuples(index=False):
+            rows.append({"measure": r.measure, "label": PRESSURE_LABEL[r.measure], "p90_in": f(r.p90_in, 3), "p90_out": f(r.p90_out, 3),
+                         "diff": f(r.diff, 3) if r.shown else None, "lo": f(r.diff_lo, 3) if r.shown else None, "hi": f(r.diff_hi, 3) if r.shown else None})
+        mins = float(g.mins_in.iloc[0])
+        P_(pid).setdefault("situations", {})[s_] = {"label": SITUATION_LABEL[s_], "minutes": f(mins, 0), "shown": bool(mins >= 270), "rows": rows}
+    for r in slopes[slopes.measure.isin(passing)].itertuples(index=False):
+        P_(r.player_id).setdefault("pressure", []).append({"measure": r.measure, "label": PRESSURE_LABEL[r.measure], "slope": f(r.slope, 4),
+                                                           "lo": f(r.slope_lo, 4), "hi": f(r.slope_hi, 4), "performs": bool(r.performs_under_pressure),
+                                                           "volume": bool(abs(PT["tests"][r.measure].get("intercept_slope_correlation") or 0) >= 0.99)})
+    rel = SS["reliability"]
+    for r in spp.itertuples(index=False):
+        if r.minutes <= 0:
+            continue
+        grp = group_of.get((r.scope, int(r.player_id))) if r.scope in SEASONS else main_group.get(int(r.player_id))
+        if grp is None:
+            continue
+        ms = sp_relevant(grp)
+        vals = []
+        for m in ms:
+            v = getattr(r, m)
+            vals.append({"key": m, "label": SP_LABEL[m][0], "section": SP_LABEL[m][1], "value": f(v, 3),
+                         "lo": f(r.sp_goals_p90_lo, 3) if m == "sp_goals_p90_shrunk" else None,
+                         "hi": f(r.sp_goals_p90_hi, 3) if m == "sp_goals_p90_shrunk" else None,
+                         "status": rel[m]["status"], "reliability": f(rel[m]["reliability"], 2)})
+        P_(r.player_id).setdefault("setpieces", {})[r.scope] = {
+            "group": grp, "minutes": f(r.minutes, 0), "deliveries": int(r.deliveries), "corners": int(r.corners), "free_kicks": int(r.free_kicks),
+            "sp_goals": int(r.sp_goals), "sp_shots": int(r.sp_shots), "measures": vals, "sections": SP_SECTIONS.get(grp, [])}
+    for r in lb.itertuples(index=False):
+        P_(r.player_id).setdefault("lowblock", {})[r.season] = {
+            "group": r.group, "team_id": int(r.team_id), "minutes": f(r.minutes, 0),
+            "scores": [{"key": k, "label": PROFILE_LABEL[k], "score": None if pd.isna(getattr(r, k)) else int(getattr(r, k)), "line": LOWBLOCK_LINES[k]}
+                       for k in PROFILE_LABEL]}
+    best = tf[tf.best_slot].sort_values("fit", ascending=False).drop_duplicates(["season", "player_id", "team_id", "tactic"])
+    for r in best.itertuples(index=False):
+        P_(r.player_id).setdefault("tactic_fit", {}).setdefault(r.season, []).append({
+            "tactic": r.tactic, "tactic_label": TACTIC_LABEL[r.tactic], "slot": r.slot, "slot_label": SLOT_LABEL.get(r.slot, r.slot), "group": r.group,
+            "team_id": int(r.team_id), "fit": int(r.fit), "lo": int(r.fit_lo), "hi": int(r.fit_hi), "template_players": int(r.template_players),
+            "helps": [{"measure": x["measure"], "label": MEASURE_LABEL.get(x["measure"], x["measure"].replace("_", " ")), "z": f(x["z"], 2)} for x in json.loads(r.helps)],
+            "hurts": [{"measure": x["measure"], "label": MEASURE_LABEL.get(x["measure"], x["measure"].replace("_", " ")), "z": f(x["z"], 2),
+                       "direction": "above" if x["z"] > 0 else "below"} for x in json.loads(r.hurts)]})
+    for r in units.sort_values("minutes").itertuples(index=False):
+        P_(r.player_id).setdefault("groups", {})[r.season] = r.group
+    for v in players.values():
+        for s_, L in v.get("tactic_fit", {}).items():
+            L[:] = [x for x in L if x["group"] == v.get("groups", {}).get(s_, x["group"])]          # the page shows his main group that season
+            L.sort(key=lambda x: ["HIGH_PRESS_433", "LOW_BLOCK_541", "COUNTER_442"].index(x["tactic"]))
+
+    # ------------------------------------------------------------------ teams
+    teams: dict[str, dict] = {}
+    for r in fteam.itertuples(index=False):
+        teams.setdefault(f"{r.season}:{int(r.team_id)}", {})["finishing"] = {
+            "team": r.team, "shots": int(r.shots), "goals": int(r.goals), "npxg": f(r.npxg, 1), "goals_minus_npxg": f(r.goals_minus_npxg, 1),
+            "points_from_finishing": f(r.points_from_finishing, 1), "npxg_per_shot": f(r.npxg_per_shot, 3),
+            "finishing": {"value": f(r.finishing, 1), "lo": f(r.finishing_lo, 1), "hi": f(r.finishing_hi, 1)},
+            "execution": {"value": f(r.execution, 4), "lo": f(r.execution_lo, 4), "hi": f(r.execution_hi, 4)},
+            "on_target": {"value": f(r.on_target_skill, 1), "lo": f(r.on_target_skill_lo, 1), "hi": f(r.on_target_skill_hi, 1)},
+            "psxg_faced": f(r.psxg_faced, 1), "goals_conceded_sot": None if pd.isna(r.goals_conceded_sot) else int(r.goals_conceded_sot),
+            "goals_prevented": f(r.goals_prevented, 1), "points_from_goalkeeping": f(r.points_from_goalkeeping, 1), "rank": None if pd.isna(r.rank) else int(r.rank)}
+    names = spp.drop_duplicates("player_id").set_index("player_id").player_name.to_dict()
+    for r in spt.itertuples(index=False):
+        key = f"{r.season}:{int(r.team_id)}"
+        sq = spp[(spp.scope == r.season) & (spp.team_id == r.team_id) & (spp.minutes >= 450)]
+        takers = sq[sq.deliveries >= 10].sort_values("sp_xa_p90", ascending=False).head(5)
+        targets = sq.sort_values("sp_npxg_p90", ascending=False).head(5)
+        shots = sps[(sps.season == r.season) & (sps.team_id == r.team_id)]
+        teams.setdefault(key, {})["setpieces"] = {
+            "team": r.team, "matches": int(r.matches), "rank_table": None if pd.isna(r.rank) else int(r.rank),
+            "sp_xg_p90": f(r.sp_xg_p90, 3), "sp_goals_p90": f(r.sp_goals_p90, 3), "sp_xg_against_p90": f(r.sp_xg_against_p90, 3),
+            "sp_goals_against_p90": f(r.sp_goals_against_p90, 3), "xg_per_corner": f(r.xg_per_corner, 3), "xg_per_free_kick": f(r.xg_per_free_kick, 3),
+            "share_goals_sp": f(r.share_goals_sp, 3), "share_xg_sp": f(r.share_xg_sp, 3), "sp_goals": int(r.sp_goals), "sp_goals_against": int(r.sp_goals_against),
+            "corners": int(r.corner), "free_kicks": int(r.free_kick), "sp_xg_against_vs_league": f(r.sp_xg_against_vs_league, 3),
+            "ranks": {"sp_xg_p90": int(r.rank_sp_xg_p90), "sp_goals_p90": int(r.rank_sp_goals_p90), "sp_xg_against_p90": int(r.rank_sp_xg_against_p90),
+                      "share_xg_sp": int(r.rank_share_xg_sp)},
+            "takers": [{"player_id": int(x.player_id), "name": names.get(x.player_id), "sp_xa_p90": f(x.sp_xa_p90, 3), "deliveries": int(x.deliveries)} for x in takers.itertuples()],
+            "targets": [{"player_id": int(x.player_id), "name": names.get(x.player_id), "sp_npxg_p90": f(x.sp_npxg_p90, 3), "sp_shots": int(x.sp_shots)} for x in targets.itertuples()],
+            "shots": [{"x": f(x.x, 1), "y": f(x.y, 1), "xg": f(x.xg, 3), "goal": bool(x.goal), "situation": x.situation} for x in shots.itertuples()]}
+    for r in tcl.itertuples(index=False):
+        key = f"{r.season}:{int(r.team_id)}"
+        sq = best[(best.season == r.season) & (best.team_id == r.team_id)]
+        entry = {"matches": int(r.matches), "counts": {t: int(getattr(r, t)) for t in TACTIC_LABEL},
+                 "most_played": r.most_played, "most_played_label": TACTIC_LABEL.get(r.most_played) if r.most_played else None, "best": {}}
+        for t in TACTIC_LABEL:
+            s2 = sq[sq.tactic == t].sort_values("fit", ascending=False).head(5)
+            entry["best"][t] = [{"player_id": int(x.player_id), "name": x.player_name, "slot_label": SLOT_LABEL.get(x.slot, x.slot), "fit": int(x.fit),
+                                 "lo": int(x.fit_lo), "hi": int(x.fit_hi)} for x in s2.itertuples()]
+        teams.setdefault(key, {})["tactics"] = entry
+
+    # ------------------------------------------------------------------ lists (players table, Transfer Room)
+    lists = {}
+    for s_ in SEASONS:
+        rows = {}
+        for r in lb[lb.season == s_].itertuples(index=False):
+            rows.setdefault(f"{int(r.player_id)}:{int(r.team_id)}", {})["lowblock"] = {k: None if pd.isna(getattr(r, k)) else int(getattr(r, k)) for k in PROFILE_LABEL}
+        for r in best[best.season == s_].itertuples(index=False):
+            rows.setdefault(f"{int(r.player_id)}:{int(r.team_id)}", {}).setdefault("fit", {})[r.tactic] = {"fit": int(r.fit), "slot": r.slot}
+        scope = spp[spp.scope == s_]
+        for r in scope.itertuples(index=False):
+            if r.minutes <= 0 or pd.isna(r.team_id):
+                continue
+            grp = group_of.get((s_, int(r.player_id)))
+            if grp is None:
+                continue
+            ms = sp_relevant(grp)
+            rows.setdefault(f"{int(r.player_id)}:{int(r.team_id)}", {})["sp"] = {m: f(getattr(r, m), 3) for m in ms}
+        fins = fin.set_index("player_id")
+        for k in list(rows):
+            pid = int(k.split(":")[0])
+            if group_of.get((s_, pid)) in ATTACK and pid in fins.index:
+                x = fins.loc[pid]
+                rows[k]["fin"] = {"npxg_per_shot": f(x.npxg_per_shot, 3), "finishing": f(x.finishing, 1), "execution": f(100 * x.execution, 3),
+                                  "conversion_pct": f(x.conversion_pct, 1), "goals_minus_npxg": f(x.goals_minus_npxg, 2)}
+        lists[s_] = rows
+    sp_cols = [{"key": m, "label": SP_LABEL[m][0], "status": rel[m]["status"]} for m in SP_LABEL]
+    fin_cols = [{"key": "npxg_per_shot", "label": "npxG per shot (shot selection)", "status": fm["SHOT_SELECTION"]["used"] and "used" or "noisy"},
+                {"key": "finishing", "label": "Finishing: goals above expected per 100 shots", "status": "used" if fm["OUTCOME"]["real"] else "noisy"},
+                {"key": "execution", "label": "Shot execution: PSxG above xG per 100 shots on target", "status": "used" if fm["EXECUTION"]["real"] else "noisy"},
+                {"key": "conversion_pct", "label": "Conversion % (context)", "status": "context"},
+                {"key": "goals_minus_npxg", "label": "Goals minus npxG (context)", "status": "context"}]
+    # Transfer Room "Pressure performers": only measures that passed the registered test; whole slope range above the league's rise
+    last_unit = units[units.season.isin(c.DEV)].sort_values(["season", "minutes"]).groupby("player_id").last()
+    perf = []
+    for k in [k for k in PT["tests"] if k in passing]:
+        t = PT["tests"][k]
+        corr = t.get("intercept_slope_correlation")
+        d_ = slopes[(slopes.measure == k) & slopes.performs_under_pressure].sort_values("slope", ascending=False)
+        perf.append({"measure": k, "label": PRESSURE_LABEL[k], "n": int(len(d_)), "re_corr": f(corr, 2),
+                     "volume_note": (f"For {PRESSURE_LABEL[k]} the intercept–slope correlation is at its bound ({corr:+.2f}): this list mostly repeats "
+                                     f"the players with high {PRESSURE_LABEL[k]} overall.") if corr is not None and abs(corr) >= 0.99 else None,
+                     "rows": [{"player_id": int(r.player_id), "name": last_unit.player_name.get(r.player_id, ""), "team": last_unit.team.get(r.player_id, ""),
+                               "group": main_group.get(r.player_id, ""), "slope": f(r.slope, 3), "lo": f(r.slope_lo, 3), "hi": f(r.slope_hi, 3)}
+                              for r in d_.head(15).itertuples(index=False)]})
+    lists_meta = {"pressure_performers": perf, "tactics": [{"key": k, "label": v} for k, v in TACTIC_LABEL.items()], "fits_min": FITS_MIN, "sp_columns": sp_cols, "fin_columns": fin_cols,
+                  "lowblock_columns": [{"key": k, "label": v} for k, v in PROFILE_LABEL.items()],
+                  "fit_label": P["PROFILES_AND_TACTIC_FIT"]["label"],
+                  "fits_rule": f"best-slot fit score {FITS_MIN} or more (descriptive: describes his style, not a prediction that he will perform better)"}
+
+    # ------------------------------------------------------------------ models + results
+    def pr(p):
+        return "below 0.001" if p is not None and p < 0.001 else (None if p is None else f"{p:.3f}")
+    fin_rows = []
+    for k, lab in (("OUTCOME", "Finishing (goals vs xG)"), ("EXECUTION", "Shot execution (PSxG − xG)"), ("ON_TARGET", "On-target skill")):
+        m = fm[k]
+        fin_rows.append({"model": lab, "formula": m["formula"], "p": pr(m["p"]), "reliability": f(m["reliability"]["reliability"], 2),
+                         "n": m["reliability"]["n"], "verdict": "real skill" if m["real"] else "not shown to be a real skill",
+                         "detail": m["verdict"]})
+    fin_rows.append({"model": "Shot selection (npxG per shot)", "formula": "split-half of npxG per shot", "p": None,
+                     "reliability": f(fm["SHOT_SELECTION"]["reliability"]["reliability"], 2), "n": fm["SHOT_SELECTION"]["reliability"]["n"],
+                     "verdict": "used" if fm["SHOT_SELECTION"]["used"] else "noisy", "detail": ""})
+    pres_rows = [{"measure": PRESSURE_LABEL[k], "league_effect": f(t["league_effect_per_sd_pressure"], 4), "lo": f(t["league_effect_lo90"], 4),
+                  "hi": f(t["league_effect_hi90"], 4), "slope_sd": f(t["slope_sd"], 4), "p": pr(t["p"]),
+                  "reliability": f(t["slope_reliability"]["reliability"], 2), "verdict": t["verdict"],
+                  "re_corr": f(t.get("intercept_slope_correlation"), 2), "n_performers": t.get("n_performers")} for k, t in PT["tests"].items()]
+    sp_rows = [{"measure": SP_LABEL[m][0], "reliability": f(v["reliability"], 2), "n": v["n"], "status": v["status"]} for m, v in rel.items()]
+    hyp = SS["hypothesis"]
+    hashes = c.cfg_hashes()
+    pending = "Confirmatory rerun pending: FINISHING and PRESSURE are rerun unchanged once 50+ matches of 2026-27 round 11 onwards, or a full extra season, exist."
+    models = {
+        "provenance": prov, "prereg_sha256": hashes["v6_prereg.json"]["settings_sha256"], "definitions_sha256": hashes["v6_definitions.json"]["settings_sha256"],
+        "method": "Multilevel models fitted by maximum likelihood in numpy/scipy: logistic random-intercept models by Gauss-Hermite quadrature; "
+                  "Gaussian mixed models by profiled likelihood (statsmodels is installed but fails to import with the installed scipy; prereg amendment 1). "
+                  "Variance tests are boundary-corrected likelihood-ratio tests. Reliability: odd/even-match split-half over 2024-25 and 2025-26 pooled, Spearman–Brown corrected.",
+        "pending": pending,
+        "finishing": {"rows": fin_rows, "n_shots": FS["n_shots"], "labels": FS["labels"], "team_label": FS["team_label"], "points_per_goal": FS["points_per_goal"]},
+        "wp": {"folds": [{k: (f(v, 4) if isinstance(v, float) else v) for k, v in r.items()} for r in WP["folds"]], "kept": WP["kept"], "verdict": WP["verdict"],
+               "logloss_full": f(WP["logloss_full_pooled"], 4), "logloss_baseline": f(WP["logloss_baseline_pooled"], 4),
+               "calibration_full": f(WP["calibration_full_pooled"], 4), "calibration_baseline": f(WP["calibration_baseline_pooled"], 4),
+               "rule": WP["rule"], "n_matches": WP["n_matches"], "n_rows": WP["n_rows"], "calibration_table": WP["calibration_table"],
+               "mean_leverage": f(WP["mean_leverage_dev"], 3)},
+        "clutch": {"tau2": CS["tau2"], "n_players": CS["n_players"], "statement": CS["statement"], "reliability": f(CS["reliability_raw"]["reliability"], 2),
+                   "no_spread": CS["no_spread"]},
+        "pressure": {"rows": pres_rows, "any_pass": PT["any_pass"], "statement": PT["statement"], "n_players": PT["n_players"], "n_cells": PT["n_cells"],
+                     "passing": [PRESSURE_LABEL[m] for m in PT["passing_measures"]]},
+        "setpieces": {"rows": sp_rows, "gaps": SS["gaps"], "hypothesis": {k: ({kk: (f(vv, 4) if isinstance(vv, float) else vv) for kk, vv in v.items()} if isinstance(v, dict) else v)
+                                                                             for k, v in hyp.items()}},
+        "lowblock": {"measures": PS["lowblock"]["measures"], "substitutions": [plain_keys(x) for x in PS["lowblock"]["substitutions"]], "label": PS["label_profiles"]},
+        "tactic_fit": {"qualification": PS["qualification"], "templates": PS["templates"], "label": PS["label_fit"], "earlier_result": PS["earlier_result"],
+                       "definitions": {k: {"label": TACTIC_LABEL[k], "formations": D["tactics"][k]["formations"], "style": D["tactics"][k]["style"]} for k in TACTIC_LABEL}},
+    }
+    # /results: only findings that passed (or robust)
+    res = []
+    if fm["EXECUTION"]["real"]:
+        res.append({"id": "v6-execution", "title": "Shot execution is a real, repeatable skill",
+                    "text": f"How well a player strikes the ball (post-shot xG above pre-shot xG on shots on target) differs between players beyond chance "
+                            f"(likelihood-ratio p {pr(fm['EXECUTION']['p'])}) and repeats across odd and even matches (reliability {fm['EXECUTION']['reliability']['reliability']:.2f}). "
+                            "PSxG model test pending."})
+    if fm["SHOT_SELECTION"]["used"]:
+        res.append({"id": "v6-selection", "title": "Shot selection (npxG per shot) is reliable",
+                    "text": f"Average shot quality repeats across odd and even matches (reliability {fm['SHOT_SELECTION']['reliability']['reliability']:.2f})."})
+    if WP["kept"] == "full":
+        res.append({"id": "v6-wp", "title": "Win probability: team strength and red cards improve on score and minute",
+                    "text": f"The full model beat the score-and-minute baseline on log loss in all 5 match-grouped folds "
+                            f"({WP['logloss_full_pooled']:.3f} vs {WP['logloss_baseline_pooled']:.3f}) with calibration within the rule."})
+    for k, t in PT["tests"].items():
+        if t["passes"]:
+            res.append({"id": f"v6-pressure-{k}", "title": f"Players differ under pressure in {PRESSURE_LABEL[k]}", "text": t["verdict"]})
+    if hyp["xg"]["verdict"].startswith("supported"):
+        res.append({"id": "v6-sp-xg", "title": "Bottom-half sides get more of their xG from set pieces",
+                    "text": f"Set pieces gave {100 * hyp['xg']['bottom_half_share']:.1f}% of bottom-half sides' non-penalty xG vs {100 * hyp['xg']['top_half_share']:.1f}% for top-half sides "
+                            f"(difference {100 * hyp['xg']['difference']:.1f} points, 90% interval {100 * hyp['xg']['lo90']:.1f} to {100 * hyp['xg']['hi90']:.1f})."})
+    if hyp["goals"]["verdict"].startswith("supported"):
+        res.append({"id": "v6-sp-goals", "title": "Bottom-half sides get more of their goals from set pieces",
+                    "text": f"Difference {100 * hyp['goals']['difference']:.1f} points (90% interval {100 * hyp['goals']['lo90']:.1f} to {100 * hyp['goals']['hi90']:.1f})."})
+    models["results"] = res
+
+    models["cards"], models["glossary"], models["findings"] = cards(models, FS, WP, CS, PT, SS, PS, hashes)
+    meta_rel = {"set_pieces": {g: sp_relevant(g) for g in SP_SECTIONS}, "finishing_groups": sorted(ATTACK), "pressure_groups": sorted(MID_ATT),
+                "lowblock_groups": ["DM/CM", "AM"]}
+    out = {"players.json": players, "teams.json": teams, "lists.json": {"meta": lists_meta, "seasons": lists}, "models.json": models,
+           "relevance.json": {"provenance": prov, **meta_rel}}
+    meta = {"provenance": prov, "sources": {}, "files": {}}
+    for p in sorted(SRC.glob("*")):
+        if p.is_file() and p.name != "player_minutes.parquet":
+            meta["sources"][f"data/v6/{p.name}"] = hashlib.sha256(p.read_bytes()).hexdigest()
+    for n, obj in out.items():
+        (DST / n).write_text(json.dumps(c.clean(obj), ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        meta["files"][n] = hashlib.sha256((DST / n).read_bytes()).hexdigest()
+    (DST / "meta.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
+    print(f"{len(out)} files -> {DST}; players {len(players)}, teams {len(teams)}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

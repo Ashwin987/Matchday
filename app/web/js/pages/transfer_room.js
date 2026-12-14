@@ -52,6 +52,41 @@ export function marketLine(mk) {
     mk.flag && mk.flag.excluded ? h("span", { class: "tag risk" }, mk.flag.club_per_notes ? `No 2026-27 minutes — source lists him at ${mk.flag.club_per_notes}` : "No 2026-27 minutes") : null]);
 }
 
+// v6: "Fits tactic" filter (best-slot fit score 60+ from /api/v6/lists; descriptive) and the pressure-performers line
+const TACTICS6 = [["", "any"], ["HIGH_PRESS_433", "High press 4-3-3"], ["LOW_BLOCK_541", "Low block 5-4-1"], ["COUNTER_442", "Counter 4-4-2"]];
+async function fitIndex(seasons) {
+  const best = new Map();
+  let meta6 = null;
+  for (const s of seasons) {
+    let L;
+    try { L = await get(`/v6/lists?season=${encodeURIComponent(s)}`); } catch (e) { continue; }
+    meta6 = meta6 || L;
+    for (const [k, v] of Object.entries(L.rows)) {
+      const pid = k.split(":")[0];
+      if (best.has(pid) || !v.fit) continue;                          // the first season listed wins (most recent first)
+      best.set(pid, v.fit);
+    }
+  }
+  return { fits: (pid, t) => (!t ? true : (((best.get(String(pid)) || {})[t] || {}).fit ?? -1) >= (meta6 ? meta6.meta.fits_min : 60)), L: meta6 };
+}
+function tacticSelect(st, onChange) {
+  return h("label", { class: "small" }, ["Fits tactic ", h("select", { "aria-label": "Fits tactic", "data-filter": "tactic", onchange: (e) => { st.tactic = e.target.value; onChange(); } },
+    TACTICS6.map(([v, t]) => h("option", { value: v, selected: v === (st.tactic || "") }, t)))]);
+}
+function pressureLine(L) {
+  if (!L || !L.pressure) return null;
+  return h("section", { class: "panel", style: "margin-top:16px", "data-v6": "pressure-performers" }, [h("h2", { style: "margin-top:0" }, "Pressure performers"),
+    ...(L.pressure.any_pass ? [h("p", { class: "small" }, ["Only measures that passed the pre-registered test. A player is listed when his whole 90% range for the extra rise per SD of pressure (per 90) is above the league's own rise. Descriptive. ",
+      h("a", { href: "/models#m-v6-pressure" }, "The test →")]),
+      ...(L.pressure.performers || []).map((m) => h("details", { class: "drawer", "data-measure": m.measure }, [h("summary", {}, `${m.label}: ${m.n} players`),
+        m.volume_note ? h("p", { class: "small callout" }, m.volume_note) : null,
+        h("div", { class: "tw" }, h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Player", "Club", "Position", "Extra rise per SD", "90% range"].map((x) => h("th", { style: "text-align:left" }, x)))),
+          h("tbody", {}, m.rows.map((r) => h("tr", {}, [h("td", {}, h("a", { href: `/player/${r.player_id}/overview` }, r.name)), h("td", {}, r.team), h("td", {}, r.group),
+            h("td", { class: "num" }, (r.slope >= 0 ? "+" : "") + r.slope.toFixed(3)), h("td", { class: "num" }, `${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}`)])))])),
+        m.n > m.rows.length ? h("p", { class: "tiny muted" }, `Top ${m.rows.length} of ${m.n} shown.`) : null].filter(Boolean)))]
+      : [h("p", { class: "small", "data-pressure": "none" }, [L.pressure.statement, " ", h("a", { href: "/models#m-v6-pressure" }, "The test →")])])]);
+}
+
 // v3.3 (K2): age filter shared by bargains and hidden gems; state lives in the URL (?age_min=&age_max=)
 const AGE_BUTTONS = [["All ages", "", ""], ["Under 25", "", "24"], ["25–30", "25", "30"], ["31+", "31", ""]];
 function ageFilter(st, onChange) {
@@ -84,7 +119,8 @@ function bargainRow(r, M) {
 
 async function bargainsPanel(panel, M, params) {
   const st = { age_min: params.get("age_min") || "", age_max: params.get("age_max") || "", wages: params.get("wages"), contract: params.get("contract") || "all",
-    sort: params.get("sort") || "", dir: params.get("dir") || "" };
+    sort: params.get("sort") || "", dir: params.get("dir") || "", tactic: params.get("tactic") || "" };
+  const FI = await fitIndex(["2026-27", "2025-26"]);
   const body = h("div", { "aria-live": "polite" });
   const draw = async () => {
     const q = new URLSearchParams();
@@ -94,6 +130,7 @@ async function bargainsPanel(panel, M, params) {
     if (st.contract && st.contract !== "all") q.set("contract", st.contract);
     const qu = new URLSearchParams(q);                                 // the sort lives in the URL only (client-side)
     if (st.sort) { qu.set("sort", st.sort); if (st.dir) qu.set("dir", st.dir); }
+    if (st.tactic) qu.set("tactic", st.tactic);
     history.replaceState(null, "", `/bargains${qu.toString() ? `?${qu}` : ""}`);
     const B = await get(`/v3/bargains${q.toString() ? `?${q}` : ""}`);
     if (B.status !== "ready") {
@@ -104,7 +141,7 @@ async function bargainsPanel(panel, M, params) {
     const contract = h("label", { class: "small" }, ["Contract ", h("select", { "aria-label": "Contract filter", "data-filter": "contract", onchange: (e) => { st.contract = e.target.value; draw(); } },
       (B.contract_filters || []).map((o) => h("option", { value: o.value, selected: o.value === (B.contract || "all") }, o.label)))]);
     const SORT = { ovr: (r) => r.ovr, age: (r) => r.age, contract: (r) => r.contract_sort, pts: (r) => r.pts_per_10m, rank: (r) => r.rank };
-    let rows = B.rows.slice();
+    let rows = B.rows.filter((r) => FI.fits(r.player_id, st.tactic));
     if (st.sort && SORT[st.sort]) {
       const f = SORT[st.sort], sgn = st.dir === "desc" ? -1 : 1;
       rows.sort((a, b) => { const x = f(a), y = f(b); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return x < y ? -sgn : x > y ? sgn : 0; });
@@ -116,7 +153,8 @@ async function bargainsPanel(panel, M, params) {
       sortTh("Contract until", "contract", false), ...["PAR/38", "Fee", "Wages a year", B.include_wages ? "Total cost" : "Cost (fee only)"].map((t) => h("th", { scope: "col", class: "num" }, t)),
       sortTh("Pts per £10m", "pts", true), h("th", { scope: "col" }, "Tier")];
     body.replaceChildren(...nn(
-      h("div", { class: "controls" }, [ageFilter(st, draw), wages, contract]),
+      h("div", { class: "controls" }, [ageFilter(st, draw), wages, contract, tacticSelect(st, draw)]),
+      st.tactic && FI.L ? h("p", { class: "small", "data-filter": "tactic" }, `Fits tactic: ${FI.L.meta.fits_rule}; ${rows.length} players.`) : null,
       ovrHow(B.ovr_how),
       h("p", { class: "small" }, [h("strong", {}, B.showing), ". ", B.basis]),
       h("p", { class: "small muted" }, `${B.coverage} Sources: ${B.sources.value}; ${B.sources.wage}.`),
@@ -144,12 +182,15 @@ export async function render(el, _r, params) {
   const inner = h("div", { class: "tabbody" });
   panel.append(...nn(inner));
   el.append(...nn(h("div", { class: "kicker" }, "Transfer Room"), h("h1", {}, tab === "bargains" ? "Bargains" : "Hidden gems"), tl, panel));
-  if (tab === "bargains") { await bargainsPanel(inner, M, params); return; }
-  await gemsPanel(inner, season, params, M);
+  if (tab === "bargains") await bargainsPanel(inner, M, params);
+  else await gemsPanel(inner, season, params, M);
+  try { el.append(...nn(pressureLine(await get(`/v6/lists?season=${encodeURIComponent(season)}`)))); } catch (e) { /* no v6 data */ }
 }
 
 async function gemsPanel(el, season, params, M) {
-  const st = { group: params.get("group") || "", club: params.get("club") || "", sort: params.get("sort") || "score", age_min: params.get("age_min") || "", age_max: params.get("age_max") || "" };
+  const st = { group: params.get("group") || "", club: params.get("club") || "", sort: params.get("sort") || "score", age_min: params.get("age_min") || "", age_max: params.get("age_max") || "",
+    tactic: params.get("tactic") || "" };
+  const FI = await fitIndex([season]);
   const q0 = () => { const q = new URLSearchParams({ season }); if (st.age_min) q.set("age_min", st.age_min); if (st.age_max) q.set("age_max", st.age_max); return q; };
   let T = await get(`/v3/transfer?${q0()}`);
   el.append(...nn(h("h2", { style: "margin-top:0" }, T.title),
@@ -165,7 +206,7 @@ async function gemsPanel(el, season, params, M) {
   const ageBox = h("div");
   const draw = async (refetch = false) => {
     if (refetch) T = await get(`/v3/transfer?${q0()}`);
-    let rows = T.rows.filter((r) => (!st.group || r.group === st.group) && (!st.club || (r.club_now || r.team) === st.club));
+    let rows = T.rows.filter((r) => (!st.group || r.group === st.group) && (!st.club || (r.club_now || r.team) === st.club) && FI.fits(r.player_id, st.tactic));
     const key = { score: (r) => -r.score_par38, age: (r) => r.age, ovr: (r) => -(r.ovr ?? -1), name: (r) => r.player_name }[st.sort];
     rows = rows.slice().sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     grid.replaceChildren(...nn(...rows.map((r) => card(r, M))));
@@ -178,6 +219,7 @@ async function gemsPanel(el, season, params, M) {
     sel("Position", "group", [["", "all"], ...["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"].map((g) => [g, M.group_noun[g]])]),
     sel("Club", "club", [["", "all"], ...clubs.map((c) => [c, c])]),
     sel("Sort", "sort", [["score", "forecast value"], ["ovr", "OVR"], ["age", "youngest"], ["name", "name"]]),
+    tacticSelect(st, () => draw()),
     h("label", {}, ["List", h("select", { onchange: (e) => { history.pushState(null, "", `/transfer?season=${encodeURIComponent(e.target.value)}`); dispatchEvent(new PopStateEvent("popstate")); } },
       T.seasons.map((x) => h("option", { value: x, selected: x === season }, x)))]), count]), ageBox));
   el.append(...nn(grid));

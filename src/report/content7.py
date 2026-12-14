@@ -1,0 +1,117 @@
+"""Technical report, v6: finishing, win probability and clutch value, pressure, set pieces, low-block profiles and tactic fit.
+Every number via Prov from data/v6/ and config/v6_*.json."""
+from content1 import J
+
+V6 = "data/v6"
+DEF = "config/v6_definitions.json"
+PRE = "config/v6_prereg.json"
+FIN = f"{V6}/finishing_summary.json"
+WP = f"{V6}/wp_cv.json"
+CL = f"{V6}/clutch_summary.json"
+PT = f"{V6}/pressure_tests.json"
+SP = f"{V6}/setpiece_summary.json"
+PS = f"{V6}/profiles_summary.json"
+PRESS_LAB = {"npxg": "npxG", "xa": "xA", "box_touches": "Box touches", "shots": "Shots", "sca": "Shot-creating actions", "prog_actions": "Progressive actions"}
+SP_LAB = {"set_pieces_taken_p90": "Set pieces taken per 90", "corners_taken_p90": "Corners taken per 90", "sp_xa_p90": "Set-piece xA per 90",
+          "sp_xa_per_delivery": "Set-piece xA per delivery", "sp_chances_p90": "Set-piece chances created per 90", "dfk_shots_p90": "Direct free-kick shots per 90",
+          "dfk_xg_p90": "Direct free-kick xG per 90", "sp_shots_p90": "Set-piece shots per 90", "sp_npxg_p90": "Set-piece xG per 90",
+          "sp_headers_won_opp_box_p90": "Headers won in the opponent box per 90", "sp_goals_p90_shrunk": "Set-piece goals per 90 (shrunk)",
+          "sp_aerials_won_own_box_p90": "Aerials won in own box per 90", "sp_clearances_p90": "Set-piece clearances per 90", "sp_gk_claims_p90": "Goalkeeper claims per 90"}
+
+
+def ch_v6(doc, P):
+    f, w, cl, pt, sp, ps = J(P, FIN), J(P, WP), J(P, CL), J(P, PT), J(P, SP), J(P, PS)
+    d = J(P, DEF)
+    thr = d("rules/reliability/threshold_used", ".1f")
+    doc.ch("Finishing, pressure, set pieces and tactic fit", "v6")
+    doc.p("This chapter adds six analyses: whether finishing is a repeatable skill, a win-probability model and the clutch value built on it, whether "
+          "players change their output under pressure, set pieces, three style profiles for midfielders in a low block, and how closely a player's style "
+          f"fits three named tactics. Definitions ({P.sha(DEF)}…) and the pre-registration ({P.sha(PRE)}…) were committed before any result was "
+          "computed; one amendment, also written before the results it concerns, replaced the planned statsmodels fit of the Gaussian mixed models with an "
+          "own implementation because statsmodels fails to import with the installed scipy. Every test pools the two full seasons, 2024-25 and 2025-26; "
+          "2026-27 rounds one to ten are shown only as description. Nothing here changes OVR v3, the key measures, PAR or club value.")
+
+    doc.sec("Method", "v6-method")
+    doc.p("Multilevel models give each player an effect that is pulled toward the average by how much evidence he has. Logistic random-intercept models "
+          "are fitted by maximum likelihood with Gauss–Hermite quadrature; Gaussian mixed models by the profiled likelihood. The spread between players "
+          "is tested with a likelihood-ratio test corrected for the variance lying on the boundary of its range. Reliability is the odd/even-match split-half "
+          f"correlation of the shrunk estimates (each half refitted), Spearman–Brown corrected. A skill is called real only if the variance test gives p below "
+          f"{P.rx(PRE, 'registration/FINISHING/real_skill_rule', r'p < ([0-9.]+)', fmt='.2f')} and the reliability is at least {thr}. Both checks were "
+          "run on synthetic data with and without a true player variance before use (`tests/test_v6.py`).")
+
+    doc.sec("Finishing", "v6-finishing")
+    rows = []
+    for k, lab in (("OUTCOME", "Finishing: goal vs xG"), ("EXECUTION", "Shot execution: PSxG − xG"), ("ON_TARGET", "On target vs xG")):
+        rows.append([lab, f(f"models/{k}/p", ".3g"), f(f"models/{k}/reliability/reliability", ".2f"), f(f"models/{k}/reliability/n", "int"),
+                     f(f"models/{k}/verdict", "s")])
+    rows.append(["Shot selection: npxG per shot", "–", f("models/SHOT_SELECTION/reliability/reliability", ".2f"), f("models/SHOT_SELECTION/reliability/n", "int"),
+                 "used" if P.raw(FIN, "models/SHOT_SELECTION/used") else "noisy"])
+    doc.p(f"The models use {f('n_shots', 'int')} non-penalty shots ({f('n_on_target', 'int')} on target). [[tab:v6fin]] gives the variance test, the "
+          "reliability and the verdict for each layer. Shot execution and shot selection are real and repeatable; whether a shot goes in given its xG "
+          "(finishing in the usual sense) is not distinguishable from chance over two seasons, so no 'clinical finisher' label is given and raw conversion "
+          f"and goals minus npxG are shown as context only. Players whose whole execution range is above zero are labelled 'strong striker of the ball' "
+          f"({f('labels/n_strong_striker', 'int')} players), with PSxG labelled 'model test pending'.")
+    doc.table("v6fin", "Finishing layers (non-penalty shots, 2024-25 and 2025-26 pooled): boundary-corrected likelihood-ratio p for the player variance, "
+              "split-half reliability of the shrunk estimates, players in the reliability check, verdict.", ["Layer", "p", "Reliability", "Players", "Verdict"], rows)
+
+    doc.sec("Win probability and clutch value", "v6-wp")
+    frows = [[str(i + 1), w(f"folds/{i}/logloss_full", ".4f"), w(f"folds/{i}/logloss_baseline", ".4f"), w(f"folds/{i}/calibration_full", ".4f"),
+              w(f"folds/{i}/calibration_baseline", ".4f")] for i in range(5)]
+    doc.p(f"The model predicts win, draw or loss from score difference, minute, man advantage and a pre-match Elo rating built from earlier results only, "
+          f"one row per match-minute ({w('n_matches', 'int')} matches). [[tab:v6wp]] compares it with a score-and-minute baseline by match-grouped "
+          f"cross-validation: verdict, {w('verdict', 's')}. Leverage is the change in a team's expected points if it scored at that moment; its league mean is "
+          f"{w('mean_leverage_dev', '.3f')} points per team-minute. Clutch value, a player's leverage-weighted npxG plus xA per 90 minus his usual rate, "
+          f"shrunk toward the average, repeats poorly (split-half reliability {cl('reliability_raw/reliability', '.2f')}) and is shown as description.")
+    doc.table("v6wp", "Win-probability model by fold: multinomial log loss and calibration error (full model and score-and-minute baseline).",
+              ["Fold", "Log loss, full", "Log loss, baseline", "Calibration, full", "Calibration, baseline"], frows)
+
+    doc.sec("Pressure", "v6-pressure")
+    prow = []
+    for k, lab in PRESS_LAB.items():
+        prow.append([lab, pt(f"tests/{k}/league_effect_per_sd_pressure", "+.3f"), f"{pt(f'tests/{k}/league_effect_lo90', '+.3f')} to {pt(f'tests/{k}/league_effect_hi90', '+.3f')}",
+                     pt(f"tests/{k}/p", ".3g"), pt(f"tests/{k}/slope_reliability/reliability", ".2f"), pt(f"tests/{k}/intercept_slope_correlation", ".2f"),
+                     "passes" if P.raw(PT, f"tests/{k}/passes") else "does not pass"])
+    doc.p(f"For {pt('n_players', 'int')} wingers, attacking midfielders, strikers and central midfielders, {pt('n_cells', 'int')} spells of constant score "
+          "within each match were modelled with a player intercept and a player slope on pressure (his team's standardised leverage), controlling for "
+          "minute, opponent strength and home advantage. [[tab:v6pres]] reports the league-wide change per standard deviation of pressure, the slope-variance "
+          "test, the slope reliability and the correlation between players' intercepts and slopes. Output rises league-wide when the stakes are high. By the "
+          "registered rule, players differ in that rise for box touches, shot-creating actions and progressive actions, but not for npxG, xA or shots. "
+          f"For shot-creating actions the fitted intercept–slope correlation is {pt('tests/sca/intercept_slope_correlation', '+.2f')}, at its bound: the players "
+          "whose rise is larger are the players who create more shots anyway, so that verdict reflects volume rather than a separate response to pressure. "
+          f"For box touches ({pt('tests/box_touches/intercept_slope_correlation', '+.2f')}) and progressive actions "
+          f"({pt('tests/prog_actions/intercept_slope_correlation', '+.2f')}) the correlation is moderate, and the few players whose whole slope range is "
+          "above the league's are labelled 'performs under pressure'.")
+    doc.table("v6pres", "Pressure: league-wide change per SD of pressure (per 90, 90% interval), slope-variance p, slope reliability, intercept–slope "
+              "correlation and verdict.", ["Measure", "League change", "90% interval", "p", "Reliability", "Correlation", "Verdict"], prow)
+
+    doc.sec("Set pieces", "v6-setpieces")
+    srows = [[lab, sp(f"reliability/{k}/reliability", ".2f"), sp(f"reliability/{k}/n", "int"), sp(f"reliability/{k}/status", "s")] for k, lab in SP_LAB.items()]
+    doc.p(f"Deliveries are identified from event qualifiers ({sp('gaps/qualifier_counts/CornerTaken', 'int')} corners, "
+          f"{sp('gaps/qualifier_counts/FreekickTaken/IndirectFreekickTaken', 'int')} free kicks and {sp('gaps/qualifier_counts/ThrowIn into the box', 'int')} throw-ins "
+          f"into the box over all seasons; the provider logs {sp('gaps/qualifier_counts/CornerAwarded events', 'int')} corner-awarded events, one for each team per corner); "
+          "penalties are excluded. [[tab:v6sp]] lists the reliability of each player measure. The team hypothesis was that bottom-half sides "
+          f"get a larger share of their goals and xG from set pieces. For xG the share is {sp('hypothesis/xg/bottom_half_share', 'pct1')} against "
+          f"{sp('hypothesis/xg/top_half_share', 'pct1')} (90% interval of the difference {sp('hypothesis/xg/lo90', 'pct1')} to {sp('hypothesis/xg/hi90', 'pct1')}): "
+          f"{sp('hypothesis/xg/verdict', 's')}. For goals it is {sp('hypothesis/goals/bottom_half_share', 'pct1')} against {sp('hypothesis/goals/top_half_share', 'pct1')} "
+          f"(interval {sp('hypothesis/goals/lo90', 'pct1')} to {sp('hypothesis/goals/hi90', 'pct1')}): {sp('hypothesis/goals/verdict', 's')}.")
+    doc.table("v6sp", "Set-piece player measures: split-half reliability (two seasons pooled), players, status.", ["Measure", "Reliability", "Players", "Status"], srows)
+
+    doc.sec("Low-block profiles and tactic fit", "v6-fit")
+    q = lambda t, s_, k: ps(f"qualification/{t}/{s_}/{k}", "int" if k != "used" else "s")  # noqa: E731
+    qrows = [[d(f"rules/tactics/{t}/label", "s"), s_, q(t, s_, "formation_and_style"), q(t, s_, "style_only"), q(t, s_, "used")]
+             for t in ("HIGH_PRESS_433", "LOW_BLOCK_541", "COUNTER_442") for s_ in ("2024-25", "2025-26")]
+    doc.p("Three descriptive scores for central and attacking midfielders (technical retainer, counter launcher, defensive base) use the OVR v3 method on "
+          "measures listed in the definitions before computing; where a named measure is not in the position's used list a listed substitute is used. "
+          "Tactic fit compares a player's measures with the average of players who started in the same role in team-matches that meet the tactic's formation "
+          "and style rules. [[tab:v6tac]] gives the qualifying team-matches: the counter tactic has too few matches in a two-striker shape, so it falls back "
+          "to the style conditions alone, as registered. Fit describes style only; the earlier system-fit tests found no reliable evidence that a player's "
+          "output changes with the system he plays in.")
+    doc.table("v6tac", "Qualifying team-matches per tactic and season: formation and style, style alone, and the rule used.",
+              ["Tactic", "Season", "Formation and style", "Style only", "Used"], qrows)
+
+    doc.sec("Limitations", "v6-limits")
+    doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",
+            "PSxG v2's own model test is pending, so shot execution carries that label.",
+            "Pressure spells are short and rates within them are noisy; where slopes and intercepts are correlated, a positive slope partly reflects volume.",
+            "Formations come from the provider's lineup shape; a back three is treated as a back five without the ball.",
+            "Set-piece phases end after a fixed window; later second balls are open play."])

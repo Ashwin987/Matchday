@@ -860,6 +860,9 @@ if (DATA / "v3" / "diamonds_pool_2025_26.parquet").exists():
 if (DATA / "v4" / "meta.json").exists():
     import v4 as _v4                                            # app/v4.py: Teams & styles and game state (v4, read-only)
     _v4.register(api, sys.modules[__name__])
+if (DATA / "v6" / "meta.json").exists():
+    import v6 as _v6                                            # app/v6.py: finishing, clutch, pressure, set pieces, profiles, tactic fit (v6)
+    _v6.register(api, sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------------------------- API + front end

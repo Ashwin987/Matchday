@@ -21,6 +21,7 @@ import content1  # noqa: E402
 import content2  # noqa: E402
 import content3  # noqa: E402
 import content6  # noqa: E402
+import content7  # noqa: E402
 from core import ROOT, TOK, Doc, Prov, render_html, render_md, render_pdf  # noqa: E402
 
 OUT = ROOT / "reports" / "technical_report"
@@ -110,7 +111,8 @@ def main(pdf=True):
              ("6 Team context", lambda: content2.ch6(doc, P)), ("7 Player measurement", lambda: content2.ch7(doc, P)),
              ("8 System fit", lambda: content2.ch8(doc, P)), ("9 Value to the club", lambda: content2.ch9(doc, P)),
              ("10 Game state and team style", lambda: content6.ch_gamestate(doc, P)),
-             ("11 Discussion", lambda: content3.ch10(doc, P)), ("12 Conclusion and future work", lambda: content3.ch11(doc, P)),
+             ("11 Finishing, pressure, set pieces and tactic fit", lambda: content7.ch_v6(doc, P)),
+             ("12 Discussion", lambda: content3.ch10(doc, P)), ("13 Conclusion and future work", lambda: content3.ch11(doc, P)),
              ("References", lambda: content3.references(doc)), ("Appendices A-F", lambda: content3.appendices(doc, P, meta))]
     for name, f in parts:
         i0 = len(P.items)
