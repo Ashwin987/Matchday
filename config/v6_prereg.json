@@ -125,5 +125,12 @@
    "status": "pending"
   }
  },
- "settings_sha256": "7e07114b77a2dff3ce10f1f83da9eb4256ea56d18b56c4916155ed62f68a1324"
+ "settings_sha256": "7e07114b77a2dff3ce10f1f83da9eb4256ea56d18b56c4916155ed62f68a1324",
+ "amendment_1": {
+  "written": "2026-12-14, before any Gaussian mixed-model (EXECUTION, PRESSURE) result was computed",
+  "reason": "statsmodels 0.14.2 is installed but fails to import with the installed scipy 1.17.1 (ImportError: cannot import name '_lazywhere' from scipy._lib._util). No package is installed or upgraded.",
+  "change": "multilevel_method.gaussian: Gaussian linear mixed models are fitted by maximum likelihood with an own numpy/scipy implementation (src/v6_common.py lmm): rows scaled by sqrt(weight); the relative random-effect covariance Cholesky factor optimised on the profiled likelihood (L-BFGS-B, 3 starts), fixed effects and residual variance profiled out; BLUPs and their conditional covariances from the same fit. Checked on synthetic data (recovers a known slope variance; finds none when there is none) before use.",
+  "unchanged": "every model, test, threshold, rule and label in [registration]"
+ },
+ "amendment_1_sha256": "314b660a7b5a0bd08ddc5a52393f5ec0ff863d3f0d0602393df01e82f5634d8f"
 }
