@@ -1,0 +1,159 @@
+{
+  "amendment": {
+    "name": "v6 amendment 2 (post-hoc)",
+    "written": "2026-12-14, after the registered v6 results (pressure verdicts and tactic-fit sanity report) were seen, before any value under this amendment was computed",
+    "status": "post-hoc. The registered v6 results are kept unchanged and reported as registered (data/v6/pressure_tests.json, data/v6/tactic_fit.parquet); this amendment adds a sensitivity check and a redesigned descriptive score, with their own output files.",
+    "amends": {
+      "v6_prereg_settings_sha256": "7e07114b77a2dff3ce10f1f83da9eb4256ea56d18b56c4916155ed62f68a1324",
+      "v6_definitions_settings_sha256": "9440e6a559197a69fe1623bbfdb426ba8a44e1a5cec3643bdadf38e1a3ad2bb0"
+    },
+    "PRESSURE_PROPORTIONAL": {
+      "why": "In the registered Gaussian fit the shot-creating-actions intercept-slope correlation was +1.00 (box touches 0.37, progressive actions 0.45): on an additive per-90 scale, players who do more of an action also add more of it when pressure rises, so a random slope can reflect volume rather than a separate response to pressure.",
+      "measures": [
+        "box_touches",
+        "sca",
+        "prog_actions"
+      ],
+      "data": "exactly the registered cells: player x match x game-state segment, development seasons 2024-25 and 2025-26 pooled, the same 274 players (W/AM/ST/DM-CM, 900+ minutes), the same pressure scale (standardised leverage) and controls",
+      "model": "Poisson generalised linear mixed model on counts with offset log(minutes): log E[count] = log(minutes) + b0 + b1*pressure + minute-bucket dummies + opponent Elo (z) + home + u0[player] + u1[player]*pressure, (u0, u1) ~ N(0, Sigma) with free covariance",
+      "fit": "Laplace approximation: for given Sigma, fixed effects and random effects are found jointly by penalised iteratively reweighted least squares, the Laplace log-likelihood is optimised over Sigma (log SDs and Fisher-z correlation, Nelder-Mead). Own numpy/scipy implementation (no package installed); checked on synthetic data (recovers a known slope variance; finds none when there is only a proportional volume effect) before use",
+      "variance_test": "likelihood-ratio test of the random-slope model vs the random-intercept model with the same approximation, boundary-corrected p = 0.5*P(chi2_1 > LR) + 0.5*P(chi2_2 > LR)",
+      "reliability": "split-half: the model refitted on odd and on even matches by date (as registered); Pearson r of the players' shrunk slopes, Spearman-Brown",
+      "performers": "players whose shrunk slope's 90% range (+/- 1.645 conditional SD) lies above 0, i.e. their proportional rise under pressure exceeds the league's",
+      "rule": "a performers list (and the 'performs under pressure' tag) is shown for a measure only if, in the proportional fit, slope variance p < 0.05 AND split-half reliability of the shrunk slopes >= 0.4 AND the intercept-slope correlation lies between -0.7 and 0.7 (inclusive). Otherwise no list is shown for that measure.",
+      "no_list_statement": "Players do more in big moments roughly in proportion to their usual output; no player reliably rises above that.",
+      "report": "per measure: registered verdict, proportional-fit slope variance p, reliability, intercept-slope correlation (registered and proportional), final verdict, number of performers. For npxG, xA and shots (not refitted): the registered intercept-slope correlation, to explain why slope reliability was high while the variance test failed."
+    },
+    "TACTIC_FIT_STYLE_SHAPE": {
+      "why": "The registered fit (distance to the template on key measures plus three style measures) mixed quality with style: strong players far above the template's average scored low (e.g. Haaland 8-17, Senesi 6-17).",
+      "measures_defined": {
+        "def_height_m": "mean x (metres from his own goal line, 0-105) of his tackles, interceptions, ball recoveries and blocks (pv-v1.1 action table types tackle, interception, ball_recovery, block); needs 10+ such actions",
+        "press_share": "share of those defensive actions in the attacking third (x >= 70); needs 10+",
+        "pass_length_m": "mean length (metres, start to end) of his open-play passes and crosses (types pass, cross); needs 20+",
+        "long_pass_share": "share of his open-play passes and crosses of 30 m or more; needs 20+",
+        "pass_forward_m": "mean forward distance (end x - start x, metres) of his open-play passes and crosses (directness); needs 20+",
+        "cross_share": "crosses / (open-play passes + crosses); needs 20+",
+        "carry_share": "carries / his on-ball actions (pass, cross, carry, take_on, shot); needs 30+ on-ball actions",
+        "aerial_share": "aerial duels / (aerial duels + tackles + take-ons + challenges) in the event data (types Aerial, Tackle, TakeOn, Challenge with his player_id); needs 10+",
+        "tempo_s": "mean seconds on the ball: time from a teammate's successful pass (the previous event in the match, same team, same period) to his next open-play pass, gaps of 0-15 s only; needs 20+",
+        "own_third_share": "share of his on-ball actions starting at x < 35; needs 30+",
+        "final_third_share": "share of his on-ball actions starting at x >= 70; needs 30+",
+        "box_share": "share of his on-ball actions starting in the opponent box (x >= 88.5 and 13.84 <= y <= 54.16); needs 30+"
+      },
+      "excluded": "no output or quality measure is used (npxG, xA, shots, value gained, pass completion above expected, duel success, any OVR input that measures quality)",
+      "measures_by_group": {
+        "GK": [
+          "pass_length_m",
+          "long_pass_share",
+          "pass_forward_m",
+          "tempo_s"
+        ],
+        "CB": [
+          "def_height_m",
+          "press_share",
+          "pass_length_m",
+          "long_pass_share",
+          "pass_forward_m",
+          "carry_share",
+          "aerial_share",
+          "tempo_s",
+          "own_third_share",
+          "final_third_share"
+        ],
+        "FB": [
+          "def_height_m",
+          "press_share",
+          "pass_length_m",
+          "pass_forward_m",
+          "cross_share",
+          "carry_share",
+          "aerial_share",
+          "tempo_s",
+          "own_third_share",
+          "final_third_share",
+          "box_share"
+        ],
+        "DM/CM": [
+          "def_height_m",
+          "press_share",
+          "pass_length_m",
+          "long_pass_share",
+          "pass_forward_m",
+          "carry_share",
+          "aerial_share",
+          "tempo_s",
+          "own_third_share",
+          "final_third_share",
+          "box_share"
+        ],
+        "AM": [
+          "def_height_m",
+          "press_share",
+          "pass_length_m",
+          "long_pass_share",
+          "pass_forward_m",
+          "carry_share",
+          "aerial_share",
+          "tempo_s",
+          "own_third_share",
+          "final_third_share",
+          "box_share"
+        ],
+        "W": [
+          "def_height_m",
+          "press_share",
+          "pass_length_m",
+          "pass_forward_m",
+          "cross_share",
+          "carry_share",
+          "aerial_share",
+          "tempo_s",
+          "final_third_share",
+          "box_share"
+        ],
+        "ST": [
+          "def_height_m",
+          "press_share",
+          "pass_length_m",
+          "pass_forward_m",
+          "carry_share",
+          "aerial_share",
+          "tempo_s",
+          "final_third_share",
+          "box_share"
+        ]
+      },
+      "slots": "unchanged (v6_definitions role_slots): each slot uses the measures of the position group being scored (e.g. HIGH_PRESS_433 CM scores DM/CM players on the DM/CM list and AM players on the AM list)",
+      "open_play": "pass and cross actions only (pv-v1.1 types); set-piece types (free_kick, corner, throw_in, goal_kick, keeper_throw) excluded",
+      "standardisation": "z = (value - mean) / SD over the regulars (900+ minutes, peer flag) of the position group in the development seasons pooled (2024-25 and 2025-26 units); 2026-27 units use the same reference",
+      "template": "unchanged selection (starters with 450+ minutes in the slot in qualifying team-matches, main development group = the group scored, 5+ players or 'too few'); each template player's measures pooled over his development matches; template profile = mean of their z-profiles",
+      "score": "fit = 50 * (1 + r), r = Pearson correlation across the slot's measures between the player's z-profile and the template's z-profile (shape, not distance: 0 = opposite style, 50 = unrelated, 100 = same pattern). A player whose profile is a scaled-up version of the template's scores 100. Needs at least 70% of the slot's measures; units with 450+ minutes",
+      "range": "90% range: 5th-95th percentile of the score over 200 bootstrap resamples of the unit's matches (measures recomputed from the resampled matches)",
+      "helps_hurts": "helps: the three measures with the largest positive product z_player * z_template; hurts: the three with the most negative product",
+      "wording": "How closely his style matches the typical pattern for this role (describes style, not quality or future performance).",
+      "too_few_message": "Too few players in this role to build a profile",
+      "too_few_slots": [
+        "LOW_BLOCK_541 WM",
+        "LOW_BLOCK_541 ST",
+        "COUNTER_442 WM"
+      ]
+    },
+    "LABELS": {
+      "COUNTER_442": "Counter-attacking (style only)",
+      "COUNTER_442_note": "Few teams played a 4-4-2 counter, so this is defined by style alone.",
+      "replaces": [
+        "Counter-attacking 4-4-2",
+        "Counter 4-4-2"
+      ]
+    },
+    "outputs": [
+      "data/v6/pressure_proportional.json",
+      "data/v6/pressure_slopes_proportional.parquet",
+      "data/v6/style_units.parquet",
+      "data/v6/tactic_templates_a2.json",
+      "data/v6/tactic_fit_a2.parquet",
+      "data/v6/profiles_a2_summary.json"
+    ]
+  },
+  "settings_sha256": "740adcf108edfc3f23bfed92e4e2f00568e506914a6b0c89a7a8320c1b672ed9"
+}
