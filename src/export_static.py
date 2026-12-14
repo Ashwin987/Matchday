@@ -85,7 +85,8 @@ PATH_RULES = [(re.compile(r"^/v3/player/(\d+)/details$"), "pd"), (re.compile(r"^
               (re.compile(r"^/v33/profile/(\d+)$"), "p"), (re.compile(r"^/v4/player-gs/(\d+)$"), "p"),
               (re.compile(r"^/v42/contract/(\d+)$"), "p"), (re.compile(r"^/v33/club-values/(\d+)$"), "p"),
               (re.compile(r"^/players/(\d+)/scouting$"), "p"), (re.compile(r"^/highlights/(\d+)$"), "h"),
-              (re.compile(r"^/v3/club/(\d+)$"), "c"), (re.compile(r"^/v4/team/(\d+)$"), "c")]
+              (re.compile(r"^/v3/club/(\d+)$"), "c"), (re.compile(r"^/v4/team/(\d+)$"), "c"),
+              (re.compile(r"^/v6/player/(\d+)$"), "p"), (re.compile(r"^/v6/team/(\d+)$"), "c")]                  # v6
 QUERY_RULES = {"/v3/departure": ("player", "p"), "/v3/simulate": ("player", "s"), "/v3/cards": ("team_id", "c"), "/matches": ("team", "c")}
 
 
@@ -319,6 +320,7 @@ def player_urls(api: Api, pid: int, par_units: list) -> tuple[list, list, list]:
     for P in variants:
         ps = P.get("season") or ""
         p.append(f"/v33/profile/{pid}?season={enc(ps)}")
+        p.append(f"/v6/player/{pid}?season={enc(ps)}")                # v6: Overview panels, Set pieces tab, Tactic fit
         if P.get("team"):
             p.append(f"/v3/departure?player={pid}&season={enc(ps)}&team_id={P.get('team_id')}")
             p.append(f"/v4/player-gs/{pid}?season={enc(ps)}")
@@ -336,10 +338,10 @@ def player_urls(api: Api, pid: int, par_units: list) -> tuple[list, list, list]:
 
 def global_urls(api: Api) -> list[str]:
     u = ["/v3/meta", "/v3/about", "/v3/home", "/v3/hub", "/v3/sim-options", "/v3/results", "/v3/models", "/findings", "/teams", "/movers",
-         "/models", "/v4/styles", "/v4/managers", "/v3/bargains", "/v3/bargains?wages=0"]
+         "/models", "/v4/styles", "/v4/managers", "/v3/bargains", "/v3/bargains?wages=0", "/v6/models"]
     for s in SEASONS:
         u += [f"/clubs?season={s}", f"/value?season={s}&limit=1000", f"/value?season={s}&limit=400", f"/transfer-room?season={s}",
-              f"/v3/transfer?season={s}"]
+              f"/v3/transfer?season={s}", f"/v6/lists?season={s}"]
         u += [f"/value?season={s}&limit=400&group={enc(g)}" for g in VALUE_GROUPS]
     return u
 
@@ -360,6 +362,7 @@ def club_urls(tid: int) -> list[str]:
         u += [f"/v3/club/{tid}?view={v}&season={s}" for s in SEASONS]
     u.append(f"/v4/team/{tid}")
     u += [f"/v4/team/{tid}?season={s}" for s in SEASONS]
+    u += [f"/v6/team/{tid}?season={s}" for s in SEASONS]                # v6: finishing, set pieces, tactics
     u += [f"/matches?team={tid}&season={s}" for s in SEASONS]
     return u
 

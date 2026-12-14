@@ -752,6 +752,10 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
   Saliba (Overview, Set pieces, At another club), Wolves and Arsenal (club and Teams & styles pages), the Players table views and filters,
   Transfer Room and bargains with the tactic filter, /models and /results, at 1440 and 390 px in Scout and Analyst: 132 loads, 0 problems,
   0 console errors, 0 external requests.
+- **Static site:** src/export_static.py exports the v6 endpoints (player bundles, club bundles, /v6/models, /v6/lists); dist/ 2,289 files,
+  60.7 MB. python app/screens_static.py (v6 pages added: Set pieces tab for six players, Wolves club and team pages, the Players-table views,
+  tactic filters, the v6 pressure card): 600 loads by direct URL and reload, 0 problems, 0 console errors, 0 external requests, same text
+  as the app on 40/40 pages, 0 computed and 0 bundle mismatches.
 
 ---
 

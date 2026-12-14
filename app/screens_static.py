@@ -42,7 +42,7 @@ ABASE = f"http://127.0.0.1:{APORT}"
 FOOTER = ("Data: match event data from WhoScored (Opta). Estimated values: FootballTransfers. Estimated wages: Salary Sport (value date "
           "2026-12-07). Independent analysis, not affiliated with or endorsed by any club, league or data provider.")
 PLAYERS = {"saliba": 361822, "haaland": 315227, "brobbey": 404568, "raya": 276366, "wharton": 430774, "bruno": 123761}
-TABS = ["overview", "contract", "highlights", "another", "compare", "details"]
+TABS = ["overview", "contract", "highlights", "another", "compare", "details", "setpieces"]
 GROUPS = ["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"]
 TEXT_JS = "() => (document.getElementById('main') || document.body).innerText"
 BAD_TEXT = ["Could not load this page", "Page not found", "not part of the public site"]
@@ -60,7 +60,12 @@ def pages() -> dict:
           "bargains_wages": "/bargains?wages=0", "bargains_contract": "/bargains?contract=2028",
           "bargains_all_filters": "/bargains?age_min=21&age_max=28&wages=0&contract=2027", "results": "/results",
           "models_ovr": "/models#m-positions", "models": "/models",      # the OVR card (the positions card), opened from another page
-          "about": "/about", "report": "/report"}
+          "about": "/about", "report": "/report",
+          # v6: a bottom-half club, the Players-table views and the tactic filters
+          "club_wolves": "/club/161?season=2025-26", "styles_team_wolves": "/styles/team/161?season=2025-26",
+          "players_view_setpieces": "/player?group=CB&season=2025-26&view6=setpieces", "players_view_lowblock": "/player?group=DM%2FCM&season=2025-26&view6=lowblock",
+          "players_tactic": "/player?group=ST&season=2025-26&tactic=HIGH_PRESS_433", "transfer_tactic": "/transfer?season=2025-26&tactic=LOW_BLOCK_541",
+          "bargains_tactic": "/bargains?tactic=HIGH_PRESS_433", "models_v6": "/models#m-v6-pressure"}
     return P
 
 
