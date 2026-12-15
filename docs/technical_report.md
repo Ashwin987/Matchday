@@ -1806,7 +1806,7 @@ For 274 wingers, attacking midfielders, strikers and central midfielders, 83,321
 
 ## 11.5 Amendment 2: a proportional check of the pressure verdicts (post-hoc)
 
-On the additive rate scale of the registered model, a player who does more of an action can add more of it when pressure rises simply because he does more of it; the fitted intercept–slope correlations show this. The amendment refits the three measures that passed with a Poisson mixed model on counts with an offset for minutes, so a rise in proportion to a player's usual output is part of the league-wide effect, not a difference between players. The model uses the same cells, controls and split halves, fitted by the Laplace approximation in an own implementation that recovers a known slope variance on synthetic data and finds none when there is only a proportional volume effect. A performers list is shown only if the proportional slope variance is supported, the slopes repeat (reliability at least 0.4) and the correlation lies within ±0.7. Table 61 gives both fits. A list is shown for Progressive actions. For box touches the slope variance is supported and the correlation small, but the slopes do not repeat (reliability 0.06), so no list is shown. For shot-creating actions the slope variance is supported and the correlation small, but the slopes do not repeat (reliability 0.17), so no list is shown. For npxG, xA and shots the registered slope reliability was high while the variance test failed; their fitted correlations were -1.00, -1.00 and +1.00: the slopes were a fixed multiple of the intercepts, so the halves agreed on volume, not on a separate response to pressure.
+On the additive rate scale of the registered model, a player who does more of an action can add more of it when pressure rises simply because he does more of it; the fitted intercept–slope correlations show this. The amendment refits the three measures that passed with a Poisson mixed model on counts with an offset for minutes, so a rise in proportion to a player's usual output is part of the league-wide effect, not a difference between players. The model uses the same cells, controls and split halves, fitted by the Laplace approximation in an own implementation that recovers a known slope variance on synthetic data and finds none when there is only a proportional volume effect. A performers list is shown only if the proportional slope variance is supported, the slopes repeat (reliability at least 0.4) and the correlation lies within ±0.7. Table 61 gives both fits. A list is shown for Progressive actions. For box touches the slope variance is supported and the correlation small, but the slopes do not repeat (reliability 0.06), so no list is shown. For shot-creating actions the slope variance is supported and the correlation small, but the slopes do not repeat (reliability 0.17), so no list is shown.In the app the progressive actions list carries the label: Borderline: reliability 0.43, just above the 0.4 threshold; a confirmatory test is pending. For npxG, xA and shots the registered slope reliability was high while the variance test failed; their fitted correlations were -1.00, -1.00 and +1.00: the slopes were a fixed multiple of the intercepts, so the halves agreed on volume, not on a separate response to pressure.
 
 
 **Table 61.** Pressure, registered and amendment 2: registered verdict and intercept–slope correlation; proportional (Poisson) fit slope-variance p, split-half reliability of the slopes and correlation; final verdict and number of players listed.
@@ -1880,7 +1880,14 @@ The registered fit measured the distance from a role template over key and style
 | Andersen | 60 → 51 | 39 → 73 | 43 → 84 |
 
 
-## 11.9 Limitations
+## 11.9 Where these results appear in the app
+
+Every player page has a Set pieces tab and every club page a set-piece section. The Set Pieces page in the main menu, between the Transfer Room and Results, brings them together for one season at a time. Its Teams view is a league table of set-piece npxG and goals for and against, per match and over the season, npxG per corner and per free kick in attack and defence, and the share of goals and npxG from set pieces, each with a league rank, beside a chart of each team's set-piece share against its league position with the averages of the two halves and the five best set-piece attacks and defences. Its header carries the league test: bottom-half teams 26.9% against top-half teams 23.5%. Its Players view has three leaderboards (takers, targets, defenders) filtered by position, club, age and minutes; each column shows whether the measure is reliable or noisy, and a player is shown only the measures relevant to his position, as on his own page. The page uses the saved set-piece outputs only; no model was added.
+
+Tactic fit is not shown for goalkeepers: their four passing measures are too closely related to give a reliable style profile, so their fits bunch at the ends of the scale; the values stay in the data files. The "Fits tactic" filter keeps players whose best-slot fit is 70 or more, a style correlation of 0.4 with the role template; this is a user setting recorded in its own configuration file with its reason (on the amended scale the midpoint means an unrelated style), not a model rule.
+
+
+## 11.10 Limitations
 
 - The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).
 - PSxG v2's own model test is pending, so shot execution carries that label.
@@ -2085,6 +2092,8 @@ Table 66 lists the registrations. System-fit amendments 2 and 3 are separate com
 | ec7eff9 | 2026-12-14 | Static export: v6 endpoints and pages |
 | 7d70d58 | 2026-12-14 | v6 amendment 2 config (post-hoc, before recomputing) |
 | 52f6e61 | 2026-12-14 | v6.1: pressure proportional check, style-shape tactic fit, labels |
+| aced93d | 2026-12-14 | Report rebuilt at final commit |
+| 7fec261 | 2026-12-14 | v6.2: Set Pieces section (teams and players), hide GK tactic fit, record filter threshold, borderline label |
 
 Table 67 is generated from the repository at build time.
 
@@ -2218,7 +2227,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Finishing, pressure, set pieces and tactic fit | 236 | config/v6_amendment_2.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
+| 11 Finishing, pressure, set pieces and tactic fit | 241 | config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 597 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 603 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
