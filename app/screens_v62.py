@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import screens_final as sf  # noqa: E402
 import screens_v4 as s4  # noqa: E402
 
-OUT = ROOT / "reports" / "app_screens" / "v6_2"
+OUT = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "reports/app_screens/v6_2")   # v6.3 reruns it into its own folder
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8778
 BASE = f"http://127.0.0.1:{PORT}"
 sf.BASE = BASE
@@ -41,6 +41,12 @@ def pages() -> dict:
         "sp_takers": "/set-pieces?tab=players",
         "sp_targets": "/set-pieces?tab=players&board=targets",
         "sp_defenders": "/set-pieces?tab=players&board=defenders",
+        "sp_goalkeepers": "/set-pieces?tab=players&board=goalkeepers",          # v6.3
+        "emi_overview": "/player/102248/overview?season=2025-26",                  # v6.3: Aston Villa in 2025-26
+        "emi_setpieces": "/player/102248/setpieces?season=2025-26",
+        "villa_club": "/club/24?season=2025-26#setpieces",
+        "chelsea_club": "/club/15?season=2025-26#setpieces",
+        "hub": "/hub",
         "sp_takers_all": "/set-pieces?tab=players&board=takers&all=1&season=2024-25",
         "sp_filtered": "/set-pieces?tab=players&board=targets&group=CB&age_max=25&min=1500",
         "gk_overview": f"/player/{GK}/overview?season=2025-26",
@@ -132,7 +138,8 @@ def sp_checks(pg, name, path, txt) -> list:
                 continue
             rel = set(REL["set_pieces"].get(p["group"], []))
             for k, v in cells:
-                base = {"deliveries": "set_pieces_taken_p90", "corners": "corners_taken_p90", "dfk_shots": "dfk_shots_p90", "sp_goals": "sp_goals_p90_shrunk"}.get(k, k)
+                base = {"deliveries": "set_pieces_taken_p90", "corners": "corners_taken_p90", "dfk_shots": "dfk_shots_p90", "sp_goals": "sp_goals_p90_shrunk",
+                        "sp_gk_claims": "sp_gk_claims_p90"}.get(k, k)
                 if v is not None and base not in rel:
                     P.append(f"{p['name']} ({p['group']}): {k} shown but not relevant")
                 if v is not None and k in p["values"] and ((p["values"][k] is None) != (v == "") or (p["values"][k] is not None and abs(float(v) - p["values"][k]) > 1e-9)):
@@ -152,6 +159,12 @@ def checks(pg, name, path, txt, view) -> list:
     has = lambda sel: pg.locator(sel).count() > 0  # noqa: E731
     if name.startswith("sp_"):
         P += sp_checks(pg, name, path, txt)
+    if name.startswith("emi_") and "Aston Villa" not in txt:                      # v6.3: his 2025-26 club everywhere
+        P.append("Martinez 2025-26 page does not show Aston Villa")
+    if name == "chelsea_club" and "Emiliano Mart" in txt:
+        P.append("Martinez listed at Chelsea in 2025-26")
+    if name == "villa_club" and "Emiliano Mart" not in txt:
+        P.append("Martinez missing from Aston Villa 2025-26")
     if name == "gk_another":
         if not has("[data-gk-fit=hidden]") or GK_MSG not in txt:
             P.append("GK tactic-fit message missing")

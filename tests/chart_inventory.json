@@ -1,0 +1,644 @@
+{
+ "note": "v6.3 chart inventory: every chart in the public app. Each chart's marks carry data-ci tooltips through app/web/js/chart_interact.js. Tested by app/screens_v63.py.",
+ "not_charts": {
+  "Hub simulator": "no plotted charts: the beat cards and verdicts are number tiles and text (app/web/js/pages/hub.js)",
+  "Club XI board": "a team sheet, not a chart",
+  "tables": "tables get row highlight and header meanings (3.4), not tooltips per cell"
+ },
+ "outside_public_app": {
+  "Player highlights possession replay (app/web/js/pages/highlights.js)": "excluded from the public build; its titled marks are upgraded to the same tooltips locally",
+  "Old team pages (app/web/js/pages/teams.js)": "retired: /teams redirects to /styles",
+  "Old v2 player panels (players.js render, metricRow)": "retired: /players redirects to /player"
+ },
+ "charts": [
+  {
+   "id": "sp-reliance",
+   "file": "app/web/js/pages/set_pieces.js",
+   "page": "Set pieces (Teams)",
+   "path": "/set-pieces",
+   "type": "scatter (team dots + group averages)",
+   "sel": "[data-chart=\"sp-reliance\"]",
+   "view": "any"
+  },
+  {
+   "id": "style-map",
+   "file": "app/web/js/pages/styles.js",
+   "page": "Teams & styles",
+   "path": "/styles",
+   "type": "scatter (team-seasons by cluster)",
+   "sel": "[data-chart=\"style-map\"]",
+   "view": "any"
+  },
+  {
+   "id": "style-line",
+   "file": "app/web/js/pages/styles.js",
+   "page": "Team style page",
+   "path": "/styles/team/13?season=2025-26",
+   "type": "line (Kalman rating + single-match values, manager markers)",
+   "sel": "[data-fig=\"style-line\"]",
+   "view": "any"
+  },
+  {
+   "id": "game-state",
+   "file": "app/web/js/pages/styles.js",
+   "page": "Team style page",
+   "path": "/styles/team/13?season=2025-26",
+   "type": "small multiples (bars by game state)",
+   "sel": "[data-chart=\"game-state\"]",
+   "view": "any"
+  },
+  {
+   "id": "block-height",
+   "file": "app/web/js/pages/styles.js",
+   "page": "Team style page",
+   "path": "/styles/team/13?season=2025-26",
+   "type": "pitch (block height lines)",
+   "sel": "[data-fig=\"block-height\"]",
+   "view": "any"
+  },
+  {
+   "id": "club-style-axes",
+   "file": "app/web/js/pages/club.js",
+   "page": "Club page",
+   "path": "/club/24?season=2025-26",
+   "type": "intervals (style axes)",
+   "sel": "[data-fig=\"club-style-axes\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "club-positions",
+   "file": "app/web/js/pages/club.js",
+   "page": "Club page",
+   "path": "/club/24?season=2025-26",
+   "type": "intervals (positions)",
+   "sel": "[data-fig=\"club-positions\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "club-sp-shots",
+   "file": "app/web/js/pages/v6.js",
+   "page": "Club page",
+   "path": "/club/24?season=2025-26#setpieces",
+   "type": "pitch (set-piece shots)",
+   "sel": "[data-fig=\"club-sp-shots\"]",
+   "view": "any"
+  },
+  {
+   "id": "key-measures",
+   "file": "app/web/js/ui.js",
+   "page": "Player page (game card)",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "bars (key-measure ratings)",
+   "sel": "[data-chart=\"key-measures\"]",
+   "view": "any"
+  },
+  {
+   "id": "profile-strengths",
+   "file": "app/web/js/pages/profile.js",
+   "page": "Player Overview",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "percentile bars",
+   "sel": "[data-chart=\"profile-strengths\"]",
+   "view": "any"
+  },
+  {
+   "id": "profile-risks",
+   "file": "app/web/js/pages/profile.js",
+   "page": "Player Overview",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "percentile bars",
+   "sel": "[data-chart=\"profile-risks\"]",
+   "view": "any"
+  },
+  {
+   "id": "risk-reward",
+   "file": "app/web/js/pages/player.js",
+   "page": "Player Overview",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "bars (gains vs losses)",
+   "sel": "[data-chart=\"risk-reward\"]",
+   "view": "any"
+  },
+  {
+   "id": "finishing",
+   "file": "app/web/js/pages/v6.js",
+   "page": "Player Overview",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "table chart (finishing estimates with ranges)",
+   "sel": "[data-chart=\"finishing\"]",
+   "view": "any"
+  },
+  {
+   "id": "clutch",
+   "file": "app/web/js/pages/v6.js",
+   "page": "Player Overview",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "value with range (clutch)",
+   "sel": "[data-chart=\"clutch\"]",
+   "view": "any"
+  },
+  {
+   "id": "pressure-late",
+   "file": "app/web/js/pages/v6.js",
+   "page": "Player Overview",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "table chart (situation differences)",
+   "sel": "[data-chart=\"pressure-late\"]",
+   "view": "any"
+  },
+  {
+   "id": "lowblock-scores",
+   "file": "app/web/js/pages/v6.js",
+   "page": "Player Overview",
+   "path": "/player/332325/overview?season=2025-26",
+   "type": "score tiles (low-block profile)",
+   "sel": "[data-chart=\"lowblock-scores\"]",
+   "view": "any"
+  },
+  {
+   "id": "tactic-fit",
+   "file": "app/web/js/pages/v6.js",
+   "page": "Player: At another club",
+   "path": "/player/367185/another?season=2025-26",
+   "type": "score tiles (tactic fit)",
+   "sel": "[data-chart=\"tactic-fit\"]",
+   "view": "any"
+  },
+  {
+   "id": "all-measures",
+   "file": "app/web/js/pages/profile.js",
+   "page": "Player: All measures",
+   "path": "/player/367185/details?season=2025-26",
+   "type": "percentile bars",
+   "sel": "[data-chart=\"all-measures\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-shots",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/367185/details?season=2025-26",
+   "type": "pitch (shot map)",
+   "sel": "[data-fig=\"map-shots\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-chances-open",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/367185/details?season=2025-26",
+   "type": "pitch (key passes)",
+   "sel": "[data-fig=\"map-chances-open\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-defensive",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/361822/details?season=2025-26",
+   "type": "pitch (defensive actions)",
+   "sel": "[data-fig=\"map-defensive\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-duels",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/361822/details?season=2025-26",
+   "type": "pitch (duels)",
+   "sel": "[data-fig=\"map-duels\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-recoveries",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/332325/details?season=2025-26",
+   "type": "pitch (recoveries)",
+   "sel": "[data-fig=\"map-recoveries\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-prog-passes",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/332325/details?season=2025-26",
+   "type": "pitch (progressive passes)",
+   "sel": "[data-fig=\"map-prog-passes\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-turnovers",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/332325/details?season=2025-26",
+   "type": "pitch (turnovers)",
+   "sel": "[data-fig=\"map-turnovers\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-goal-mouth",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/102248/details?season=2025-26",
+   "type": "goal mouth (shots faced)",
+   "sel": "[data-fig=\"map-goal-mouth\"]",
+   "view": "any"
+  },
+  {
+   "id": "goals-prevented",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/102248/details?season=2025-26",
+   "type": "interval (goals prevented)",
+   "sel": "[data-fig=\"goals-prevented\"]",
+   "view": "any"
+  },
+  {
+   "id": "map-claims",
+   "file": "app/web/js/pages/players.js",
+   "page": "Player: All measures (maps)",
+   "path": "/player/102248/details?season=2025-26",
+   "type": "pitch (claims and punches)",
+   "sel": "[data-fig=\"map-claims\"]",
+   "view": "any"
+  },
+  {
+   "id": "compare",
+   "file": "app/web/js/pages/profile.js",
+   "page": "Player: Compare",
+   "path": "/player/367185/compare?season=2025-26&with=332325",
+   "type": "percentile bars in a table",
+   "sel": "[data-chart=\"compare\"]",
+   "view": "any"
+  },
+  {
+   "id": "cards-key-measures",
+   "file": "app/web/js/ui.js",
+   "page": "Game cards",
+   "path": "/cards",
+   "type": "bars (key-measure ratings on cards)",
+   "sel": "[data-chart=\"key-measures\"]",
+   "view": "any"
+  },
+  {
+   "id": "value-top20",
+   "file": "app/web/js/pages/value.js",
+   "page": "Value to the club",
+   "path": "/value?season=2025-26",
+   "type": "intervals (PAR)",
+   "sel": "[data-fig=\"value-top20\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-style",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "bars",
+   "sel": "[data-fig=\"finding-style\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-opponent",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "bars",
+   "sel": "[data-fig=\"finding-opponent\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-context",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "paired bars",
+   "sel": "[data-fig=\"finding-context\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-system",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "intervals (estimate vs placebo)",
+   "sel": "[data-fig=\"finding-system\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-profiles",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "intervals",
+   "sel": "[data-fig=\"finding-profiles\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-shrinkage",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "intervals",
+   "sel": "[data-fig=\"finding-shrinkage\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-unusual",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "intervals",
+   "sel": "[data-fig=\"finding-unusual\"]",
+   "view": "any"
+  },
+  {
+   "id": "finding-risk",
+   "file": "app/web/js/pages/findings.js",
+   "page": "What we found",
+   "path": "/findings",
+   "type": "percentile bars (two players)",
+   "sel": "[data-fig^=\"finding-risk-\"]",
+   "view": "any"
+  },
+  {
+   "id": "movers-rmse",
+   "file": "app/web/js/pages/movers.js",
+   "page": "Movers",
+   "path": "/movers",
+   "type": "intervals (RMSE)",
+   "sel": "[data-fig=\"movers-rmse\"]",
+   "view": "any"
+  },
+  {
+   "id": "movers-dumbbell",
+   "file": "app/web/js/pages/movers.js",
+   "page": "Movers",
+   "path": "/movers",
+   "type": "dumbbell (before, forecast, after)",
+   "sel": "[data-fig=\"movers-dumbbell\"]",
+   "view": "any"
+  },
+  {
+   "id": "movers-profile",
+   "file": "app/web/js/pages/movers.js",
+   "page": "Movers",
+   "path": "/movers",
+   "type": "intervals",
+   "sel": "[data-fig=\"movers-profile\"]",
+   "view": "any"
+  },
+  {
+   "id": "movers-placebo-a",
+   "file": "app/web/js/pages/movers.js",
+   "page": "Movers",
+   "path": "/movers",
+   "type": "histogram",
+   "sel": "[data-fig=\"movers-placebo-a\"]",
+   "view": "any"
+  },
+  {
+   "id": "movers-slopes",
+   "file": "app/web/js/pages/movers.js",
+   "page": "Movers",
+   "path": "/movers",
+   "type": "intervals",
+   "sel": "[data-fig=\"movers-slopes\"]",
+   "view": "any"
+  },
+  {
+   "id": "movers-placebo-b",
+   "file": "app/web/js/pages/movers.js",
+   "page": "Movers",
+   "path": "/movers",
+   "type": "histogram",
+   "sel": "[data-fig=\"movers-placebo-b\"]",
+   "view": "any"
+  },
+  {
+   "id": "match-cum-value",
+   "file": "app/web/js/pages/matches.js",
+   "page": "Matches",
+   "path": "/matches?team=13&season=2025-26",
+   "type": "line (cumulative value)",
+   "sel": "[data-fig=\"match-cum-value\"]",
+   "view": "any",
+   "local_only": true,
+   "note": "Needs one match's raw event stream, which is not published: the public site shows a message instead; tested in the local app."
+  },
+  {
+   "id": "match-cum-xg",
+   "file": "app/web/js/pages/matches.js",
+   "page": "Matches",
+   "path": "/matches?team=13&season=2025-26",
+   "type": "line (cumulative xG)",
+   "sel": "[data-fig=\"match-cum-xg\"]",
+   "view": "any",
+   "local_only": true,
+   "note": "Needs one match's raw event stream, which is not published: the public site shows a message instead; tested in the local app."
+  },
+  {
+   "id": "match-events",
+   "file": "app/web/js/pages/matches.js",
+   "page": "Matches",
+   "path": "/matches?team=13&season=2025-26",
+   "type": "pitch (events)",
+   "sel": "[data-fig=\"match-events\"]",
+   "view": "any",
+   "local_only": true,
+   "note": "Needs one match's raw event stream, which is not published: the public site shows a message instead; tested in the local app."
+  },
+  {
+   "id": "match-replay",
+   "file": "app/web/js/pages/matches.js",
+   "page": "Matches",
+   "path": "/matches?team=13&season=2025-26",
+   "type": "pitch (animated replay)",
+   "sel": "[data-fig=\"match-replay\"]",
+   "view": "any",
+   "local_only": true,
+   "note": "Needs one match's raw event stream, which is not published: the public site shows a message instead; tested in the local app."
+  },
+  {
+   "id": "forecast-strip",
+   "file": "app/web/js/pages/scouting.js",
+   "page": "At another club (v2 scouting card)",
+   "path": "/scouting/367185",
+   "type": "strip (forecast vs role)",
+   "sel": "[data-fig=\"forecast-strip\"]",
+   "view": "any"
+  },
+  {
+   "id": "zones-now",
+   "file": "app/web/js/pages/scouting.js",
+   "page": "At another club (v2 scouting card)",
+   "path": "/scouting/367185",
+   "type": "zone map",
+   "sel": "[data-fig=\"zones-now\"]",
+   "view": "any"
+  },
+  {
+   "id": "zones-after",
+   "file": "app/web/js/pages/scouting.js",
+   "page": "At another club (v2 scouting card)",
+   "path": "/scouting/367185",
+   "type": "zone map",
+   "sel": "[data-fig=\"zones-after\"]",
+   "view": "any"
+  },
+  {
+   "id": "zones-diff",
+   "file": "app/web/js/pages/scouting.js",
+   "page": "At another club (v2 scouting card)",
+   "path": "/scouting/367185",
+   "type": "zone map (difference)",
+   "sel": "[data-fig=\"zones-diff\"]",
+   "view": "any"
+  },
+  {
+   "id": "risk-profile",
+   "file": "app/web/js/pages/scouting.js",
+   "page": "At another club (v2 scouting card)",
+   "path": "/scouting/367185",
+   "type": "percentile bars",
+   "sel": "[data-fig=\"risk-profile\"]",
+   "view": "any"
+  },
+  {
+   "id": "model-xg",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-xg",
+   "type": "calibration curve",
+   "sel": "[data-fig=\"model-xg\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-xpass",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-xpass",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-xpass\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-pv",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-pv",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-pv\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-psxg_xduel",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-psxg_xduel",
+   "type": "model-vs-baseline paired bars",
+   "sel": "[data-fig=\"model-psxg_xduel\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-style",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-style",
+   "type": "model-vs-baseline paired bars",
+   "sel": "[data-fig=\"model-style\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-roles",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-roles",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-roles\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-relevance",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-relevance",
+   "type": "reliability bars by position",
+   "sel": "[data-fig=\"model-relevance\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-turnover_danger",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-turnover_danger",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-turnover_danger\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-transitions",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-transitions",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-transitions\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-promising",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-promising",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-promising\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-m0",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-m0",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-m0\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-system_fit",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-system_fit",
+   "type": "intervals",
+   "sel": "[data-fig=\"model-system_fit\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-par",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-par",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-par\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-club_value",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-club_value",
+   "type": "model-vs-baseline bars",
+   "sel": "[data-fig=\"model-club_value\"]",
+   "view": "analyst"
+  },
+  {
+   "id": "model-gems",
+   "file": "app/web/js/pages/model_results.js",
+   "page": "Model results",
+   "path": "/models#m-gems",
+   "type": "intervals",
+   "sel": "[data-fig=\"model-gems\"]",
+   "view": "analyst"
+  }
+ ]
+}

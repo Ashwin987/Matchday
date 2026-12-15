@@ -1,5 +1,6 @@
 import { get } from "../api.js";
 import { h } from "../svg.js";
+import { ci } from "../chart_interact.js";
 import { analyst, chip, combobox, fold, kitStyle, meta } from "../ui.js";
 const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
@@ -11,20 +12,25 @@ const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x
 const go = (href) => { history.pushState(null, "", href); dispatchEvent(new PopStateEvent("popstate")); };
 const relText = (m) => (analyst() ? (m.reliability == null ? "reliability not measured" : `reliability ${m.reliability.toFixed(2)}`) : m.reliability_word);
 
-export function pbar(m, { label = true } = {}) {
+// v6.3: with a ctx ({name, team, season, href, pool}) the bar is an interactive chart mark (tooltip, click-through)
+export function pbar(m, { label = true, ctx = null } = {}) {
   if (m.bar == null) return h("span", { class: "tiny muted" }, "no percentile");
   const cls = m.context ? "ctx" : m.bar >= 66 ? "hi" : m.bar <= 33 ? "lo" : "mid";
   const txt = m.context ? `${Math.round(m.percentile)}th percentile (context)` : `${Math.round(m.bar)}${m.flipped ? " (flipped)" : ""}`;
-  return h("span", { class: "pbar-wrap" }, [h("span", { class: `pbar ${cls}`, role: "img", "aria-label": `${m.label || ""}: ${txt}` }, h("i", { style: `width:${Math.max(2, m.bar)}%` })),
+  const tip = ctx ? { "data-ci": ci({ t: ctx.name ? `${ctx.name}: ${m.label || ""}` : m.label, s: [ctx.team, ctx.season].filter(Boolean).join(", "),
+    r: [["Value", m.value_text], ["Percentile", m.percentile == null ? null : String(Math.round(m.percentile))], m.flipped ? ["Bar (flipped: longer = lower)", String(Math.round(m.bar))] : null].filter(Boolean),
+    note: m.context ? "Context measure: no good or bad direction." : ctx.pool || null, href: ctx.href || null,
+    n: m.value != null ? `exact value ${Number(m.value).toPrecision(4)}${m.reliability != null ? `; reliability ${Number(m.reliability).toFixed(2)}` : ""}` : null }) } : { role: "img", "aria-label": `${m.label || ""}: ${txt}` };
+  return h("span", { class: "pbar-wrap" }, [h("span", { class: `pbar ${cls}`, ...tip }, h("i", { style: `width:${Math.max(2, m.bar)}%` })),
     label ? h("span", { class: "tiny pnum" }, String(Math.round(m.bar))) : null]);
 }
 
-export function measureRow(m) {
+export function measureRow(m, ctx = null) {
   return h("div", { class: `mrow${m.noisy ? " noisy" : ""}`, role: "listitem" }, [
     h("div", { class: "mlab" }, [h("strong", {}, m.label), m.noisy ? h("span", { class: "badge-noisy" }, "noisy") : null,
       m.flipped ? h("span", { class: "tag tiny" }, "higher is bad · bar flipped") : null, m.context ? h("span", { class: "tag tiny" }, "context") : null]),
     h("div", { class: "mval num" }, m.value_text),
-    pbar(m),
+    pbar(m, { ctx }),
     h("div", { class: "mrel tiny muted" }, m.noisy ? m.noisy_text : relText(m)),
     m.meaning ? h("div", { class: "mmean tiny muted" }, m.meaning) : null,
     m.range ? h("div", { class: "mmean tiny" }, `${m.range.text}.`) : null]);
@@ -38,14 +44,15 @@ export function poolLine(Pr) {
 
 // G2: Overview panel, 5 best strengths and 2 worst risks among the USED measures
 export function profilePanel(Pr) {
+  const ctx = { name: Pr.name, team: Pr.team, season: Pr.season, pool: Pr.pool_text };
   const line = (m) => h("li", { class: "pline" }, [h("div", { class: "row", style: "justify-content:space-between;gap:8px" }, [h("strong", {}, m.label), h("span", { class: "num small" }, m.value_text)]),
-    pbar(m), h("div", { class: "tiny muted" }, m.meaning)]);
+    pbar(m, { ctx }), h("div", { class: "tiny muted" }, m.meaning)]);
   return h("section", { class: "panel", "aria-labelledby": "prof-h" }, [
     h("h2", { id: "prof-h", style: "margin-top:0" }, Pr.title),
     poolLine(Pr), Pr.hybrid_note ? h("p", { class: "small" }, Pr.hybrid_note) : null,
     Pr.small_pool_text ? null : h("div", { class: "grid2", style: "align-items:start" }, [
-      h("div", {}, [h("h3", {}, "Best strengths"), h("ul", { class: "plist" }, Pr.strengths.map(line))]),
-      h("div", {}, [h("h3", {}, "Biggest risks"), Pr.risks.length ? h("ul", { class: "plist" }, Pr.risks.map(line)) : h("p", { class: "small muted" }, "No risk measure is used for his position."),
+      h("div", {}, [h("h3", {}, "Best strengths"), h("ul", { class: "plist", "data-chart": "profile-strengths" }, Pr.strengths.map(line))]),
+      h("div", {}, [h("h3", {}, "Biggest risks"), Pr.risks.length ? h("ul", { class: "plist", "data-chart": "profile-risks" }, Pr.risks.map(line)) : h("p", { class: "small muted" }, "No risk measure is used for his position."),
         h("p", { class: "tiny muted" }, "Risk bars are flipped: a long bar means a low risk.")])]),
     h("p", { class: "small" }, h("a", { href: `/player/${Pr.player_id}/details?season=${Pr.season}` }, `All ${Pr.counts.used} measures for a ${Pr.noun} →`))]);
 }
@@ -57,7 +64,7 @@ export async function allMeasures(el, pid, season) {
     h("h2", { style: "margin-top:0" }, `All measures – ${Pr.noun}`), poolLine(Pr), Pr.hybrid_note ? h("p", { class: "small" }, Pr.hybrid_note) : null,
     h("p", { class: "tiny muted" }, analyst() ? `${Pr.counts.used} used measures (position relevance matrix). ${Pr.rule}.`
       : "Bar = percentile among regulars of his position (longer is better). Measures where more is bad are flipped; context measures are grey."),
-    ...Pr.categories.map((c) => h("div", { class: "mcat" }, [h("h3", {}, `${c.category} (${c.measures.length})`), h("div", { class: "mlist", role: "list" }, c.measures.map(measureRow))])),
+    ...Pr.categories.map((c) => h("div", { class: "mcat" }, [h("h3", {}, `${c.category} (${c.measures.length})`), h("div", { class: "mlist", role: "list", "data-chart": "all-measures" }, c.measures.map((m) => measureRow(m, { name: Pr.name, team: Pr.team, season: Pr.season, pool: Pr.pool_text })))])),
     Pr.gk_goals_prevented ? h("p", { class: "small callout" }, `Goals prevented per 90: ${Pr.gk_goals_prevented.value.toFixed(2)}, ${Pr.gk_goals_prevented.text}.`) : null,
     h("details", { class: "drawer" }, [h("summary", {}, `Noisy – not used for judgements (${Pr.noisy.length})`),
       h("div", { class: "mlist", role: "list" }, Pr.noisy.map(measureRow))])])));
@@ -110,18 +117,19 @@ export async function compareView(el, ids, season, onChange) {
   const row = (r) => h("tr", { class: r.context ? "ctxrow" : "" }, [h("th", { scope: "row" }, [r.label, r.flipped ? h("span", { class: "tiny muted" }, " (higher is bad, bar flipped)") : null,
     r.context ? h("span", { class: "tiny muted" }, " (context)") : null]),
     ...r.cells.map((c, i) => h("td", { class: `num${r.leader != null && C.players[i].player_id === r.leader ? " leader" : ""}` }, c ? [h("div", {}, c.value_text),
-      pbar({ ...c, label: r.label, context: r.context, flipped: r.flipped })] : "–")),
+      pbar({ ...c, label: r.label, context: r.context, flipped: r.flipped }, { ctx: { name: C.players[i].name, team: C.players[i].team, season, pool: C.pool_text, href: `/player/${C.players[i].player_id}?season=${season}` } })] : "–")),
     A ? h("td", { class: "tiny" }, r.reliability == null ? "not measured" : r.reliability.toFixed(2)) : null]);
   const keyRows = C.rows.filter((r) => r.key_measure), rest = C.rows.filter((r) => !r.key_measure);   // v5: key measures first, the rest collapsed
   const body = (keyRows.length ? keyRows : C.rows).map(row);
   const more = keyRows.length && rest.length ? h("details", { class: "drawer", "data-compare": "rest" }, [h("summary", {}, `Other measures (${rest.length})`),
-    h("div", { class: "tw" }, h("table", { class: "cmp" }, [h("thead", {}, head.cloneNode(true)), h("tbody", {}, rest.map(row))]))]) : null;
+    h("div", { class: "tw" }, h("table", { class: "cmp", "data-chart": "compare-rest" }, [h("thead", {}, head.cloneNode(true)), h("tbody", {}, rest.map(row))]))]) : null;
   el.replaceChildren(...nn(
     h("p", { class: "callout", style: "font-size:16px" }, C.summary || "No measures to compare."),
     ...C.warnings.map((w) => h("p", { class: "small", style: "color:var(--orange)" }, w)),
     h("p", { class: "small muted" }, C.small_pool_text ? `${C.small_pool_text}. Values only; no leader.` : `${C.note} ${C.pool_text}. Leader per row is highlighted.`),
+    h("p", { class: "tiny muted", "data-scope": "1" }, `${season || C.players[0]?.season || ""}: ${C.pool_text || ""}`.replace(/: $/, "")),
     keyRows.length ? h("h3", { class: "small" }, `Key measures (${keyRows.length})`) : null,
-    h("div", { class: "tw" }, h("table", { class: "cmp", "data-compare": "key" }, [h("thead", {}, head), h("tbody", {}, body)])), more));
+    h("div", { class: "tw" }, h("table", { class: "cmp", "data-compare": "key", "data-chart": "compare" }, [h("thead", {}, head), h("tbody", {}, body)])), more));
   return C;
 }
 

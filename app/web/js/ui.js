@@ -2,6 +2,7 @@
 import { get } from "./api.js";
 import { h } from "./svg.js";
 import { kvList } from "./format.js";
+import { ci } from "./chart_interact.js";
 
 // ---------------------------------------------------------------------------------------------- view (Scout / Analyst)
 let VIEW = "scout", PAGE = "";
@@ -54,12 +55,14 @@ function luminance(hex) {
 export const SOURCE_FOOTER = "Data: match event data from WhoScored (Opta). Estimated values: FootballTransfers. Estimated wages: Salary Sport (value date 2026-12-07). Independent analysis, not affiliated with or endorsed by any club, league or data provider.";
 // v5: game-card bars = the key measures for his position, each on the OVR scale (75 = position average), value printed
 export const CARD_LINE = "OVR compares him with the average regular in his position (75 = average), using the key measures below.";
-export function keyAttrs(blocks) {
+export function keyAttrs(blocks, who = {}) {      // v6.3: each bar carries a tooltip (player, club and season, rating, value)
   if (!blocks || !blocks.length) return null;
-  return h("div", { class: "attrs", role: "list", "aria-label": "Key measures (75 = the average regular in his position)", "data-key-measures": blocks.map((b) => b.metric).join(",") },
+  return h("div", { class: "attrs", role: "list", "data-chart": "key-measures", "aria-label": "Key measures (75 = the average regular in his position)", "data-key-measures": blocks.map((b) => b.metric).join(",") },
     blocks.map((b) => h("div", { class: "attr", role: "listitem", "data-metric": b.metric }, [h("b", {}, b.rating == null ? "–" : String(Math.round(b.rating))),
       b.block, b.value_text ? h("span", { class: "muted" }, ` · ${b.value_text}`) : null,
-      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${b.rating == null ? 0 : Math.max(2, b.rating)}%` }))])));
+      h("div", { class: "bar", "data-ci": ci({ t: who.name ? `${who.name}: ${b.block}` : b.block, s: [who.team, who.season].filter(Boolean).join(", "),
+        r: [["Rating (75 = average regular)", b.rating == null ? null : String(Math.round(b.rating))], ["Value", b.value_text]], note: b.risk ? "Lower is better; the bar is flipped." : null }) },
+        h("i", { style: `width:${b.rating == null ? 0 : Math.max(2, b.rating)}%` }))])));
 }
 
 export function kitStyle(col) {

@@ -177,9 +177,14 @@ def ch_v6(doc, P):
           "match and over the season, npxG per corner and per free kick in attack and defence, and the share of goals and npxG from set pieces, each with "
           "a league rank, beside a chart of each team's set-piece share against its league position with the averages of the two halves and the five best "
           f"set-piece attacks and defences. Its header carries the league test: bottom-half teams {sph('hypothesis/xg/bottom_half_share', 'pct1')} against "
-          f"top-half teams {sph('hypothesis/xg/top_half_share', 'pct1')}. Its Players view has three leaderboards (takers, targets, defenders) filtered by "
+          f"top-half teams {sph('hypothesis/xg/top_half_share', 'pct1')}, pooled over the two development seasons, as the header states. Its Players view has "
+          "four leaderboards (takers, targets, defenders and goalkeepers, the last with claims and punches at set pieces) filtered by "
           "position, club, age and minutes; each column shows whether the measure is reliable or noisy, and a player is shown only the measures relevant to "
           "his position, as on his own page. The page uses the saved set-piece outputs only; no model was added.")
+    doc.p("Every player-season in these sections carries the club he played for that season, taken from the match lineups: a player who moved during "
+          "a season is shown under the club where he played most minutes, with a note naming the other club. The saved player set-piece file keeps "
+          "each player's latest club, so the app does not take the club from it. Team totals use the team each match was played for. Every chart in "
+          "the app names its season or sample and shows each value, its range and a link to the player or team on hover, tap or keyboard focus.")
     doc.p("Tactic fit is not shown for goalkeepers: their four passing measures are too closely related to give a reliable style profile, so their fits "
           "bunch at the ends of the scale; the values stay in the data files. The \"Fits tactic\" filter keeps players whose best-slot fit is "
           f"{st2('rules/fits_tactic_threshold/value', 'int')} or more, a style correlation of {st2('rules/fits_tactic_threshold/style_correlation', '.1f')} "

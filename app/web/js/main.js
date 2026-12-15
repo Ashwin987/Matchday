@@ -1,6 +1,7 @@
 import { h } from "./svg.js";
 import { get } from "./api.js";
 import { view, setView, enterPage, initials, chip, colours } from "./ui.js";
+import { install as installCharts, enhance as enhanceCharts, hide as hideTip } from "./chart_interact.js";
 
 // App v3 "Matchday" pages + every v1/v2 page (reachable from RESULTS > For analysts).
 const PAGES = {
@@ -110,6 +111,7 @@ async function route(keepScroll = false) {
   document.body.dataset.page = name;
   enterPage(name); paintSwitch();
   if (stop) { try { stop(); } catch (e) { /* ignore */ } stop = null; }
+  hideTip();
   const main = document.getElementById("main");
   const y = scrollY;
   main.replaceChildren(h("p", { class: "muted" }, "Loading…"));
@@ -122,6 +124,7 @@ async function route(keepScroll = false) {
     const node = h("div");
     stop = (await mod.render(node, rest.filter(Boolean), params)) || null;
     main.replaceChildren(node);
+    enhanceCharts(main);                                   // v6.3: every chart gets tooltips, keyboard and click-through (chart_interact.js)
     if (keepScroll) scrollTo(0, y); else main.focus({ preventScroll: true });
   } catch (e) {
     main.replaceChildren(h("p", { class: "err" }, `Could not load this page: ${e.message}`));
@@ -140,5 +143,6 @@ document.addEventListener("click", (e) => {
 });
 addEventListener("hashchange", () => { if (location.hash.startsWith("#/")) route(false); });
 addEventListener("popstate", () => route(false));
+installCharts();
 route();
 export { route };

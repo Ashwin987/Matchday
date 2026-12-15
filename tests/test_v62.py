@@ -23,7 +23,8 @@ computed = pytest.mark.skipif(not (V6 / "setpiece_teams.parquet").exists(), reas
 SEASONS = ["2024-25", "2025-26", "2026-27"]
 GK_MSG = "Tactic fit isn't available for goalkeepers: too few distinct style measures to build a reliable profile."
 BORDER = "Borderline: reliability 0.43, just above the 0.4 threshold; a confirmatory test is pending."
-TOTALS = {"deliveries": "set_pieces_taken_p90", "corners": "corners_taken_p90", "dfk_shots": "dfk_shots_p90", "sp_goals": "sp_goals_p90_shrunk"}
+TOTALS = {"deliveries": "set_pieces_taken_p90", "corners": "corners_taken_p90", "dfk_shots": "dfk_shots_p90", "sp_goals": "sp_goals_p90_shrunk",
+          "sp_gk_claims": "sp_gk_claims_p90"}   # v6.3: the goalkeepers board adds a claims total
 
 
 def rd(n):
@@ -144,7 +145,8 @@ def test_player_boards_match_source_and_relevance():
     for b, B in P["boards"].items():
         for c in B["columns"]:
             assert c["status"] in ("used", "noisy", "count")
-    assert P["boards"]["defenders"]["groups"] == ["CB", "GK", "DM/CM"]
+    assert P["boards"]["defenders"]["groups"] == ["CB", "DM/CM"]            # v6.3: goalkeepers moved to their own board
+    assert P["boards"]["goalkeepers"]["groups"] == ["GK"]
     assert next(c for c in P["boards"]["targets"]["columns"] if c["key"] == "sp_goals_p90_shrunk")["status"] == "noisy"
 
 

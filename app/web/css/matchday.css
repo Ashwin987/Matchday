@@ -446,3 +446,40 @@ button.ghost[aria-pressed="true"] { background: var(--blue); color: var(--bg); b
 /* v5: sortable table headers */
 .linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .linkish:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* v6.3: shared chart interaction (app/web/js/chart_interact.js) */
+.ci-tip { position: absolute; z-index: 1000; max-width: min(320px, calc(100vw - 16px)); background: var(--raised); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.35; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); pointer-events: none; }
+.ci-tip[hidden] { display: none; }
+.ci-tip.ci-touch { pointer-events: auto; }
+.ci-tip strong { display: block; font-size: 14px; }
+.ci-tip .ci-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ci-tip dl { display: grid; grid-template-columns: auto auto; gap: 2px 10px; margin: 6px 0 0; }
+.ci-tip dt { color: var(--muted); }
+.ci-tip dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.ci-tip dd.ci-wide { grid-column: 1 / -1; text-align: left; }
+.ci-tip .ci-hint { margin-top: 6px; color: var(--gold); font-size: 12px; }
+.ci-tip .ci-open { display: inline-block; margin-top: 6px; color: var(--gold); font-weight: 600; }
+.ci-mark { cursor: default; transition: opacity .12s; }
+.ci-mark.ci-link { cursor: pointer; }
+.ci-chart.ci-dim .ci-mark:not(.ci-hot) { opacity: .3; }
+.ci-mark.ci-hot { stroke: var(--gold); stroke-width: 2px; }
+div.ci-mark.ci-hot, span.ci-mark.ci-hot, li.ci-mark.ci-hot { outline: 2px solid var(--gold); outline-offset: 1px; stroke: none; }
+svg .ci-mark:focus { outline: none; }
+svg .ci-mark:focus-visible { stroke: var(--gold); stroke-width: 3px; }
+.ci-mark:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ci-off { display: none; }
+.ci-guide-zone { cursor: crosshair; }
+.ci-guide-zone:focus-visible { outline: 2px solid var(--gold); }
+.ci-guide-line { stroke: var(--gold); stroke-width: 1; stroke-dasharray: 3 2; pointer-events: none; }
+.ci-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ci-leg { background: none; border: 1px solid transparent; border-radius: 999px; padding: 2px 8px; color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; }
+.ci-leg i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.ci-leg[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.ci-leg:focus-visible { outline: 2px solid var(--gold); }
+.ci-leg.ci-static { cursor: default; }
+main table tbody tr:hover, main table tbody tr:focus-within { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+[data-ci-head] { cursor: help; }
+[data-chart="zone-map"].ci-dim .ci-mark:not(.ci-hot) { opacity: inherit; }
+.ci-chart text { pointer-events: none; }   /* v6.3: labels never take the pointer from a mark */

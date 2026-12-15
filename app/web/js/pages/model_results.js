@@ -1,6 +1,7 @@
 import { get } from "../api.js";
 import { h, s } from "../svg.js";
 import { analyst, sectionTitle } from "../ui.js";
+import { ci, legendToggle } from "../chart_interact.js";
 
 // MODEL RESULTS (/models), v3.2: summary table of all 17 models, "How we test", one card per model, a glossary.
 // Content comes from app/content/model_results_v32.json (src/model_results_v32.py): every number read from a saved file.
@@ -21,9 +22,18 @@ function jump(id, instant = false) {
 
 // ---------------------------------------------------------------------------------------------- charts (small inline SVG, no library)
 const CW = 520;
-function frame(title, body, hgt, note, width = CW) {
-  const svg = s("svg", { viewBox: `0 0 ${width} ${hgt}`, class: "mchart", role: "img", "aria-label": title }, body);
-  return h("figure", { class: "mfig", style: width < CW ? `max-width:${Math.round(width * 1.05)}px` : null }, [h("figcaption", { class: "small" }, title), svg, note ? h("div", { class: "tiny muted" }, note) : null]);
+// v6.3: each chart states its sample (taken from the card's own results text) and every mark carries a tooltip
+const SAMPLE = { xg: "Test set: 2,712 shots the model never saw", xpass: "Test set: 97,279 passes", pv: "Test set: held-out actions",
+  psxg_xduel: "Pooled out-of-fold (cross-validated) predictions", style: "Held-out 2026-27 matches (rounds 1-10)", roles: "Bootstrap resamples of player-seasons",
+  relevance: "Split-half reliability by position, players with 900+ minutes", turnover_danger: "Pooled out-of-fold turnovers", transitions: "Split-half correlations, player-seasons",
+  promising: "Pooled out-of-fold predictions", m0: "52 movers", system_fit: "52 movers (pre-registered, previously used sample)", par: "40 team-seasons",
+  club_value: "52 past transfers (post-hoc, previously used sample)", gems: "Retro check: the 2024-25 gems list" };
+let CH = {};
+const tip = (t, rows, note = null, n = null) => ci({ t, s: [CH.model, CH.sample].filter(Boolean).join("; "), r: rows, note, n });
+function frame(title, body, hgt, note, width = CW, leg = null) {
+  const svg = s("svg", { viewBox: `0 0 ${width} ${hgt}`, class: "mchart", "data-chart": `model-${CH.type}` }, body);
+  return h("figure", { class: "mfig", "data-fig": `model-${CH.id}`, style: width < CW ? `max-width:${Math.round(width * 1.05)}px` : null }, [h("figcaption", { class: "small" }, title),
+    CH.sample ? h("div", { class: "tiny muted scope", "data-scope": "1" }, CH.sample) : null, leg, svg, note ? h("div", { class: "tiny muted" }, note) : null]);
 }
 function bars(ch) {
   const it = ch.items, max = Math.max(...it.map((d) => d.value), ch.ref || 0) * 1.08 || 1, x0 = 150, w = CW - x0 - 60, rh = 24;
@@ -31,7 +41,7 @@ function bars(ch) {
   it.forEach((d, i) => {
     const y = 6 + i * rh, bw = Math.max(1, (d.value / max) * w);
     g.push(s("text", { x: x0 - 8, y: y + 15, "text-anchor": "end", class: "lab" }, d.label));
-    g.push(s("rect", { x: x0, y: y + 3, width: bw, height: rh - 8, rx: 3, class: d.model ? "bm" : "bb" }));
+    g.push(s("rect", { x: x0, y: y + 3, width: bw, height: rh - 8, rx: 3, class: d.model ? "bm" : "bb", "data-ci": tip(d.label, [[ch.title.replace(/ \(.*\)$/, ""), d.text]], d.model ? "The model used." : null, `exact ${d.value.toPrecision(5)}`) }));
     g.push(s("text", { x: x0 + bw + 6, y: y + 15, class: "val" }, d.text));
   });
   const hgt = 12 + it.length * rh;
@@ -47,11 +57,13 @@ function pairs(ch) {
     g.push(s("text", { x: x0 - 8, y: y + 20, "text-anchor": "end", class: "lab" }, d.label));
     [[d.model, "bm", 0], [d.base, "bb", 17]].forEach(([b, cls, dy]) => {
       const bw = (b.value / max) * w;
-      g.push(s("rect", { x: x0, y: y + dy + 2, width: bw, height: 14, rx: 3, class: cls }));
+      g.push(s("rect", { x: x0, y: y + dy + 2, width: bw, height: 14, rx: 3, class: cls, "data-series": cls === "bm" ? "model" : "baseline",
+        "data-ci": tip(`${d.label}: ${b.label}`, [[cls === "bm" ? "Model" : "Baseline", b.text], [cls === "bm" ? "Baseline" : "Model", (cls === "bm" ? d.base : d.model).text]], null, `exact ${b.value.toPrecision(5)}`) }));
       g.push(s("text", { x: x0 + bw + 6, y: y + dy + 13, class: "val" }, `${b.text} ${b.label}`));
     });
   });
-  return frame(ch.title, g, 12 + it.length * gh, `${ch.lower_better ? "Lower is better. " : ""}Gold: model; grey: baseline.`);
+  return frame(ch.title, g, 12 + it.length * gh, `${ch.lower_better ? "Lower is better. " : ""}Gold: model; grey: baseline.`, CW,
+    legendToggle([["var(--gold)", "Model", "model"], ["var(--muted)", "Baseline", "baseline"]]));
 }
 function groups(ch) {
   const it = ch.items, x0 = 70, w = CW - x0 - 60, gh = 40, max = 1;
@@ -62,13 +74,15 @@ function groups(ch) {
     [[d.a, "bm", 0, ch.series[0]], [d.b, "bb", 17, ch.series[1]]].forEach(([b, cls, dy, name]) => {
       if (!b) { g.push(s("text", { x: x0, y: y + dy + 13, class: "val" }, `${name}: not estimable`)); return; }
       const bw = Math.max(1, (Math.max(0, b.value) / max) * w);
-      g.push(s("rect", { x: x0, y: y + dy + 2, width: bw, height: 14, rx: 3, class: cls }));
+      g.push(s("rect", { x: x0, y: y + dy + 2, width: bw, height: 14, rx: 3, class: cls, "data-series": name,
+        "data-ci": tip(`${d.label}: ${name.toLowerCase()}`, [["Reliability", b.text]], `${ch.ref} is the floor for use.`, `exact ${b.value.toPrecision(4)}`) }));
       g.push(s("text", { x: x0 + bw + 6, y: y + dy + 13, class: "val" }, `${b.text} ${name.toLowerCase()}`));
     });
   });
   const hgt = 12 + it.length * gh, x = x0 + ch.ref * w;
   g.push(s("line", { x1: x, x2: x, y1: 2, y2: hgt - 4, class: "ref" }));
-  return frame(ch.title, g, hgt, `Gold: ${ch.series[0].toLowerCase()}; grey: ${ch.series[1].toLowerCase()}. Dashed line: ${ch.ref}, the floor for use.`);
+  return frame(ch.title, g, hgt, `Gold: ${ch.series[0].toLowerCase()}; grey: ${ch.series[1].toLowerCase()}. Dashed line: ${ch.ref}, the floor for use.`, CW,
+    legendToggle([["var(--gold)", ch.series[0]], ["var(--muted)", ch.series[1]]]));
 }
 function interval(ch) {
   const it = ch.items, lo = Math.min(...it.map((d) => d.lo), ch.ref ?? Infinity), hi = Math.max(...it.map((d) => d.hi), ch.ref ?? -Infinity);
@@ -77,8 +91,9 @@ function interval(ch) {
   it.forEach((d, i) => {
     const y = 10 + i * rh;
     g.push(s("text", { x: x0 - 8, y: y + 14, "text-anchor": "end", class: "lab" }, d.label));
-    g.push(s("line", { x1: X(d.lo), x2: X(d.hi), y1: y + 10, y2: y + 10, class: "ci" }));
-    g.push(s("circle", { cx: X(d.est), cy: y + 10, r: 5, class: "pt" }));
+    g.push(s("line", { x1: X(d.lo), x2: X(d.hi), y1: y + 10, y2: y + 10, class: "ci", "pointer-events": "none" }));
+    g.push(s("circle", { cx: X(d.est), cy: y + 10, r: 5, class: "pt", "data-ci": ci({ t: d.label, s: [CH.model, CH.sample].filter(Boolean).join("; "), r: [["Estimate", d.text]],
+      rng: `${d.lo.toFixed(3)} to ${d.hi.toFixed(3)} (95%)` }) }));
     g.push(s("text", { x: X(d.hi) + 8, y: y + 14, class: "val" }, d.text));
   });
   const hgt = 16 + it.length * rh;
@@ -94,9 +109,9 @@ function calib(ch) {
     g.push(s("text", { x: x0 - 6, y: Y(t) + 4, "text-anchor": "end", class: "val" }, String(t)));
   }
   const nmax = Math.max(...P.map((p) => p.n));
-  g.push(s("polyline", { points: P.map((p) => `${X(p.pred)},${Y(p.obs)}`).join(" "), class: "cl" }));
-  for (const p of P) g.push(s("circle", { cx: X(p.pred), cy: Y(p.obs), r: 2.5 + 6 * Math.sqrt(p.n / nmax), class: "pt" },
-    s("title", {}, `predicted ${p.pred.toFixed(2)}, observed ${p.obs.toFixed(2)}, ${p.n} shots`)));
+  g.push(s("polyline", { points: P.map((p) => `${X(p.pred)},${Y(p.obs)}`).join(" "), class: "cl", "pointer-events": "none" }));
+  P.forEach((p, i) => g.push(s("circle", { cx: X(p.pred), cy: Y(p.obs), r: 2.5 + 6 * Math.sqrt(p.n / nmax), class: "pt",
+    "data-ci": tip(`Band ${i + 1} of ${P.length}`, [["Predicted scoring rate", `${(100 * p.pred).toFixed(1)}%`], ["Observed scoring rate", `${(100 * p.obs).toFixed(1)}%`], ["Shots", p.n.toLocaleString("en-GB")]]) })));
   g.push(s("text", { x: X(0.5), y: y0 + sz + 32, "text-anchor": "middle", class: "lab" }, "Predicted scoring rate"));
   g.push(s("text", { x: 10, y: Y(0.5), class: "lab", transform: `rotate(-90 10 ${Y(0.5)})`, "text-anchor": "middle" }, "Observed"));
   return frame(ch.title, g, sz + 44, "Dot size: number of shots in the band. Dashed diagonal: perfect calibration.", x0 + sz + 16);
@@ -148,7 +163,7 @@ function card(c, M) {
     h("h3", {}, "3 · Why this model"), rich("p", c.why),
     h("h3", {}, "4 · Results"), rich("p", R.text),
     R.metrics && R.metrics.length ? h("dl", { class: "mdefs small" }, R.metrics.flatMap((m) => [h("dt", {}, m.name), h("dd", {}, m.definition)])) : null,
-    R.chart && CHART[R.chart.type] ? CHART[R.chart.type](R.chart) : null,
+    R.chart && CHART[R.chart.type] ? ((CH = { ...R.chart, id: c.id, model: c.title, sample: SAMPLE[c.id] }), CHART[R.chart.type](R.chart)) : null,
     c.matrix ? matrixBlock(M) : null,
     h("h3", {}, "5 · What it means for players"), h("ul", {}, [...P.scout.map((x) => h("li", {}, x)), ...P.analyst.map((x) => h("li", { class: "small muted" }, x))]),
     h("p", { class: "small" }, [h("strong", {}, "How a scout should read it: "), P.read]),

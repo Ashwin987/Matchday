@@ -1,6 +1,7 @@
 import { get, badge } from "../api.js";
 import { h, s, figure, intervals, pctBars, pitchSvg, legend, py, metaRow, scale, CAT, fmt, sgn, L, W } from "../svg.js";
 import { renderHighlights } from "./highlights.js";
+import { ci } from "../chart_interact.js";
 
 export function searchBox(onPick, placeholder = "Search players (e.g. Saka, Ødegaard)") {
   const box = h("input", { type: "search", placeholder, "aria-label": "Search players", autocomplete: "off" });
@@ -57,18 +58,29 @@ export function blocksView(P) {
 }
 
 // ---------------------------------------------------------------------------------------------- maps (SVG)
-function dots(svg, pts, { r = 0.9, fill, stroke, op = 0.7, tipf } = {}) {
+// v6.3: every mark carries a tooltip (player, club and season, what it is, where; minute when known); series via data-series
+let WHO = {};
+const zoneOf = (x, y) => `${x < 35 ? "own third" : x < 70 ? "middle third" : "final third"}, ${y < 22.7 ? "right" : y > 45.3 ? "left" : "centre"}`;
+const where = (p) => [["Where", zoneOf(p.x, p.y)], p.minute != null ? ["Minute", `${p.minute}'`] : null].filter(Boolean);
+const tipFor = (what, rows = []) => ci({ t: WHO.name ? `${WHO.name}: ${what}` : what, s: WHO.s, r: rows });
+function dots(svg, pts, { r = 0.9, fill, stroke, op = 0.7, tipf, series } = {}) {
   const g = s("g");
-  for (const p of pts) g.append(s("circle", { cx: p.x, cy: py(p.y), r: typeof r === "function" ? r(p) : r, fill: typeof fill === "function" ? fill(p) : fill,
-    stroke: stroke ? (typeof stroke === "function" ? stroke(p) : stroke) : null, "stroke-width": 0.3, opacity: op }, tipf ? s("title", {}, tipf(p)) : null));
+  for (const p of pts) {
+    const tp = tipf ? tipf(p) : "Action";
+    const t = typeof tp === "string" ? { what: tp, rows: where(p) } : tp;
+    g.append(s("circle", { cx: p.x, cy: py(p.y), r: typeof r === "function" ? r(p) : r, fill: typeof fill === "function" ? fill(p) : fill,
+      stroke: stroke ? (typeof stroke === "function" ? stroke(p) : stroke) : null, "stroke-width": 0.3, opacity: op, "data-series": series ? series(p) : null, "data-ci": tipFor(t.what, t.rows) }));
+  }
   svg.append(g);
 }
-function arrows(svg, pts, colf) {
+function arrows(svg, pts, colf, tipf = () => "Pass", series = null) {
   const g = s("g");
   for (const p of pts) {
     if (p.end_x === null) continue;
-    g.append(s("line", { x1: p.x, y1: py(p.y), x2: p.end_x, y2: py(p.end_y), stroke: colf(p), "stroke-width": 0.35, opacity: 0.65 }));
-    g.append(s("circle", { cx: p.end_x, cy: py(p.end_y), r: 0.55, fill: colf(p) }));
+    const ser = series ? series(p) : null;
+    g.append(s("line", { x1: p.x, y1: py(p.y), x2: p.end_x, y2: py(p.end_y), stroke: colf(p), "stroke-width": 0.35, opacity: 0.65, "pointer-events": "none", "data-series": ser }));
+    g.append(s("circle", { cx: p.end_x, cy: py(p.end_y), r: 0.9, fill: colf(p), "data-series": ser,
+      "data-ci": tipFor(tipf(p), [["From", zoneOf(p.x, p.y)], ["To", zoneOf(p.end_x, p.end_y)], p.minute != null ? ["Minute", `${p.minute}'`] : null].filter(Boolean)) }));
   }
   svg.append(g);
 }
@@ -76,43 +88,47 @@ const TYPECOL = { Tackle: CAT[0], Interception: CAT[1], BallRecovery: CAT[2], Cl
 
 export function mapsView(P) {
   const M = P.maps, g = P.group, out = [];
+  WHO = { name: P.name, s: [P.team, P.season].filter(Boolean).join(", ") };
+  const scope = `${P.team ? `${P.team}, ` : ""}${P.season}: ${Math.round(P.minutes || 0).toLocaleString("en-GB")} minutes`;
+  const fig = (id, ...a) => { const f = figure(...a); f.setAttribute("data-fig", id);
+    f.querySelector("h3").after(h("div", { class: "unit scope", "data-scope": "1" }, scope)); return f; };
   if (["CB", "FB", "DM/CM"].includes(g)) {
-    const a = pitchSvg(); dots(a, M.defensive, { fill: (p) => TYPECOL[p.type], tipf: (p) => p.type });
-    out.push(figure("Defensive actions by type", `${M.defensive.length} actions; metres, attacking left to right`, "Where he wins or clears the ball; his own goal is on the left.",
-      a, legend(Object.entries(TYPECOL).map(([k, c]) => [c, `${k} (${M.defensive.filter((p) => p.type === k).length})`]))));
+    const a = pitchSvg(); dots(a, M.defensive, { fill: (p) => TYPECOL[p.type], tipf: (p) => p.type, series: (p) => p.type });
+    out.push(fig("map-defensive", "Defensive actions by type", `${M.defensive.length} actions; metres, attacking left to right`, "Where he wins or clears the ball; his own goal is on the left.",
+      a, legend(Object.entries(TYPECOL).map(([k, c]) => [c, `${k} (${M.defensive.filter((p) => p.type === k).length})`, k]))));
     const b = pitchSvg();
-    dots(b, M.aerials, { fill: (p) => (p.won ? "var(--good)" : "var(--bad)"), r: 0.9, tipf: (p) => `aerial ${p.won ? "won" : "lost"}` });
+    dots(b, M.aerials, { fill: (p) => (p.won ? "var(--good)" : "var(--bad)"), r: 0.9, tipf: (p) => `Aerial duel ${p.won ? "won" : "lost"}`, series: (p) => (p.won ? "won" : "lost") });
     const gg = s("g");
     for (const p of M.ground) {
-      if (p.type === "Challenge") gg.append(s("path", { d: `M${p.x - 1} ${py(p.y) - 1} l2 2 M${p.x + 1} ${py(p.y) - 1} l-2 2`, stroke: "var(--ink)", "stroke-width": 0.35 }, s("title", {}, "dribbled past")));
-      else gg.append(s("rect", { x: p.x - 0.7, y: py(p.y) - 0.7, width: 1.4, height: 1.4, fill: "var(--good)", opacity: 0.7 }, s("title", {}, "tackle against a take-on: won")));
+      if (p.type === "Challenge") gg.append(s("path", { d: `M${p.x - 1} ${py(p.y) - 1} l2 2 M${p.x + 1} ${py(p.y) - 1} l-2 2`, stroke: "var(--ink)", "stroke-width": 0.35, "data-series": "dribbled", "data-ci": tipFor("Dribbled past", where(p)) }));
+      else gg.append(s("rect", { x: p.x - 0.7, y: py(p.y) - 0.7, width: 1.4, height: 1.4, fill: "var(--good)", opacity: 0.7, "data-series": "won", "data-ci": tipFor("Tackle against a take-on: won", where(p)) }));
     }
     b.append(gg);
-    out.push(figure("Duels", `${M.aerials.length} aerials (circles: won green, lost red); ground duels (squares = won, × = dribbled past)`,
-      "Duels won and lost, and where he was dribbled past.", b, legend([["var(--good)", "won"], ["var(--bad)", "lost"], ["var(--ink)", "× dribbled past"]])));
+    out.push(fig("map-duels", "Duels", `${M.aerials.length} aerials (circles: won green, lost red); ground duels (squares = won, × = dribbled past)`,
+      "Duels won and lost, and where he was dribbled past.", b, legend([["var(--good)", "won"], ["var(--bad)", "lost"], ["var(--ink)", "× dribbled past", "dribbled"]])));
   }
   if (g === "DM/CM") {
-    const a = pitchSvg(); dots(a, M.recoveries, { fill: "var(--c3)" });
-    out.push(figure("Ball recoveries", `${M.recoveries.length} recoveries`, "Where he picks up loose balls.", a));
-    const b = pitchSvg(); arrows(b, M.prog_passes, () => "var(--c1)");
-    out.push(figure("Progressive passes", `${M.prog_passes.length} passes`, "Completed passes that move the ball at least 25% closer to goal or into the box.", b));
-    const c = pitchSvg(); dots(c, M.turnovers, { fill: "var(--bad)", tipf: (p) => p.kind });
-    out.push(figure("Turnovers", `${M.turnovers.length} turnovers`, "Failed passes, failed take-ons, dispossessions and miscontrols.", c));
+    const a = pitchSvg(); dots(a, M.recoveries, { fill: "var(--c3)", tipf: () => "Ball recovery" });
+    out.push(fig("map-recoveries", "Ball recoveries", `${M.recoveries.length} recoveries`, "Where he picks up loose balls.", a));
+    const b = pitchSvg(); arrows(b, M.prog_passes, () => "var(--c1)", () => "Progressive pass (end point)");
+    out.push(fig("map-prog-passes", "Progressive passes", `${M.prog_passes.length} passes`, "Completed passes that move the ball at least 25% closer to goal or into the box.", b));
+    const c = pitchSvg(); dots(c, M.turnovers, { fill: "var(--bad)", tipf: (p) => `Turnover: ${p.kind || "lost ball"}` });
+    out.push(fig("map-turnovers", "Turnovers", `${M.turnovers.length} turnovers`, "Failed passes, failed take-ons, dispossessions and miscontrols.", c));
   }
   if (["AM", "W", "ST"].includes(g)) {
     const a = pitchSvg();
     dots(a, M.shots, { r: (p) => 0.6 + 3.2 * Math.sqrt(p.xg || 0), fill: (p) => (p.goal ? "var(--good)" : "none"), stroke: (p) => (p.goal ? "var(--good)" : "var(--c1)"), op: 0.85,
-      tipf: (p) => `${p.minute}' xG ${fmt(p.xg, 2)}${p.goal ? " goal" : ""}` });
+      tipf: (p) => ({ what: p.goal ? "Goal" : "Shot", rows: [["xG", fmt(p.xg, 2)], ["Outcome", p.goal ? "goal" : "no goal"], ...where(p)] }), series: (p) => (p.goal ? "goal" : "no goal") });
     const np = M.shots.length, xg = M.shots.reduce((t, p) => t + (p.xg || 0), 0), gl = M.shots.filter((p) => p.goal).length;
-    out.push(figure("Shot map (non-penalty)", `circle area = xG; ${np} shots, ${fmt(xg, 1)} xG, ${gl} goals`, "Bigger circles are better chances; filled = goal.", a));
+    out.push(fig("map-shots", "Shot map (non-penalty)", `circle area = xG; ${np} shots, ${fmt(xg, 1)} xG, ${gl} goals`, "Bigger circles are better chances; filled = goal.", a, legend([["var(--good)", "goal"], ["var(--c1)", "no goal"]])));
     const holder = h("div");
     const tabs = h("div", { class: "controls", role: "tablist" });
     const show = (kind) => {
       tabs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.k === kind)));
       const pts = kind === "open" ? M.chances_open : M.chances_set_piece, b = pitchSvg();
-      arrows(b, pts, (p) => (p.assist ? "var(--c2)" : "var(--c1)"));
-      holder.replaceChildren(figure(kind === "open" ? "Chances created: open play" : "Chances created: set pieces",
-        `${pts.length} key passes (orange = assist)`, kind === "open" ? "Key passes from open play (the panel uses these)." : "Key passes from corners and free kicks, shown separately.", b));
+      arrows(b, pts, (p) => (p.assist ? "var(--c2)" : "var(--c1)"), (p) => (p.assist ? "Key pass: assist" : "Key pass (end point)"), (p) => (p.assist ? "assist" : "key pass"));
+      holder.replaceChildren(fig(`map-chances-${kind}`, kind === "open" ? "Chances created: open play" : "Chances created: set pieces",
+        `${pts.length} key passes (orange = assist)`, kind === "open" ? "Key passes from open play (the panel uses these)." : "Key passes from corners and free kicks, shown separately.", b, legend([["var(--c1)", "key pass"], ["var(--c2)", "assist"]])));
     };
     for (const [k, lab] of [["open", "Open play"], ["sp", "Set pieces"]]) tabs.append(h("button", { type: "button", "data-k": k, onclick: () => show(k) }, lab));
     show("open");
@@ -120,22 +136,23 @@ export function mapsView(P) {
   }
   if (g === "GK") {
     const fy = M.goal_frame.y, fz = M.goal_frame.z, sx = scale(fy[0] - 0.6, fy[1] + 0.6, 0, 380), sz = scale(0, fz + 4, 160, 0);
-    const svg = s("svg", { viewBox: "0 0 380 170" });
+    const svg = s("svg", { viewBox: "0 0 380 170", "data-chart": "goal-mouth" });
     svg.append(s("rect", { x: sx(fy[0]), y: sz(fz), width: sx(fy[1]) - sx(fy[0]), height: sz(0) - sz(fz), fill: "none", stroke: "var(--ink)", "stroke-width": 2.5 }));
     for (const p of M.goal_mouth) svg.append(s("circle", { cx: sx(p.goal_mouth_y), cy: sz(p.goal_mouth_z), r: 2 + 14 * Math.sqrt(p.psxg_baseline),
-      fill: p.goal ? "var(--bad)" : "none", stroke: p.goal ? "var(--bad)" : "var(--c1)", "stroke-width": 1, opacity: 0.8 }, s("title", {}, `${p.minute}' PSxG ${fmt(p.psxg_baseline, 2)}${p.goal ? " goal" : " saved"}`)));
+      fill: p.goal ? "var(--bad)" : "none", stroke: p.goal ? "var(--bad)" : "var(--c1)", "stroke-width": 1, opacity: 0.8, "data-series": p.goal ? "goal" : "saved",
+      "data-ci": tipFor(p.goal ? "Goal conceded" : "Save", [["PSxG", fmt(p.psxg_baseline, 2)], ["Outcome", p.goal ? "goal" : "saved"], p.minute != null ? ["Minute", `${p.minute}'`] : null].filter(Boolean)) }));
     const ps = M.goal_mouth.reduce((t, p) => t + p.psxg_baseline, 0), gl = M.goal_mouth.filter((p) => p.goal).length;
-    out.push(figure("Shots on target faced (keeper's view)", `size = PSxG (baseline: xG recalibrated on shots on target); ${M.goal_mouth.length} shots, PSxG ${fmt(ps, 1)}, ${gl} goals`,
-      "Red = goal conceded; hollow = saved. Bigger = harder shot.", svg));
+    out.push(fig("map-goal-mouth", "Shots on target faced (keeper's view)", `size = PSxG (baseline: xG recalibrated on shots on target); ${M.goal_mouth.length} shots, PSxG ${fmt(ps, 1)}, ${gl} goals`,
+      "Red = goal conceded; hollow = saved. Bigger = harder shot.", svg, legend([["var(--bad)", "goal"], ["var(--c1)", "saved"]])));
     if (M.goals_prevented) {
       const gp = M.goals_prevented;
-      out.push(figure("Goals prevented per 90", "PSxG minus goals conceded per 90, 90% match-bootstrap interval",
+      out.push(fig("goals-prevented", "Goals prevented per 90", "PSxG minus goals conceded per 90, 90% match-bootstrap interval",
         "Noisy over one season: the interval usually spans zero, so treat the point value with care.",
-        intervals([{ label: "goals prevented per 90", value: gp.goals_prevented_p90, ci: [gp.gp_p90_lo90, gp.gp_p90_hi90], color: CAT[0] }], { left: 170 })));
+        intervals([{ label: "goals prevented per 90", value: gp.goals_prevented_p90, ci: [gp.gp_p90_lo90, gp.gp_p90_hi90], color: CAT[0], sub: `${P.name}, ${WHO.s}`, what: "Goals prevented per 90" }], { left: 170 })));
     }
     const b = pitchSvg(); const cmap = { Punch: "var(--c2)", KeeperSweeper: "var(--c1)", Smother: "var(--c7)" };
-    dots(b, M.claims, { fill: (p) => (p.type === "Claim" ? (p.won ? "var(--good)" : "var(--bad)") : cmap[p.type]), tipf: (p) => p.type });
-    out.push(figure("Claims, punches and sweeping", `${M.claims.length} actions`, "Green = claim, red = dropped claim, orange = punch, blue = sweeper action, purple = smother.", b));
+    dots(b, M.claims, { fill: (p) => (p.type === "Claim" ? (p.won ? "var(--good)" : "var(--bad)") : cmap[p.type]), tipf: (p) => (p.type === "Claim" ? `Claim ${p.won ? "held" : "dropped"}` : p.type === "KeeperSweeper" ? "Sweeper action" : p.type), series: (p) => p.type });
+    out.push(fig("map-claims", "Claims, punches and sweeping", `${M.claims.length} actions`, "Green = claim, red = dropped claim, orange = punch, blue = sweeper action, purple = smother.", b));
   }
   return h("div", { class: "grid2" }, out.map((x) => h("section", { class: "card" }, x)));
 }

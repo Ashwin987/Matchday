@@ -35,6 +35,7 @@ def player(pid: int, season: str | None = None) -> dict:
     sp = P.get("setpieces", {})
     out = {
         "player_id": int(pid), "season": s, "group": group,
+        "club": (P.get("club") or {}).get(s),                       # v6.3: his club that season (most minutes) and any other club as a note
         "finishing": P.get("finishing"),
         "clutch": P.get("clutch"),
         "clutch_meta": {"statement": M["clutch"]["statement"], "reliability": M["clutch"]["reliability"]},
@@ -82,7 +83,7 @@ def setpieces(season: str | None = None) -> dict:
     P = data()["setpieces"]
     s = _season(season)
     return {"season": s, "seasons": P["seasons"], "definition": P["definition"], "data_to": P["data_to"], "data_line": P["data_line"],
-            "headline": P["headline"], "team_columns": P["team_columns"], "boards": P["boards"], **P["seasons_data"][s]}
+            "headline": P["headline"], "team_columns": P["team_columns"], "boards": P["boards"], "pooled_check": P["pooled_check"], **P["seasons_data"][s]}
 
 
 def models() -> dict:

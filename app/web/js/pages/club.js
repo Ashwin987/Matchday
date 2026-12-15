@@ -89,9 +89,11 @@ export async function render(el, [tid], params) {
   if (A) {
     const ax = Object.entries(C.analyst.axes).map(([k, v], i) => ({ label: `${k}: ${C.analyst.axis_names[k] || v.phrase}`, value: v.z, color: v.z >= 0 ? "var(--blue)" : "var(--orange)" }));
     el.append(sectionTitle("Analyst", "Style axes and positional ratings"), h("div", { class: "grid2" }, [
-      h("section", { class: "panel" }, figure("Style axes (season z-scores)", "z-score vs league teams, opponent-adjusted ratings", "Phrases in the tags above come from these axes.", intervals(ax, { left: 260, d: 2 }))),
+      h("section", { class: "panel" }, figure("Style axes (season z-scores)", "z-score vs league teams, opponent-adjusted ratings", "Phrases in the tags above come from these axes.",
+        intervals(ax.map((r) => ({ ...r, what: "z-score vs league teams" })), { left: 260, d: 2, sub: `${C.team} · ${C.season}` }), null, { id: "club-style-axes", scope: `${C.season} · ${C.team}, all league matches` })),
       h("section", { class: "panel" }, figure("Positional strength", "points per 38 matches vs a league-average group", "Below zero = weaker than an average group.",
-        intervals(C.analyst.positions.filter((p) => p.ranked).map((p) => ({ label: p.group, value: p.points_per38, color: p.points_per38 >= 0 ? "var(--blue)" : "var(--orange)" })), { left: 90, d: 2 })))]),
+        intervals(C.analyst.positions.filter((p) => p.ranked).map((p) => ({ label: p.group, value: p.points_per38, what: "Points per 38 matches vs an average group", color: p.points_per38 >= 0 ? "var(--blue)" : "var(--orange)" })),
+          { left: 90, d: 2, sub: `${C.team} · ${C.season}` }), null, { id: "club-positions", scope: `${C.season} · ${C.team}, ranked position groups` }))]),
       h("p", { class: "small" }, [h("a", { href: `/styles/team/${tid}?season=${C.season}` }, "Full style page (match by match, manager changes, block height) →"), " · ",
         h("a", { href: `#/value?season=${C.season}` }, "PAR tables →")]));
   }

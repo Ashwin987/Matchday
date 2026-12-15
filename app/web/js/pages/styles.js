@@ -1,5 +1,6 @@
 import { get } from "../api.js";
 import { h, s, figure, lines, legend, pitchSvg, L, W, CAT } from "../svg.js";
+import { ci } from "../chart_interact.js";
 import { analyst, meta, kitStyle, chip, sectionTitle, verdictChip } from "../ui.js";
 import { teamV6 } from "./v6.js";
 
@@ -51,14 +52,13 @@ function styleMap(S, mode, focus) {
   }
   for (const p of pts) {
     const on = !focus || p.team_id === focus;
-    const c = s("circle", { cx: sx(X(p)), cy: sy(Y(p)), r: p.partial ? 4 : 6, fill: CAT[p.cluster % CAT.length], stroke: p.partial ? "currentColor" : "none",
-      opacity: on ? 0.95 : 0.25, tabindex: "0", role: "img", "aria-label": `${p.team} ${p.season}: ${p.cluster_name}, fits ${f(p.fit, 2)}` },
-    [s("title", {}, `${p.team} · ${seasonLabel(p.season)}\n${p.cluster_name} (fits ${f(p.fit, 2)} on a 0-1 scale)`)]);
-    c.addEventListener("click", () => { location.hash = `#/styles/team/${p.team_id}?season=${p.season}`; });
-    g.push(c);
+    g.push(s("circle", { cx: sx(X(p)), cy: sy(Y(p)), r: p.partial ? 4 : 6, fill: CAT[p.cluster % CAT.length], stroke: p.partial ? "currentColor" : "none",
+      opacity: on ? 0.95 : 0.25, "data-series": p.cluster_name, "data-team-id": String(p.team_id), "data-season": p.season,
+      "data-ci": ci({ t: p.team, s: `${seasonLabel(p.season)} · ${p.cluster_name}`, r: [[ax.axis1.name, f(X(p), 2)], [ax.axis2.name, f(Y(p), 2)], ["Fits its cluster (0-1)", f(p.fit, 2)]],
+        note: mode === "adjusted" ? "Score-adjusted ratings" : "Raw ratings", href: `/styles/team/${p.team_id}?season=${p.season}` }) }));
     if (focus && p.team_id === focus) g.push(s("text", { x: sx(X(p)) + 8, y: sy(Y(p)) - 6, class: "tiny", fill: "currentColor" }, p.season.slice(2)));
   }
-  return s("svg", { viewBox: `0 0 ${Wd} ${Ht}`, role: "group", "aria-label": "Style map of every team-season", style: "width:100%;max-width:760px;height:auto" }, g);
+  return s("svg", { viewBox: `0 0 ${Wd} ${Ht}`, role: "group", "data-chart": "style-map", "aria-label": `Style map of every team-season: ${pts.length} points; use the arrow keys to move between teams`, style: "width:100%;max-width:760px;height:auto" }, g);
 }
 
 function clusterCards(S) {
@@ -143,22 +143,29 @@ function gameStateSection(G) {
 
 // ---------------------------------------------------------------------------------------------- team page
 function stateMultiples(T) {
-  const wrap = h("div", { class: "grid3" });
+  const grid = h("div", { class: "grid3" });
+  const wrap = h("section", { "data-chart-wrap": "game-state", "data-fig": "game-state" }, [h("p", { class: "small muted", "data-scope": "1" },
+    `${seasonLabel(T.season)} · ${T.team}, minutes in each game state (winning ${f(T.minutes.share_leading, "pct")}, drawing ${f(T.minutes.share_drawing, "pct")}, losing ${f(T.minutes.share_trailing, "pct")})`),
+    legend([["var(--c1)", T.team, "team"], ["var(--faint)", "League average in the same state", "league"]]), grid]);
   for (const [k, lab, d] of PANEL) {
     const vals = ["leading", "drawing", "trailing"].map((st) => [T.states[st][k], T.league[st][k]]);
     const all = vals.flat().filter(ok), mx = Math.max(...all, 1e-9) * 1.15;
     const g = [], bw = 26, gap = 20, x0 = 8, hh = 110;
     ["leading", "drawing", "trailing"].forEach((st, i) => {
       const [tv, lv] = vals[i], x = x0 + i * (2 * bw + gap);
-      if (ok(tv)) g.push(s("rect", { x, y: hh - (tv / mx) * hh + 14, width: bw, height: (tv / mx) * hh, fill: "var(--c1)" }, [s("title", {}, `${T.team} ${STATE_WORD[st].toLowerCase()}: ${f(tv, d)}`)]));
-      if (ok(lv)) g.push(s("rect", { x: x + bw, y: hh - (lv / mx) * hh + 14, width: bw, height: (lv / mx) * hh, fill: "var(--faint)" }, [s("title", {}, `League ${STATE_WORD[st].toLowerCase()}: ${f(lv, d)}`)]));
+      const cc = (T.contrasts[k] || {})[st === "trailing" ? "trailing_minus_drawing" : st === "leading" ? "leading_minus_drawing" : ""];
+      if (ok(tv)) g.push(s("rect", { x, y: hh - (tv / mx) * hh + 14, width: bw, height: Math.max(1, (tv / mx) * hh), fill: "var(--c1)", "data-series": "team",
+        "data-ci": ci({ t: `${T.team}: ${STATE_WORD[st].toLowerCase()}`, s: `${seasonLabel(T.season)} · ${lab}`, r: [[lab, f(tv, d)], ["League average in this state", f(lv, d)]],
+          rng: cc ? `${sg(cc.lo90, 3)} to ${sg(cc.hi90, 3)} (change vs drawing)` : null, n: cc ? `within-team change vs drawing ${sg(cc.diff, 3)}` : null }) }));
+      if (ok(lv)) g.push(s("rect", { x: x + bw, y: hh - (lv / mx) * hh + 14, width: bw, height: Math.max(1, (lv / mx) * hh), fill: "var(--faint)", "data-series": "league",
+        "data-ci": ci({ t: `League average: ${STATE_WORD[st].toLowerCase()}`, s: `${seasonLabel(T.season)} · ${lab}`, r: [[lab, f(lv, d)]] }) }));
       g.push(s("text", { x: x + bw, y: 140, "text-anchor": "middle", class: "tiny", fill: "currentColor" }, STATE_WORD[st]));
       g.push(s("text", { x: x + bw / 2, y: hh - (ok(tv) ? (tv / mx) * hh : 0) + 10, "text-anchor": "middle", class: "tiny", fill: "currentColor" }, f(tv, d)));
     });
     const cmt = T.contrasts[k] || {};
     const tr = cmt.trailing_minus_drawing, ld = cmt.leading_minus_drawing;
-    wrap.append(h("section", { class: "panel" }, [h("div", { class: "small", style: "font-weight:700" }, lab),
-      s("svg", { viewBox: "0 0 240 148", role: "img", "aria-label": `${lab}: ${["leading", "drawing", "trailing"].map((st, i) => `${STATE_WORD[st]} ${f(vals[i][0], d)} (league ${f(vals[i][1], d)})`).join(", ")}`, style: "width:100%;max-width:280px" }, g),
+    grid.append(h("section", { class: "panel" }, [h("div", { class: "small", style: "font-weight:700" }, lab),
+      s("svg", { viewBox: "0 0 240 148", "data-chart": "game-state", "aria-label": `${lab}: ${["leading", "drawing", "trailing"].map((st, i) => `${STATE_WORD[st]} ${f(vals[i][0], d)} (league ${f(vals[i][1], d)})`).join(", ")}`, style: "width:100%;max-width:280px" }, g),
       analyst() && (tr || ld) ? h("p", { class: "tiny muted" }, `Within-team change vs drawing (adjusted for minute, home, red cards, opponent): losing ${tr ? `${sg(tr.diff, 3)} (${sg(tr.lo90, 3)} to ${sg(tr.hi90, 3)})` : "–"}; winning ${ld ? `${sg(ld.diff, 3)} (${sg(ld.lo90, 3)} to ${sg(ld.hi90, 3)})` : "–"}`) : null]));
   }
   return wrap;
@@ -170,13 +177,13 @@ function styleChart(T, metric, mode) {
   const key = mode === "adjusted" ? "adj" : "raw";
   const day0 = Date.parse(ser[0].date), dx = (d) => (Date.parse(d) - day0) / 864e5;
   const dfmt = (v) => new Date(day0 + v * 864e5).toISOString().slice(5, 10);
-  const line = ser.filter((p) => ok(p[key][0])).map((p) => ({ x: dx(p.date), y: p[key][0], lo: p[key][0] - 1.645 * p[key][1], hi: p[key][0] + 1.645 * p[key][1], label: `${p.date} v ${p.opponent}: rating ${f(p[key][0])}` }));
-  const raw = ser.filter((p) => ok(p[key][2])).map((p) => ({ x: dx(p.date), y: p[key][2], label: `${p.date} v ${p.opponent}: in-match value ${f(p[key][2])}` }));
-  const mk = T.spells.slice(1).map((m) => ({ x: dx(m.start), label: m.manager }));
+  const line = ser.filter((p) => ok(p[key][0])).map((p) => ({ x: dx(p.date), y: p[key][0], lo: p[key][0] - 1.645 * p[key][1], hi: p[key][0] + 1.645 * p[key][1], label: `${p.date} v ${p.opponent}` }));
+  const raw = ser.filter((p) => ok(p[key][2])).map((p) => ({ x: dx(p.date), y: p[key][2], label: `${p.date} v ${p.opponent}` }));
+  const mk = T.spells.slice(1).map((m) => ({ x: dx(m.start), label: m.manager, note: `New manager from ${m.start}` }));
   const span = dx(ser[ser.length - 1].date) || 1;
-  return h("div", {}, [lines([{ name: "rating", color: CAT[0], pts: line }, { name: "match", color: "var(--faint)", pts: raw, width: 0, dots: true }],
-    { marks: mk, xfmt: dfmt, markColor: "var(--c7)", xticks: [0, 0.25, 0.5, 0.75, 1].map((q) => Math.round(q * span)) }),
-  legend([[CAT[0], "rating (line) with 90% band"], ["var(--faint)", "single-match value (dots)"], ["var(--c7)", "manager change (new manager named)"]])]);
+  return h("div", { "data-chart-wrap": "style-line" }, [legend([[CAT[0], "rating (line) with 90% band", "Rating"], ["var(--faint)", "single-match value (dots)", "Single-match value"], ["var(--c7)", "manager change (new manager named)"]]),
+    lines([{ name: "Rating", color: CAT[0], pts: line }, { name: "Single-match value", color: "var(--faint)", pts: raw, width: 0, dots: true }],
+      { marks: mk, xfmt: dfmt, markColor: "var(--c7)", xticks: [0, 0.25, 0.5, 0.75, 1].map((q) => Math.round(q * span)), sub: `${T.team} · ${seasonLabel(T.season)} · ${mode === "adjusted" ? "score-adjusted" : "raw"}`, xname: "Match" })]);
 }
 
 function blockPitch(T) {
@@ -184,13 +191,15 @@ function blockPitch(T) {
   if (ok(bh.team)) {
     const cx = (v) => Math.max(0, Math.min(L, v));
     g.append(s("rect", { x: 0, y: 0, width: cx(bh.team), height: W, fill: "var(--c1)", opacity: 0.12 }));
-    for (const [v, c, d] of [[bh.league_min, "var(--muted)", true], [bh.league_max, "var(--muted)", true], [bh.team, "var(--c1)", false]])
-      g.append(s("line", { x1: cx(v), x2: cx(v), y1: 0, y2: W, stroke: c, "stroke-width": 0.7, "stroke-dasharray": d ? "1.5 1.5" : null }));
+    for (const [v, c, d, who] of [[bh.league_min, "var(--muted)", true, "League lowest block"], [bh.league_max, "var(--muted)", true, "League highest block"], [bh.team, "var(--c1)", false, T.team]])
+      g.append(s("line", { x1: cx(v), x2: cx(v), y1: 0, y2: W, stroke: c, "stroke-width": 1.4, "stroke-dasharray": d ? "1.5 1.5" : null,
+        "data-ci": ci({ t: who, s: `${seasonLabel(T.season)} · average defensive block`, r: [["Metres from own goal", f(v, 1)]] }) }));
   }
   svg.append(g);
   return figure("Block height on the pitch", "metres from own goal; the team defends the left goal",
     "Shaded: how far from its own goal the defensive block sits on average this season.", svg,
-    legend([["var(--c1)", `${T.team}: ${f(bh.team, 1)} m`], ["var(--muted)", `league lowest ${f(bh.league_min, 1)} m and highest ${f(bh.league_max, 1)} m (dashed)`]]));
+    legend([["var(--c1)", `${T.team}: ${f(bh.team, 1)} m`], ["var(--muted)", `league lowest ${f(bh.league_min, 1)} m and highest ${f(bh.league_max, 1)} m (dashed)`]]),
+    { id: "block-height", scope: `${seasonLabel(T.season)} · ${T.team}, all league matches` });
 }
 
 async function teamPage(el, tid, params) {
@@ -215,8 +224,9 @@ async function teamPage(el, tid, params) {
   const paint = () => { const md = getMode(A); chartBox.replaceChildren(...[toggle(A, paint), A.verdict !== "Passed" && md === "adjusted" ? h("p", { class: "tiny" }, [verdictChip("EXPLORATORY", "Exploratory"), " ", A.note]) : null, styleChart(T, metric, md)].filter(Boolean)); };
   paint();
   el.append(sectionTitle("Style", "Season style chart"), h("section", { class: "panel" }, [figure(`${axn[metric]}: rating through the season`,
-    "standardised style score by match date (MM-DD)", "The line is the opponent-adjusted rating from the matches so far; dots are single-match values; dashed purple lines mark manager changes.",
-    h("div", {}, [h("div", { class: "controls" }, [h("label", {}, "Style axis "), msel]), chartBox]))]));
+    "standardised style score by match date (MM-DD)", "The line is the opponent-adjusted rating from the matches so far; dots are single-match values; dashed purple lines mark manager changes. Move along the chart (or use the arrow keys) to read each match.",
+    h("div", {}, [h("div", { class: "controls" }, [h("label", {}, "Style axis "), msel]), chartBox]), null,
+    { id: "style-line", scope: `${seasonLabel(T.season)} · ${T.team}, ${(T.series[metric] || []).length} league matches` })]));
   el.append(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, [h("section", { class: "panel" }, blockPitch(T)),
     h("section", { class: "panel" }, [h("h3", { style: "margin-top:0" }, "Time in each game state"),
       h("p", {}, `Winning ${f(T.minutes.share_leading, "pct")} · drawing ${f(T.minutes.share_drawing, "pct")} · losing ${f(T.minutes.share_trailing, "pct")} of minutes.`),
@@ -247,9 +257,11 @@ export async function render(el, rest, params) {
   const mapBox = h("div");
   const paint = () => { const md = getMode(A); mapBox.replaceChildren(...[toggle(A, paint), md === "adjusted" && A.verdict !== "Passed" ? h("p", { class: "tiny" }, [verdictChip("EXPLORATORY", "Exploratory"), " ", A.note]) : null, styleMap(S, md, focus)].filter(Boolean)); };
   paint();
-  el.append(h("section", { class: "panel" }, [h("div", { class: "controls" }, [sel, focus ? h("a", { href: `#/styles/team/${focus}` }, "Open team page →") : null]), mapBox,
+  const per = ["2024-25", "2025-26", "2026-27"].map((se) => `${seasonLabel(se)} ${S.points.filter((p) => p.season === se).length}`).join(", ");
+  el.append(h("section", { class: "panel", "data-fig": "style-map" }, [h("p", { class: "small muted", "data-scope": "1" }, `All three seasons: ${S.points.length} team-seasons (${per}), all league matches`),
+    h("div", { class: "controls" }, [sel, focus ? h("a", { href: `#/styles/team/${focus}` }, "Open team page →") : null]), mapBox,
     legend(S.clusters.map((c) => [CAT[c.id % CAT.length], c.name])),
-    h("p", { class: "tiny muted" }, "Hover or tap a dot for the team, season, cluster and how clearly it fits (0 to 1). Select a dot to open the team page.")]));
+    h("p", { class: "tiny muted" }, "Hover, tap or focus a dot for the team, season, cluster and how clearly it fits (0 to 1); click to open the team page. Click a cluster in the legend to hide or show it.")]));
   if (analyst()) el.append(loadingsTable(S));
   el.append(sectionTitle("Style clusters", `${S.clusters.length} kinds of team`), clusterCards(S));
   el.append(sectionTitle("Teams", "Open a team page"), h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" },

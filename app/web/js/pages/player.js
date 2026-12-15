@@ -1,6 +1,7 @@
 import { get } from "../api.js";
 import * as F from "../format.js";
 import { h, legend } from "../svg.js";
+import { ci } from "../chart_interact.js";
 import { CARD_LINE, analyst, chip, combobox, countUp, fold, keyAttrs, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, verdictChip, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
@@ -23,7 +24,7 @@ export function gameCard(P, M) {
     h("div", { class: "ph" }, photoSlot({ name: P.name, initials: P.initials, photo: P.photo, col, size: 92 })),
     h("div", { class: "name" }, P.name),
     h("div", { class: "row", style: "justify-content:center;margin-top:6px" }, [P.team ? chip(P.team, P.team_id, col) : null, P.age != null ? h("span", { class: "tag" }, `age ${P.age}`) : null]),
-    keyAttrs(c.blocks),
+    keyAttrs(c.blocks, P),
     c.ovr != null ? h("p", { class: "tiny muted", style: "text-align:center;margin:8px 0 0" }, CARD_LINE) : null,
     c.ovr != null && c.coverage ? h("p", { class: "tiny", style: "text-align:center;margin:4px 0 0", "data-ovr": "coverage" }, `OVR ${c.coverage}.`) : null,   // v5 amendment 1
     c.ovr == null && c.no_rating ? h("p", { class: "tiny", style: "text-align:center;margin:8px 0 0", "data-ovr": "no-rating" }, c.no_rating) : null,
@@ -80,14 +81,17 @@ function paintPoints(right, P, s, D, st) {
     h("p", { class: "small" }, s.scout),
     P.in_simulator ? h("p", { class: "small" }, h("a", { href: `/player/${P.player_id}/another?season=${P.season}` }, "What he would add at each club →")) : null));
 }
-function riskReward(sec) {
+function riskReward(sec, P = {}) {
   const it = sec.items[0];
   const g = it.gains, l = it.losses, mx = Math.max(g, l) || 1;
-  const bars = h("div", { role: "img", "aria-label": `Value gained ${n1(g * 100)} vs value lost ${n1(l * 100)} per 90 (x100)` }, [
-    h("div", { class: "duo" }, [h("span", {}, "Gains"), h("div", { class: "track" }, h("i", { style: `width:${(100 * g) / mx}%;background:var(--blue)` })), h("span", { class: "small" }, analyst() ? g.toFixed(3) : "")]),
-    h("div", { class: "duo" }, [h("span", {}, "Losses"), h("div", { class: "track" }, h("i", { style: `width:${(100 * l) / mx}%;background:var(--orange)` })), h("span", { class: "small" }, analyst() ? l.toFixed(3) : "")])]);
-  return h("section", { class: "panel" }, [h("h2", { style: "margin-top:0" }, sec.title), h("p", { class: "display", style: "font-size:24px;margin:4px 0;color:var(--gold)" }, it.word),
-    bars, metricLine(it), legend([["var(--blue)", "value his actions added"], ["var(--orange)", "value his failed actions cost"]])]);
+  const tipOf = (what, v, ser) => ci({ t: `${P.name || ""}: ${what}`, s: [P.team, P.season].filter(Boolean).join(", "), r: [[`${what} per 90 (x100)`, n1(v * 100)], ["Balance", it.word]],
+    n: `exact ${v.toFixed(4)} per 90` });
+  const bars = h("div", { "data-chart": "risk-reward", "aria-label": `Value gained ${n1(g * 100)} vs value lost ${n1(l * 100)} per 90 (x100)` }, [
+    h("div", { class: "duo" }, [h("span", {}, "Gains"), h("div", { class: "track", "data-series": "gains", "data-ci": tipOf("Value his actions added", g) }, h("i", { style: `width:${(100 * g) / mx}%;background:var(--blue)` })), h("span", { class: "small" }, analyst() ? g.toFixed(3) : "")]),
+    h("div", { class: "duo" }, [h("span", {}, "Losses"), h("div", { class: "track", "data-series": "losses", "data-ci": tipOf("Value his failed actions cost", l) }, h("i", { style: `width:${(100 * l) / mx}%;background:var(--orange)` })), h("span", { class: "small" }, analyst() ? l.toFixed(3) : "")])]);
+  return h("section", { class: "panel", "data-fig": "risk-reward" }, [h("h2", { style: "margin-top:0" }, sec.title), h("div", { class: "unit scope", "data-scope": "1" }, `${P.team || ""}, ${P.season || ""}: per 90 minutes`),
+    h("p", { class: "display", style: "font-size:24px;margin:4px 0;color:var(--gold)" }, it.word),
+    bars, metricLine(it), legend([["var(--blue)", "value his actions added", "gains"], ["var(--orange)", "value his failed actions cost", "losses"]])]);
 }
 
 function sectionCard(sec) {
@@ -105,7 +109,7 @@ async function overview(el, P, M) {
     const Pr = await get(`/v33/profile/${P.player_id}?season=${encodeURIComponent(P.season)}`);
     el.append(...nn(onballLine(Pr), h("div", { style: "margin-top:16px" }, profilePanel(Pr))));
   } catch (e) { /* no position unit: no profile panel */ }
-  const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s) : sectionCard(s)));
+  const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s, P) : sectionCard(s)));
   if (secs.length) el.append(...nn(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs)));
   try { const V = await v6player(P.player_id, P.season); el.append(...nn(finishingPanel(V), pressurePanel(V), lowblockPanel(V))); } catch (e) { /* no v6 data */ }   // v6
   if (!analyst()) el.append(...nn(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges.")));

@@ -1,5 +1,6 @@
 import { get } from "../api.js";
-import { h, s, tip } from "../svg.js";
+import { h, s } from "../svg.js";
+import { ci, legendToggle } from "../chart_interact.js";
 import { analyst, tabs } from "../ui.js";
 
 // SET PIECES (/set-pieces), v6.2: league table of teams and three player leaderboards (takers, targets, defenders).
@@ -10,7 +11,7 @@ const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const fx = (v, d) => (isNum(v) ? Number(v).toFixed(d).replace(/^-(0\.0*)$/, "$1") : "–");
 const SEASON_DEFAULT = "2025-26";
-const BOARDS = ["takers", "targets", "defenders"];
+const BOARDS = ["takers", "targets", "defenders", "goalkeepers"];
 const GROUP_NOUN = { GK: "Goalkeepers", CB: "Centre-backs", FB: "Full-backs", "DM/CM": "Central midfielders", AM: "Attacking midfielders", W: "Wingers", ST: "Strikers" };
 
 function teamCell(c, v) {
@@ -55,7 +56,7 @@ export async function render(el, _rest, params) {
   const intro = h("section", { class: "panel", style: "margin-top:12px", "data-sp": "header" }, nn(
     h("p", { class: "small", "data-sp": "definition" }, [h("strong", {}, "What counts as a set piece: "), D.definition]),
     h("p", { class: "small muted", "data-sp": "dates" }, D.data_line),
-    h("p", { class: "callout", "data-sp": "headline" }, H.text),
+    h("p", { class: "callout", "data-sp": "headline" }, [h("strong", { "data-sp": "sample" }, `${H.sample}: `), H.text]),
     h("p", { class: "tiny muted" }, `League test (${H.scope}): ${H.verdict}. For goals rather than npxG: ${H.goals.verdict}.`),
     analyst() ? h("p", { class: "tiny muted" }, `Difference in share ${fx(100 * H.difference, 1)} points; 90% range from a match bootstrap ${fx(100 * H.lo90, 1)} to ${fx(100 * H.hi90, 1)}. Descriptive: it does not say set pieces cause league position.`) : null,
     h("p", { class: "tiny" }, h("a", { href: "/models#m-v6-setpieces" }, "How set pieces are measured →"))));
@@ -122,33 +123,36 @@ function shareChart(D) {
   const W = 640, Hh = 260, L = 46, R = 14, T = 14, B = 36;
   const ymax = Math.max(0.1, Math.ceil(Math.max(...pts.map((t) => t.share_xg_sp)) * 20) / 20);
   const x = (p) => L + ((p - 1) / 19) * (W - L - R), y = (v) => T + (1 - v / ymax) * (Hh - T - B);
-  const svg = s("svg", { viewBox: `0 0 ${W} ${Hh}`, role: "img", "aria-label": "Share of npxG from set pieces by league position", style: "width:100%;max-width:720px;height:auto" });
+  const svg = s("svg", { viewBox: `0 0 ${W} ${Hh}`, "data-chart": "sp-reliance", "aria-label": `Share of npxG from set pieces by league position, ${D.season}: ${pts.length} teams`, style: "width:100%;max-width:720px;height:auto" });
   for (let v = 0; v <= ymax + 1e-9; v += 0.1) {
     svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--line)", "stroke-width": 1 }),
       s("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", class: "tiny", fill: "var(--muted)", "font-size": 11 }, `${Math.round(100 * v)}%`));
   }
   for (const p of [1, 5, 10, 11, 15, 20]) svg.append(s("text", { x: x(p), y: Hh - B + 16, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, String(p)));
-  svg.append(s("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, "League position (final table; 2026-27: table after round 10)"),
+  const part = D.season === "2026-27";
+  svg.append(s("text", { x: (L + W - R) / 2, y: Hh - 4, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11 }, part ? "League position (table after round 10)" : "League position (final table)"),
     s("line", { x1: x(10.5), x2: x(10.5), y1: T, y2: Hh - B, stroke: "var(--muted)", "stroke-dasharray": "2 3", "stroke-width": 1 }));
-  const col = { top: "var(--c1)", bottom: "var(--c2)" };
+  const col = { top: "var(--c1)", bottom: "var(--c2)" }, word = { top: "Top half", bottom: "Bottom half" };
   for (const [hv, a, b] of [["top", 1, 10], ["bottom", 11, 20]]) {
     const v = D.half_share[hv];
     if (!isNum(v)) continue;
-    svg.append(s("line", { x1: x(a) - 8, x2: x(b) + 8, y1: y(v), y2: y(v), stroke: col[hv], "stroke-width": 2, "stroke-dasharray": "6 4", "data-avg": hv },
-      tip(`${hv === "top" ? "Top" : "Bottom"}-half average ${fx(100 * v, 1)}%`)));
+    svg.append(s("line", { x1: x(a) - 8, x2: x(b) + 8, y1: y(v), y2: y(v), stroke: col[hv], "stroke-width": 2, "stroke-dasharray": "6 4", "data-avg": hv, "data-series": word[hv],
+      "data-ci": ci({ t: `${word[hv]} average, ${D.season}`, r: [["Share of npxG from set pieces", `${fx(100 * v, 1)}%`]], note: "Sum of set-piece npxG over sum of npxG for the ten teams" }) }));
   }
   for (const t of pts) {
-    const g = s("a", { href: `/club/${t.team_id}?season=${D.season}#setpieces` }, [
-      s("circle", { cx: x(t.position), cy: y(t.share_xg_sp), r: 9, fill: "transparent" }),
-      s("circle", { cx: x(t.position), cy: y(t.share_xg_sp), r: 5, fill: col[t.half] || "var(--muted)", stroke: "var(--surface, #fff)", "stroke-width": 2, "data-team-id": String(t.team_id) }),
-      tip(`${t.position}. ${t.team}: ${fx(100 * t.share_xg_sp, 1)}% of npxG from set pieces`)]);
-    svg.append(g);
+    svg.append(s("circle", { cx: x(t.position), cy: y(t.share_xg_sp), r: 5.5, fill: col[t.half] || "var(--muted)", stroke: "var(--card, #fff)", "stroke-width": 2,
+      "data-team-id": String(t.team_id), "data-series": word[t.half] || "",
+      "data-ci": ci({ t: t.team, s: `${D.season} · ${part ? "position after round 10" : "final position"} ${t.position} · ${word[t.half] || ""}`,
+        r: [["Share of npxG from set pieces", `${fx(100 * t.share_xg_sp, 1)}%`], ["Set-piece npxG", fx(t.sp_xg, 1)], ["Set-piece npxG per 90", fx(t.sp_xg_p90, 2)]],
+        rank: t.ranks.share_xg_sp == null ? null : `${t.ranks.share_xg_sp} of ${D.teams.length} for reliance`, n: `${t.matches} matches; share ${fx(t.share_xg_sp, 4)}`,
+        href: `/club/${t.team_id}?season=${D.season}#setpieces` }) }));
   }
-  const key = (c, t) => h("span", { class: "small", style: "display:inline-flex;align-items:center;gap:6px;margin-right:14px" }, [h("span", { style: `width:10px;height:10px;border-radius:50%;background:${c};display:inline-block` }), t]);
+  const n = (D.matches_per_team || []).join(" or ");
   return h("section", { class: "panel", style: "margin-top:16px", "data-sp": "chart" }, [h("h2", { style: "margin-top:0" }, "How much each team relies on set pieces"),
-    h("div", {}, [key(col.top, `Top half: average ${fx(100 * D.half_share.top, 1)}%`), key(col.bottom, `Bottom half: average ${fx(100 * D.half_share.bottom, 1)}%`),
-      h("span", { class: "tiny muted" }, "dashed lines = the two group averages (sum of set-piece npxG over sum of npxG)")]),
-    h("figure", { class: "fig", style: "margin:6px 0 0" }, [svg, h("figcaption", { class: "tiny muted" }, `${D.season}: each dot is a team; height = share of its non-penalty xG from set pieces. Hover for the team; click to open its set pieces. The league table below holds the same values.`)])]);
+    h("p", { class: "small muted", "data-sp": "chart-sub" }, `${D.season}${part ? " (rounds 1-10)" : ""} · ${pts.length} teams, ${n} matches each · share of non-penalty xG from set pieces`),
+    legendToggle([[col.top, `Top half: average ${fx(100 * D.half_share.top, 1)}%`, word.top], [col.bottom, `Bottom half: average ${fx(100 * D.half_share.bottom, 1)}%`, word.bottom]]),
+    h("p", { class: "tiny muted", "data-sp": "pooled-note" }, `Dashed lines = this season's group averages (sum of set-piece npxG over sum of npxG). The headline figure pools both seasons (2024-25 and 2025-26): bottom half ${fx(100 * D.headline.bottom, 1)}%, top half ${fx(100 * D.headline.top, 1)}%.`),
+    h("figure", { class: "fig", style: "margin:6px 0 0" }, [svg, h("figcaption", { class: "tiny muted" }, "Each dot is a team; height = share of its non-penalty xG from set pieces. Hover, tap or focus a dot for its values; click to open its set pieces. The league table below holds the same values.")])]);
 }
 
 // ---------------------------------------------------------------------------------------------- PLAYERS
@@ -198,7 +202,8 @@ function playersTab(el, D, params, pageUrl) {
       h("tbody", {}, rows.map((p, i) => h("tr", { "data-player-id": String(p.player_id), "data-group": p.group, "data-team-id": String(p.team_id) }, [
         h("td", { class: "num muted" }, String(i + 1)),
         h("th", { scope: "row", style: "text-align:left" }, [h("a", { href: p.tab, "data-link": "player" }, p.name),
-          h("div", { class: "tiny muted" }, [h("a", { href: `/club/${p.team_id}?season=${D.season}#setpieces`, "data-link": "club" }, p.team), ` · ${p.group}`])]),
+          h("div", { class: "tiny muted" }, [h("a", { href: `/club/${p.team_id}?season=${D.season}#setpieces`, "data-link": "club" }, p.team), ` · ${p.group}`]),
+          p.also_note ? h("div", { class: "tiny muted", "data-also": "1" }, p.also_note) : null]),
         h("td", { class: "num" }, p.age == null ? "–" : String(p.age)), h("td", { class: "num" }, p.minutes.toLocaleString("en-GB")),
         ...B.columns.map((c) => (c.key in p.values
           ? h("td", { class: "num", "data-col": c.key, "data-value": isNum(p.values[c.key]) ? String(p.values[c.key]) : "" }, nn(h("div", {}, playerCell(c, p.values[c.key])),
@@ -212,7 +217,8 @@ function playersTab(el, D, params, pageUrl) {
       A ? h("p", { class: "tiny muted" }, `Reliability: ${B.columns.filter((c) => c.reliability != null).map((c) => `${c.label} ${fx(c.reliability, 2)}`).join("; ")}.`) : null));
   };
   el.append(h("section", { class: "panel", "data-sp": "players" }, [h("h2", { style: "margin-top:0" }, "Player leaderboards"),
-    h("p", { class: "small muted" }, { takers: "Who delivers set pieces and how dangerous the deliveries are.", targets: "Who gets on the end of set pieces.", defenders: "Who defends set pieces in his own box (centre-backs, goalkeepers, central midfielders)." }[board]),
+    h("p", { class: "small muted" }, { takers: "Who delivers set pieces and how dangerous the deliveries are.", targets: "Who gets on the end of set pieces.", defenders: "Who defends set pieces in his own box (centre-backs and central midfielders).",
+      goalkeepers: "Goalkeepers at set pieces: claims and punches (counted together in the saved data), aerials won and clearances in his own box." }[board]),
     boardBtns, controls, body]));
   draw();
 }

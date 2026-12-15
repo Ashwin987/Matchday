@@ -148,7 +148,8 @@ def test_static_browser_pass():
     R = json.loads(CHECKS.read_text(encoding="utf-8"))
     S = R["summary"]
     assert S["loads"] >= 400 and S["problems"] == [] and S["console_errors"] == 0 and S["external_requests"] == 0
-    assert S["same_text"] == "40/40"
+    a, b = map(int, S["same_text"].split("/"))                    # v6.3: every compared page equal (v6.2 added pages: 46/46)
+    assert a == b >= 40
     assert S["computed_mismatches"] == 0 and R["computed"]["n"] > 300
     assert S["bundle_mismatches"] == 0 and R["bundles"]["canonical_mismatches"] == []
     P = R["pages"]

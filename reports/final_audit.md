@@ -859,6 +859,83 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
   goalkeeper tactic filter, Transfer Room, bargains, /models; plus clicks (sort, filters, reload, links) at 1440 px Scout; 1440 and 390 px,
   Scout and Analyst: 101 loads, 0 problems, 0 console errors, 0 external requests, 72 screenshots.
 
+## v6.3: season-club fix, goalkeeper set-piece board, chart labelling, interactive charts across the app
+
+### Season's club (v6 derived outputs only; no model output changed)
+
+Every v6 output and page that attaches a club to a player-season was audited against the match lineups (data/positions/units.parquet,
+one row per season, player and club). A mid-season mover is shown under the club where he played most minutes, with
+"Also played for X (n min) that season."
+
+| Output / page | Club source before | Fixed? |
+|---|---|---|
+| data/v6/setpiece_players.parquet (model output) | player's latest club in every scope (141 rows name a club he did not play for that season) | file unchanged; the app no longer takes the club from it |
+| /set-pieces leaderboards | season's club from the units (v6.2) | movers now get the most-minutes club and the note |
+| Club set-piece section: Best takers / targets | `team_id` of the set-piece file (latest club) | yes: only players with minutes for that club that season; movers noted ("figures cover all his clubs that season") |
+| Players table / Transfer Room set-piece values (lists.json) | attached under the latest club key | yes: attached to every club the player played for that season |
+| Low-block profiles on the player page | per stint, but the panel could pick a non-main stint | yes: main club, with the note |
+| Tactic fit on the player page | per stint, same issue | yes: main club, with the note |
+| Tactic fit / best fits on club pages | per stint (season club) | already correct |
+| Finishing, clutch, pressure panels | pooled, no club attached; pressure performers use the club of his latest pooled season | already correct |
+| Player header, club squad lists, Players table | season's club (v3 units) | already correct |
+| Transfer Room cards | current club (by design, "club now") | unchanged, by design |
+| Team set-piece, finishing and tactic aggregates (1.2) | match-time team ids (shots, team matches) | already correct |
+
+Checks: Emiliano Martinez 2025-26 = Aston Villa on the player page, Set pieces tab, /set-pieces and the club pages (not on
+Chelsea's lists); 2026-27 = Chelsea. Jorgen Strand Larsen 2025-26 = Wolves, "Also played for Crystal Palace (991 min) that season."
+31 player-seasons are mid-season moves.
+
+### Set Pieces page
+
+- **Goalkeepers board** (new): claims and punches at set pieces (total and per 90), set-piece aerials won in his own box and clearances per 90;
+  sortable, with the same filters; 40 goalkeepers in 2025-26. Goalkeepers left the Defenders board (now CB and DM/CM).
+- **Labelling:** the headline states its sample ("2024-25 and 2025-26 pooled"); the reliance chart follows the season selector, states the
+  season, teams and matches in its subtitle, puts that season's group averages in its legend and notes "The headline figure pools both seasons".
+- **Share of npxG from set pieces, by season** (sum of set-piece npxG over sum of npxG per group):
+
+| Season | Top half | Bottom half |
+|---|---|---|
+| 2024-25 | 21.7% | 23.2% |
+| 2025-26 | 25.3% | 30.7% |
+| 2026-27 (rounds 1-10) | 27.2% | 24.4% |
+| 2024-25 and 2025-26 pooled (recomputed) | 23.5% | 26.9% |
+
+  The pooled recomputation equals the headline from setpiece_summary.json (23.5% vs 26.9%, +3.5 points, 90% range 1.7 to 5.2).
+
+### Interactive charts
+
+- **One shared layer**, app/web/js/chart_interact.js (plain ES module, no library): every mark carries its tooltip content (name, club and
+  season or sample, each plotted value with label and unit, rank, 90% range; Analyst view adds the exact value and n). Tooltip on hover, on tap
+  (tap again or elsewhere closes; an "Open" link) and on the keyboard (Tab to the chart, arrow keys between marks, Enter/Space shows, Enter again
+  opens, Escape closes); kept inside the viewport and off the pointer. Hover dims the other marks; line charts show a vertical guide with every
+  series' value; click opens the player or team page ("Click to open"); legend items toggle their series (one stays on; keyboard too);
+  every mark has an aria-label and visible focus, every chart a text summary. Event delegation: one set of document listeners.
+- **Inventory:** tests/chart_inventory.json, 69 charts (65 on the public site; the 4 single-match charts need the raw event stream and stay in
+  the local app). The Hub simulator has no plotted charts (number tiles), so none were added there. Every chart states its season or sample.
+- **Tables:** rows highlight on hover and focus; column headers that name a measure show its plain meaning (app/web/js/meanings.js, generated
+  from app/content/metric_labels.json and the set-piece labels).
+- The match replay now draws the chosen possession whole (every action has a tooltip); Play animates it from the start.
+- Report: the app section mentions the goalkeepers board, the season-club rule and the interactive charts.
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 833 passed, 0 failed, 1 skipped (7 min 40 s; the
+  skipped test reads the static-export interactivity results, written after the final commit). New: tests/test_v63.py (11 tests: Martinez
+  2025-26 on every page; Best takers / targets only players who played for the club that season; every player-season club = most-minutes club,
+  with the note for movers; Strand Larsen's club and note; goalkeepers only on the Goalkeepers board; headline sample and pooled check; the
+  chart inventory points at real code; the interaction layer is local and wired, meanings cover the label map; chart files use data-ci; the
+  browser results, local and static) and tests/chart_inventory.json. Changed older tests: tests/test_v62.py (Defenders board groups now
+  CB and DM/CM, a Goalkeepers board, its claims total), tests/test_static_export.py (the same-text check accepts any all-equal count of 40 or
+  more: v6.2 added pages, 46/46). app/screens_v62.py gained the v6.3 pages and an --out option. The first full runs had failures in the new
+  browser test's own harness (legend lookup, click step), fixed in app/screens_v63.py; no app test was weakened.
+- **Hashes:** src/final_audit_hashes.py: registered rules 31/31, amendments 5/5, registered outputs 1,307/1,307, references 22/22,
+  input snapshots 48,598/48,615 (the same 17 as before). No file under data/v6 changed. 0 frozen or model outputs changed.
+- **Browser passes** (local app): app/screens_v63.py (reports/app_screens/v6_3/): every inventory chart at 1440 and 390 px, Scout and
+  Analyst, hovered, focused, Escape, legend toggled (mouse and keyboard), clicked through and reached with Tab, tooltip compared with the source
+  file or endpoint where it has one, plus a touch check at 390 px: 69/69 charts, 75 loads, 0 problems, 0 console errors, 0 external requests,
+  74 screenshots with an open tooltip. app/screens_v62.py rerun with the goalkeepers board, the Hub, Martinez's pages and the Aston Villa and
+  Chelsea club pages (reports/app_screens/v6_3_pages/): 129 loads, 0 problems, 0 console errors, 0 external requests.
+
 ---
 
 ## Known limitations

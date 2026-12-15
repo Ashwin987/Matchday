@@ -48,7 +48,9 @@ export async function render(el, rest, params) {
   const top = V.rows.slice(0, 20);
   el.append(h("section", { class: "card" }, figure(`Top 20 PAR, ${season}${group ? `, ${group}` : ""}`, "league points above replacement, 90% interval",
     "Interval: match bootstrap of his season plus the uncertainty in points per goal (b) and goals per unit of value (k).",
-    intervals(top.map((r) => ({ label: `${r.player_name} (${r.team}, ${r.group})`, value: r.PAR, ci: [r.PAR_lo, r.PAR_hi], color: CAT[0] })), { left: 280, d: 1 }))));
+    intervals(top.map((r, i) => ({ label: `${r.player_name} (${r.team}, ${r.group})`, value: r.PAR, ci: [r.PAR_lo, r.PAR_hi], color: CAT[0], sub: `${r.team}, ${season}`,
+      href: `/player/${r.player_id}?season=${season}`, rank: `${i + 1} of ${V.rows.length}`, n: r.minutes != null ? `${Math.round(r.minutes)} minutes` : null })), { left: 280, d: 1, what: "PAR (league points)" }),
+    null, { id: "value-top20", scope: `${season === "2026-27" ? "2026-27 (rounds 1-10)" : season}${group ? `, ${group}` : ", all positions"}: top 20 of ${V.rows.length} players` })));
   // clubs
   const tb = h("tbody", {}, C.rows.map((c) => h("tr", {}, [h("td", {}, `${c.rank}. ${c.team}`), h("td", { class: "num" }, c.points), h("td", { class: "num" }, sgn(c.gd, 0)),
     h("td", { class: "num" }, sgn(c.npxgd, 1)), h("td", { class: "num" }, sgn(c.par_sum, 1)), h("td", { class: "num" }, c.dependency == null ? "–" : `${Math.round(100 * c.dependency)}%`),
