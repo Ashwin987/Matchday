@@ -1280,6 +1280,7 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
             best = [{"player_id": int(x.player_id), "name": names_.player_name.get(x.player_id), "team": names_.team.get(x.player_id),
                      "initials": initials(names_.player_name.get(x.player_id)), "club_points": float(x.club_points), "club_points_lo90": float(x.club_points_lo90),
                      "club_points_hi90": float(x.club_points_hi90), "minutes": float(x.minutes), "label": x.label} for x in b.itertuples()]
+        L64 = v64_lists(team_id, w.group)                               # v6.4: lists within the club's spending band (app/v64.py)
         strengthen.append({"group": w.group, "noun": GROUP_NOUN[w.group], "points_per38": float(w.points_per38),
                            "scout": f"{GROUP_PLURAL[w.group].capitalize()}: {n1(abs(w.points_per38))} points a season "
                                     f"{'below' if w.points_per38 < 0 else 'above'} a league-average group.",
@@ -1288,6 +1289,8 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
                                          "score_par38": float(x.score_par38), "initials": initials(x.player_name), "club_value": cvv(x.player_id),
                                          "price_note": market(x.player_id)["gems_note"]}
                                         for x in m.itertuples()]})
+        if L64 is not None:
+            strengthen[-1].update(L64)
     # rest defence (descriptive, moderate reliability)
     X = srv.store_v2x()
     rest = None
@@ -1316,12 +1319,40 @@ def club(team_id: int, season: str | None = None, view: str = "scout") -> dict:
                                                               if isinstance(p, str)],
             "sentence": sentence, "sentence_analyst": {"style": style, **cp, "need": need, "weak": rec(weak)},
             "table": {"rank": int(c["rank"]), "points": float(c.points), "gd": float(c.gd), "npxgd": fnum(c.npxgd), "matches": int(c.matches)},
-            "xi": xi, "formation": V.cfg["club_xi"]["formation"], "mvp": cp, "strengthen": strengthen, "rest_defence": rest,
+            "xi": xi, "formation": V.cfg["club_xi"]["formation"], "mvp": cp, "strengthen": strengthen, "rest_defence": rest, "budget": v64_budget(team_id),
             "club_value": {"available": bool(in_cv), "squad_season": "2026-27", "copy": CLUB_VALUE_COPY, "verdict_plain": verdict_word("DESCRIPTIVE"),
                            "ppg": V.cv_ppg_club.get(team_id) if V.cv is not None else None,
                            "note": "Club value uses the current squad (2026-27, rounds 1-10) whatever season is shown above."},
             "analyst": {"archetype": c.archetype, "axes": {f"axis{i}": {"z": fnum(c[f"axis{i}_z"]), "phrase": c[f"axis{i}_phrase"]} for i in range(1, 6)},
                         "axis_names": S0.teams_j["axis_names"], "par_sum": cp.get("par_sum"), "positions": rec(pos)}}
+
+
+def v64_lists(team_id: int, group: str) -> dict | None:
+    """v6.4: the three lists computed within the club's spending band; for a club outside the 2026-27 league, empty lists (see v64_budget)"""
+    try:
+        import v64
+    except Exception:                                                  # noqa: BLE001
+        return None
+    if v64.data() is None:
+        return None
+    L = v64.dashboard_lists(team_id, group)
+    return L if L is not None else {"bargains": [], "diamonds": [], "best_value": []}
+
+
+def v64_budget(team_id: int) -> dict | None:
+    try:
+        import v64
+    except Exception:                                                  # noqa: BLE001
+        return None
+    if v64.data() is None:
+        return None
+    c = v64.club_data(team_id)
+    if c is None:
+        team = (v3().clubs.get(int(team_id)) or {}).get("team", "This club")
+        return {"available": False, "sentence": v64.SENTENCE, "empty": v64.EMPTY,
+                "note": f"Not available: {team} is not in the 2026-27 Premier League, so it has no current squad or spending band."}
+    return {"available": True, "sentence": v64.SENTENCE, "empty": v64.EMPTY, "shortlist_href": f"/club/{int(team_id)}/shortlist",
+            "band_text": v64.band_block(c, "scout")["text"]}
 
 
 def club_bargains(team_id: int, group: str, cvv) -> list:
@@ -1555,6 +1586,16 @@ def model_results() -> dict:
     if not p.exists():
         return {"cards": [], "glossary": [], "missing": "python src/model_results_v32.py"}
     D = json.loads(p.read_text(encoding="utf-8"))
+    try:                                                                # v6.4: spending bands and the Signing Score on the club value card
+        import v64
+        mb = v64.models_block()
+        if mb:
+            for c in D["cards"]:
+                if c["id"] == "club_value":
+                    c["budget"] = mb
+            D["glossary"] = D["glossary"] + v64.GLOSSARY
+    except Exception:                                                  # noqa: BLE001
+        pass
     return {"cards": D["cards"], "columns": D["columns"], "how_we_test": D["how_we_test"], "limitations": D["limitations"],
             "glossary": D["glossary"], "matrix": relevance_matrix(), "note": D["note"], "n_numbers": len(D["provenance"]),
             "source_file": "app/content/model_results_v32.json"}

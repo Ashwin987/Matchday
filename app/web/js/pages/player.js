@@ -6,6 +6,7 @@ import { CARD_LINE, analyst, chip, combobox, countUp, fold, keyAttrs, kitStyle, 
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
 import { allMeasures, clubValues, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
+import { whySection } from "./shortlist.js";
 import { finishingPanel, lowblockPanel, pressurePanel, setPiecesTab, tacticFitSection, v6player } from "./v6.js";
 const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
@@ -174,6 +175,8 @@ export async function render(el, [pid, tab = "overview"], params) {
   if (!pid) return landing(el, params);
   const M = await meta();
   const season = params.get("season") || undefined;
+  const forId = /^\d+$/.test(params.get("for") || "") ? params.get("for") : null;
+  const from = params.get("from") === "shortlist" ? "shortlist" : params.get("from") === "club" ? "club" : null;
   const P = await get(`/v3/player/${pid}?view=${view()}${season ? `&season=${encodeURIComponent(season)}` : ""}`);
   const col = M.clubs[String(P.team_id)];
   // header: game card + summary
@@ -196,11 +199,14 @@ export async function render(el, [pid, tab = "overview"], params) {
     if (stopFn) { try { stopFn(); } catch (e) { /* ignore */ } stopFn = null; }
     tl.querySelectorAll("[role=tab]").forEach((b) => { const on = b.id === `tab-${t}`; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     panel.setAttribute("aria-labelledby", `tab-${t}`);
-    history.replaceState(null, "", `/player/${pid}/${t}?season=${P.season || ""}`);
+    history.replaceState(null, "", `/player/${pid}/${t}?season=${P.season || ""}${forId ? `&for=${forId}${from ? `&from=${from}` : ""}` : ""}`);   // v6.4: keep ?for=
     panel.replaceChildren(...nn(h("p", { class: "muted" }, "Loading…")));
     const node = h("div");
     try {
-      if (t === "overview") await overview(node, P, M);
+      if (t === "overview") {
+        if (forId) node.append(await whySection(P, forId, from));      // v6.4: "Why he's recommended for <Club>", only when opened with ?for=
+        await overview(node, P, M);
+      }
       else if (t === "contract") await contractTab(node, P);
       else if (t === "highlights") stopFn = await renderHighlights(node, +pid, P.season || "2025-26", params.get("option"), params.get("pen") === "1", `#/player/${pid}/highlights`);
       else if (t === "another") {

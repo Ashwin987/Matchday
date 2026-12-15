@@ -863,6 +863,9 @@ if (DATA / "v4" / "meta.json").exists():
 if (DATA / "v6" / "meta.json").exists():
     import v6 as _v6                                            # app/v6.py: finishing, clutch, pressure, set pieces, profiles, tactic fit (v6)
     _v6.register(api, sys.modules[__name__])
+if (DATA / "v64" / "shortlists.json").exists():
+    import v64 as _v64                                          # app/v64.py: budget-aware recommendations, Full shortlist, why recommended (v6.4)
+    _v64.register(api, sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------------------------- API + front end

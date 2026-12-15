@@ -140,6 +140,13 @@ function matrixBlock(M) {
 }
 
 // ---------------------------------------------------------------------------------------------- one model card
+function budgetBlock(c, A) {                                             // v6.4: spending bands and the Signing Score (club value card)
+  const B = c.budget;
+  if (!B) return null;
+  return h("div", { class: "callout small", "data-v64": "budget", style: "margin-top:12px" }, [h("strong", {}, B.title),
+    h("ul", {}, [...B.scout.map((x) => h("li", {}, x)), ...(A ? B.analyst.map((x) => h("li", { class: "muted" }, x)) : [])])]);
+}
+
 function card(c, M) {
   const A = analyst(), id = `m-${c.id}`;
   const head = h("div", { class: "row", style: "justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap" }, [
@@ -153,7 +160,7 @@ function card(c, M) {
       h("h3", {}, "What it measures"), h("p", {}, c.what.scout),
       h("h3", {}, "What it means for players"), h("ul", {}, P.scout.map((x) => h("li", {}, x))),
       h("p", { class: "small" }, [h("strong", {}, "How to read it: "), P.read]),
-      h("p", { class: "small muted" }, [h("strong", {}, "What it does not say: "), P.not_say]), back]);
+      h("p", { class: "small muted" }, [h("strong", {}, "What it does not say: "), P.not_say]), budgetBlock(c, A), back]);
   }
   const R = c.results, L = c.limits;
   return h("article", { class: "panel mcard", id, tabindex: "-1", "aria-labelledby": `${id}-t` }, [head,
@@ -171,7 +178,7 @@ function card(c, M) {
     h("h3", {}, "6 · Limitations and status"), h("p", {}, L.text),
     L.pending.length ? h("p", { class: "small" }, [h("strong", {}, "Pending: "), L.pending.join(" ")]) : null,
     L.amendments.length ? h("p", { class: "small" }, [h("strong", {}, "Amendment history: "), L.amendments.join(" ")]) : null,
-    back]);
+    budgetBlock(c, A), back]);
 }
 
 // ---------------------------------------------------------------------------------------------- summary table (B1)

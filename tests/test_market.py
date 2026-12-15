@@ -204,8 +204,14 @@ def test_app_with_and_without_market_data(tmp_path, monkeypatch):
     T = c.get("/api/v3/transfer").json()
     for r in T["rows"]:
         assert (r["price_note"] is None) == (str(r["player_id"]) in res["players"] and "market_value_gbp" in res["players"][str(r["player_id"])])
+    import v64
     for tid in (13, 31, 167):
         C = c.get(f"/api/v3/club/{tid}").json()
         for w in C["strengthen"]:
             for b in w["bargains"]:
-                assert res["players"][str(b["player_id"])]["tier"] == "Bargain" and b["team"] != C["team"]
+                assert b["team"] != C["team"]
+                if v64.data() is None:                                        # v3.3 rule: the 'Bargain' tier of the market file
+                    assert res["players"][str(b["player_id"])]["tier"] == "Bargain"
+                else:                                                         # v6.4: the club's budget-aware list (app/data/v64), by points per £10m
+                    sec = next(s for s in v64.club_data(tid)["sections"] if s["group"] == w["group"])
+                    assert [x["player_id"] for x in w["bargains"]] == sec["lists"]["bargains"]

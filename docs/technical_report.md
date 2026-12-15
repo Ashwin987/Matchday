@@ -1889,7 +1889,14 @@ Every player-season in these sections carries the club he played for that season
 Tactic fit is not shown for goalkeepers: their four passing measures are too closely related to give a reliable style profile, so their fits bunch at the ends of the scale; the values stay in the data files. The "Fits tactic" filter keeps players whose best-slot fit is 70 or more, a style correlation of 0.4 with the role template; this is a user setting recorded in its own configuration file with its reason (on the amended scale the midpoint means an unrelated style), not a model rule.
 
 
-## 11.10 Limitations
+## 11.10 Budget-aware recommendations
+
+The club pages' "Where to strengthen" lists, a Full shortlist per club and a "Why he's recommended" section on the player page are limited to players a club could realistically afford. A club's spending band is a fee ceiling of 1.5 times the 90th percentile of its current squad's estimated values and a wage ceiling of 1.25 times the 90th percentile of its weekly wages (squad players with at least nine hundred minutes in 2025-26; promoted clubs use their whole current squad). A player is within budget if both his fee and wage are under the ceilings, and a stretch up to 125% of either; the 7 biggest spenders are only shown players costing at least 10% of their fee ceiling or who would start. Ceilings range from £27.6m (Hull) to £143.1m (Man City).
+
+The Signing Score ranks the affordable candidates for one club and position: impact (points added there) 40%, style fit for the club's most played tactic 25%, value for money (points per £10m of fee plus a year's wages) 20% and risk (age, contract, sample and current minutes) 15%, each as a percentile among those candidates; goalkeepers have no style fit and the other three are re-weighted. The rules were written and committed before any band, list or score was computed and the weights were not tuned. It is a recommendation tool, not a model with a test: it reuses club value, tactic fit, the key measures and the market file unchanged, and it does not predict how a signing will perform.
+
+
+## 11.11 Limitations
 
 - The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).
 - PSxG v2's own model test is pending, so shot execution carries that label.
@@ -2098,6 +2105,8 @@ Table 66 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 7fec261 | 2026-12-14 | v6.2: Set Pieces section (teams and players), hide GK tactic fit, record filter threshold, borderline label |
 | 12738d0 | 2026-12-14 | Report rebuilt at final commit |
 | 601d4f0 | 2026-12-14 | v6.3: season-club fix, goalkeeper set-piece board, chart labelling, interactive charts across the app |
+| 5278104 | 2026-12-14 | Report rebuilt at final commit |
+| bbb9195 | 2026-12-15 | Club budgets and signing score configs (before results) |
 
 Table 67 is generated from the repository at build time.
 
@@ -2231,7 +2240,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Finishing, pressure, set pieces and tactic fit | 241 | config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
+| 11 Finishing, pressure, set pieces and tactic fit | 254 | app/data/v64/, config/club_budgets_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 609 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 615 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

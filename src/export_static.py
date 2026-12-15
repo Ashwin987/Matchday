@@ -86,7 +86,8 @@ PATH_RULES = [(re.compile(r"^/v3/player/(\d+)/details$"), "pd"), (re.compile(r"^
               (re.compile(r"^/v42/contract/(\d+)$"), "p"), (re.compile(r"^/v33/club-values/(\d+)$"), "p"),
               (re.compile(r"^/players/(\d+)/scouting$"), "p"), (re.compile(r"^/highlights/(\d+)$"), "h"),
               (re.compile(r"^/v3/club/(\d+)$"), "c"), (re.compile(r"^/v4/team/(\d+)$"), "c"),
-              (re.compile(r"^/v6/player/(\d+)$"), "p"), (re.compile(r"^/v6/team/(\d+)$"), "c")]                  # v6
+              (re.compile(r"^/v6/player/(\d+)$"), "p"), (re.compile(r"^/v6/team/(\d+)$"), "c"),                  # v6
+              (re.compile(r"^/v64/shortlist/(\d+)$"), "c"), (re.compile(r"^/v64/why/(\d+)$"), "p")]          # v6.4
 QUERY_RULES = {"/v3/departure": ("player", "p"), "/v3/simulate": ("player", "s"), "/v3/cards": ("team_id", "c"), "/matches": ("team", "c")}
 
 
@@ -294,6 +295,25 @@ def x_departure(api: Api, out: Out):
 
 
 # ---------------------------------------------------------------------------------------------- enumeration
+V64_CLUBS: dict = {}                                                   # v6.4: player id -> the clubs whose shortlist he is on (filled in main)
+V64_TEAMS: set = set()
+
+
+def v64_index():
+    try:
+        import v64
+    except Exception:                                                  # noqa: BLE001
+        return
+    D = v64.data()
+    if D is None:
+        return
+    for tid, c in D["clubs"].items():
+        V64_TEAMS.add(int(tid))
+        for s in c["sections"]:
+            for x in s["candidates"]:
+                V64_CLUBS.setdefault(int(x["player_id"]), []).append(int(tid))
+
+
 def player_ids(api: Api) -> list[int]:
     srv = api.server
     import v33
@@ -333,6 +353,7 @@ def player_urls(api: Api, pid: int, par_units: list) -> tuple[list, list, list]:
     for s, tid in par_units:                                          # club pages: the MVP's departure
         p.append(f"/v3/departure?player={pid}&season={enc(s)}&team_id={tid}")
     p += [f"/v42/contract/{pid}", f"/v33/club-values/{pid}", f"/players/{pid}/scouting"]
+    p += [f"/v64/why/{pid}?for={tid}&view={v}" for tid in V64_CLUBS.get(pid, []) for v in VIEWS]   # v6.4: every recommended player x club
     return p, pd_, h
 
 
@@ -364,6 +385,8 @@ def club_urls(tid: int) -> list[str]:
     u += [f"/v4/team/{tid}?season={s}" for s in SEASONS]
     u += [f"/v6/team/{tid}?season={s}" for s in SEASONS]                # v6: finishing, set pieces, tactics
     u += [f"/matches?team={tid}&season={s}" for s in SEASONS]
+    if tid in V64_TEAMS:
+        u += [f"/v64/shortlist/{tid}?view={v}" for v in VIEWS]          # v6.4: the club's Full shortlist
     return u
 
 
@@ -428,6 +451,7 @@ def main(argv=None):
         shutil.move(str(link), str(dist / ".vercel"))
     t0 = time.time()
     api, out = Api(), Out(dist)
+    v64_index()                                                        # v6.4: shortlists and why-recommended sections to export
     copy_static(dist, out, api)
     collect(api, out, global_urls(api))
     for tid in [-1] + team_ids(api):
@@ -445,6 +469,7 @@ def main(argv=None):
     sim = api.obj("/v3/sim-options")
     sim_ids, clubs = {int(p["player_id"]) for p in sim["players"]}, [int(c["team_id"]) for c in sim["clubs"]]
     pids = player_ids(api)
+    pids = sorted(set(pids) | set(V64_CLUBS))                          # v6.4: every recommended player has a page with his ?for= sections
     if a.players:
         pids = pids[:a.players] + [p for p in (361822, 123761) if p in pids and p not in pids[:a.players]]
     for i, pid in enumerate(pids, 1):

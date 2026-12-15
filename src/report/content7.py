@@ -191,6 +191,24 @@ def ch_v6(doc, P):
           "with the role template; this is a user setting recorded in its own configuration file with its reason (on the amended scale the midpoint "
           "means an unrelated style), not a model rule.")
 
+    doc.sec("Budget-aware recommendations", "v64")
+    bu, sg_, b64 = J(P, "config/club_budgets_v1.json"), J(P, "config/signing_score_v1.json"), J(P, "app/data/v64/budgets.json")
+    doc.p("The club pages' \"Where to strengthen\" lists, a Full shortlist per club and a \"Why he's recommended\" section on the player page are limited "
+          "to players a club could realistically afford. A club's spending band is a fee ceiling of "
+          f"{bu('fee_ceiling/multiplier', '.1f')} times the {bu('fee_ceiling/percentile', 'int')}th percentile of its current squad's estimated values and a "
+          f"wage ceiling of {bu('wage_ceiling/multiplier', '.2f')} times the {bu('wage_ceiling/percentile', 'int')}th percentile of its weekly wages "
+          "(squad players with at least nine hundred minutes in 2025-26; promoted clubs use their whole current squad). A player is within budget if both "
+          f"his fee and wage are under the ceilings, and a stretch up to {bu('affordability/stretch_multiplier', 'pct0')} of either; the "
+          f"{bu('fee_floor/top_third_ranks', 'int')} biggest spenders are only shown players costing at least "
+          f"{bu('fee_floor/share_of_fee_ceiling', 'pct0')} of their fee ceiling or who would start. Ceilings range from "
+          f"£{b64('clubs/214/fee_ceiling_gbp_m', '.1f')}m (Hull) to £{b64('clubs/167/fee_ceiling_gbp_m', '.1f')}m (Man City).")
+    doc.p(f"The Signing Score ranks the affordable candidates for one club and position: impact (points added there) {sg_('weights/impact', 'pct0')}, "
+          f"style fit for the club's most played tactic {sg_('weights/style_fit', 'pct0')}, value for money (points per £10m of fee plus a year's wages) "
+          f"{sg_('weights/value_for_money', 'pct0')} and risk (age, contract, sample and current minutes) {sg_('weights/risk', 'pct0')}, each as a "
+          "percentile among those candidates; goalkeepers have no style fit and the other three are re-weighted. The rules were written and committed "
+          "before any band, list or score was computed and the weights were not tuned. It is a recommendation tool, not a model with a test: it reuses "
+          "club value, tactic fit, the key measures and the market file unchanged, and it does not predict how a signing will perform.")
+
     doc.sec("Limitations", "v6-limits")
     doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",
             "PSxG v2's own model test is pending, so shot execution carries that label.",

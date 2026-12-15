@@ -483,3 +483,15 @@ main table tbody tr:hover, main table tbody tr:focus-within { background: color-
 [data-ci-head] { cursor: help; }
 [data-chart="zone-map"].ci-dim .ci-mark:not(.ci-hot) { opacity: inherit; }
 .ci-chart text { pointer-events: none; }   /* v6.3: labels never take the pointer from a mark */
+/* v6.4: Signing Score bars, score badge, stretch badge, shortlist and why-recommended layout */
+.sbars { display: grid; gap: 4px; margin: 6px 0; }
+.sbar { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; }
+.sbar .pbar { width: 100%; max-width: 200px; }
+.sblab { color: var(--muted); }
+.sscore { display: inline-flex; align-items: baseline; gap: 2px; padding: 4px 10px; border: 1px solid var(--gold); border-radius: var(--r-s); }
+.sscore .big { font: 700 26px var(--font-display); color: var(--gold); }
+.tag.stretch { color: var(--orange); border-color: var(--orange); background: var(--orange-soft); }
+.scard h3, .whyblk h3 { margin: 10px 0 4px; font-size: 15px; }
+.whyblk ul { margin: 0; padding-left: 18px; }
+.slsec { margin-top: 18px; }
+table.sltable td, table.sltable th { white-space: nowrap; }

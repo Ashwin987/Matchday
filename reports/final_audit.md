@@ -938,6 +938,89 @@ Chelsea's lists); 2026-27 = Chelsea. Jorgen Strand Larsen 2025-26 = Wolves, "Als
 
 ---
 
+## v6.4: budget-aware recommendations, Full shortlist with Signing Score, why-recommended section
+
+### Configs (committed before any band, list or score was computed: bbb9195)
+
+| File | sha256 |
+|---|---|
+| config/club_budgets_v1.json | 00526ac6050498bc6e6e1e64d9282c797ae845053807113531fe493747e88d05 |
+| config/signing_score_v1.json | 8aaed4ecf23ce80bf58f86825166bc20311acc3f6d91dfd8234c9c6c2d258861 |
+
+Both hashes are recorded in config/v6_4_config_hashes.json; app/build_data_v64.py stops if either file changes, and tests/test_v64.py checks them.
+Neither is a model or a verification rule: no frozen file or model output was changed (PAR, club value, OVR v3, key measures, the bargains file
+and the v6 outputs are read only).
+
+### Spending bands (every current club)
+
+No club needed the fallback (every club had at least 6 squad values and wages); no override file exists, so every band is derived. The
+template with each club's derived values is data/market/club_budgets_override_template.csv. Burnley, West Ham and Wolves are not in the 2026-27
+league: they have no current squad, band or club value, and their club pages say so instead of showing lists.
+
+| Rank | Club | League position (2026-27, round 10) | Values / wages used | P90 value | Fee ceiling | P90 weekly wage | Wage ceiling | Fee floor | Method |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Man City | 3 | 14 / 14 | £95.4m | £143.1m | £391,000 | £488,750 | £14.3m | derived |
+| 2 | Chelsea | 5 | 11 / 11 | £89.0m | £133.5m | £220,000 | £275,000 | £13.4m | derived |
+| 3 | Arsenal | 1 | 9 / 9 | £82.5m | £123.8m | £260,000 | £325,000 | £12.4m | derived |
+| 4 | Liverpool | 4 | 10 / 10 | £64.6m | £97.0m | £350,100 | £437,625 | £9.7m | derived |
+| 5 | Man Utd | 18 | 13 / 13 | £60.8m | £91.2m | £200,000 | £250,000 | £9.1m | derived |
+| 6 | Bournemouth | 7 | 13 / 13 | £59.0m | £88.6m | £86,400 | £108,000 | £8.9m | derived |
+| 7 | Tottenham | 11 | 13 / 13 | £58.5m | £87.8m | £228,000 | £285,000 | £8.8m | derived |
+| 8 | Newcastle | 12 | 13 / 13 | £51.8m | £77.7m | £147,000 | £183,750 | – | derived |
+| 9 | Nottingham Forest | 16 | 10 / 10 | £51.8m | £77.6m | £114,000 | £142,500 | – | derived |
+| 10 | Everton | 6 | 11 / 10 | £49.9m | £74.9m | £198,000 | £247,500 | – | derived |
+| 11 | Brentford | 8 | 14 / 14 | £45.9m | £68.9m | £78,400 | £98,000 | – | derived |
+| 12 | Crystal Palace | 20 | 11 / 11 | £42.8m | £64.3m | £120,000 | £150,000 | – | derived |
+| 13 | Brighton | 2 | 10 / 10 | £42.8m | £64.2m | £107,500 | £134,375 | – | derived |
+| 14 | Sunderland | 19 | 13 / 13 | £41.8m | £62.7m | £88,600 | £110,750 | – | derived |
+| 15 | Aston Villa | 10 | 9 / 9 | £40.8m | £61.2m | £134,000 | £167,500 | – | derived |
+| 16 | Leeds | 9 | 8 / 8 | £34.4m | £51.6m | £73,800 | £92,250 | – | derived |
+| 17 | Fulham | 15 | 11 / 11 | £30.3m | £45.5m | £100,000 | £125,000 | – | derived |
+| 18 | Ipswich | 14 | 12 / 12 | £23.0m | £34.5m | £64,700 | £80,875 | – | derived (promoted: whole squad) |
+| 19 | Coventry | 17 | 13 / 13 | £18.6m | £27.8m | £44,400 | £55,500 | – | derived (promoted: whole squad) |
+| 20 | Hull | 13 | 11 / 11 | £18.4m | £27.6m | £38,000 | £47,500 | – | derived (promoted: whole squad) |
+
+### What changed in the app
+
+- **Club page, "Where to strengthen"** (same heading, cards and line formats): the three lists for each weakest position are now computed within
+  the club's band (bargains by points per £10m, hidden gems = under-25s outside the big six by points added, most points added), each chip links to
+  the player page with `?for=<club>`, a small "stretch" badge where it applies, "No affordable option for this position." when a list is empty, one
+  added sentence and a "Full shortlist →" button.
+- **/club/<id>/shortlist** (new): band, main tactic, the Signing Score line; all 7 position groups (three weakest first, marked, then by gap),
+  top 3 cards (score, four component bars with tooltips, points with range, role and whose minutes, fee + wages = total, affordability, contract,
+  age, tactic fit, one-line reason) and the full sortable table with age, budget, starter and contract filters, top 50 and "Show all"; every
+  filter, the sort and "Show all" live in the URL. Analyst view adds formulas, raw values and sources.
+- **Player page with `?for=<club>`**: one section at the top of Overview, "Why he's recommended for <Club>" (rule-built summary, Signing Score and
+  bars, what he adds, where he improves them vs the players he'd replace, style fit, cost, risks and the standing caveats); back link to the club or
+  the shortlist. Without `?for=` the page is unchanged.
+- /models: the club value card carries the budget rule and the Signing Score; glossary: spending band, within budget, stretch, Signing Score.
+  Technical report: section 11.10.
+- New code: app/build_data_v64.py (bands and scores, app/data/v64/), app/v64.py (endpoints /api/v64/shortlist and /api/v64/why),
+  app/web/js/pages/shortlist.js, app/checks_v64.py (Part 4), app/screens_v64.py (browser pass), tests/test_v64.py.
+
+### Sense checks (Part 4)
+
+reports/v6_4_sense_checks.md lists the band, dashboard lists and shortlist top 3 for Brentford, Man City, Arsenal and Sunderland, and the four
+"why" sections. Man City: 0 candidates are neither a starter nor above its £14.3m fee floor; Jacob Murphy is not on any Man City list.
+Murphy → Brentford: "Jacob Murphy would add about 1.9 points a season at Brentford as a rotation winger, mainly through chance creation
+(shot-creating actions, xA) ... (fit 73). At about £9.1m including a year's wages he is within Brentford's budget. Caveats: age 31; 6 months left
+on his contract; the minutes estimate is uncertain." All 2,840 recommended player × club pairs produce a summary and a score in both views.
+Not possible: Burnley's hidden gem (Burnley is not in the 2026-27 league).
+
+### Checks
+
+- tests/test_v64.py: 19 passed (bands recomputed from the inputs, override replaces and is labelled, within/stretch boundaries, fee floor,
+  eligibility of every recommended player, five hand-checked Signing Scores incl. a goalkeeper, shortlist order, summaries vs sources, no raw values,
+  /models and glossary, the dashboard source vs bbb9195, the browser checks).
+- Full suite from a fresh process: 853 passed, 0 failed (reports/final_audit/pytest_v64.txt). One earlier full run stalled idle (no CPU use for
+  over 20 minutes, around the test_context tests that use joblib's process pool) and was stopped; the rerun passed in full.
+- Older test changed: tests/test_market.py::test_app_with_and_without_market_data (club bargains now follow the v6.4 budget-aware list when
+  app/data/v64 exists; the v3.3 tier rule is still checked without it).
+- Browser pass (app/screens_v64.py, local, 1440 and 390 px, Scout and Analyst): 128 page loads, 0 problems, 0 console errors, 0 external requests,
+  16 tooltips checked; screenshots in reports/app_screens/v6_4/.
+- src/final_audit_hashes.py: registered rules 31/31, amendments 5/5, outputs 1307/1307, references 22/22; the same 17 known input-snapshot
+  mismatches as before (files rewritten by earlier versions).
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.
