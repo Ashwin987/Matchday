@@ -1748,7 +1748,7 @@ Ranked without the interval filter, the list is led by xA and npxG-per-shot shif
 
 # 11 Finishing, pressure, set pieces and tactic fit
 
-This chapter adds six analyses: whether finishing is a repeatable skill, a win-probability model and the clutch value built on it, whether players change their output under pressure, set pieces, three style profiles for midfielders in a low block, and how closely a player's style fits three named tactics. Definitions (6b51cf6bea1a…) and the pre-registration (f737a3a92f23…) were committed before any result was computed; one amendment, also written before the results it concerns, replaced the planned statsmodels fit of the Gaussian mixed models with an own implementation because statsmodels fails to import with the installed scipy. Every test pools the two full seasons, 2024-25 and 2025-26; 2026-27 rounds one to ten are shown only as description. Nothing here changes OVR v3, the key measures, PAR or club value.
+This chapter adds six analyses: whether finishing is a repeatable skill, a win-probability model and the clutch value built on it, whether players change their output under pressure, set pieces, three style profiles for midfielders in a low block, and how closely a player's style fits three named tactics. Definitions (6b51cf6bea1a…) and the pre-registration (f737a3a92f23…) were committed before any result was computed; one amendment, also written before the results it concerns, replaced the planned statsmodels fit of the Gaussian mixed models with an own implementation because statsmodels fails to import with the installed scipy. A second, post-hoc amendment, written after the results and committed before recomputing (805c4b7dd4a8…), adds a proportional check of the pressure verdicts and redesigns tactic fit; both the registered and the amended results are reported. Every test pools the two full seasons, 2024-25 and 2025-26; 2026-27 rounds one to ten are shown only as description. Nothing here changes OVR v3, the key measures, PAR or club value.
 
 
 ## 11.1 Method
@@ -1789,7 +1789,7 @@ The model predicts win, draw or loss from score difference, minute, man advantag
 
 ## 11.4 Pressure
 
-For 274 wingers, attacking midfielders, strikers and central midfielders, 83,321 spells of constant score within each match were modelled with a player intercept and a player slope on pressure (his team's standardised leverage), controlling for minute, opponent strength and home advantage. Table 60 reports the league-wide change per standard deviation of pressure, the slope-variance test, the slope reliability and the correlation between players' intercepts and slopes. Output rises league-wide when the stakes are high. By the registered rule, players differ in that rise for box touches, shot-creating actions and progressive actions, but not for npxG, xA or shots. For shot-creating actions the fitted intercept–slope correlation is +1.00, at its bound: the players whose rise is larger are the players who create more shots anyway, so that verdict reflects volume rather than a separate response to pressure. For box touches (+0.37) and progressive actions (+0.45) the correlation is moderate, and the few players whose whole slope range is above the league's are labelled 'performs under pressure'.
+For 274 wingers, attacking midfielders, strikers and central midfielders, 83,321 spells of constant score within each match were modelled with a player intercept and a player slope on pressure (his team's standardised leverage), controlling for minute, opponent strength and home advantage. Table 60 reports the league-wide change per standard deviation of pressure, the slope-variance test, the slope reliability and the correlation between players' intercepts and slopes. Output rises league-wide when the stakes are high. By the registered rule, players differ in that rise for box touches, shot-creating actions and progressive actions, but not for npxG, xA or shots. For shot-creating actions the fitted intercept–slope correlation is +1.00, at its bound: the players whose rise is larger are the players who create more shots anyway, so that verdict reflects volume rather than a separate response to pressure. For box touches (+0.37) and progressive actions (+0.45) the correlation is moderate, and the few players whose whole slope range is above the league's would have been labelled 'performs under pressure'; amendment 2 below decides what the site shows.
 
 
 **Table 60.** Pressure: league-wide change per SD of pressure (per 90, 90% interval), slope-variance p, slope reliability, intercept–slope correlation and verdict.
@@ -1804,12 +1804,26 @@ For 274 wingers, attacking midfielders, strikers and central midfielders, 83,321
 | Progressive actions | +0.144 | +0.099 to +0.188 | 2.79e-06 | 0.57 | 0.45 | passes |
 
 
-## 11.5 Set pieces
+## 11.5 Amendment 2: a proportional check of the pressure verdicts (post-hoc)
 
-Deliveries are identified from event qualifiers (8,622 corners, 20,739 free kicks and 2,542 throw-ins into the box over all seasons; the provider logs 17,324 corner-awarded events, one for each team per corner); penalties are excluded. Table 61 lists the reliability of each player measure. The team hypothesis was that bottom-half sides get a larger share of their goals and xG from set pieces. For xG the share is 26.9% against 23.5% (90% interval of the difference 1.7% to 5.2%): supported (interval above 0). For goals it is 26.5% against 23.9% (interval -0.8% to 6.0%): descriptive (interval includes 0).
+On the additive rate scale of the registered model, a player who does more of an action can add more of it when pressure rises simply because he does more of it; the fitted intercept–slope correlations show this. The amendment refits the three measures that passed with a Poisson mixed model on counts with an offset for minutes, so a rise in proportion to a player's usual output is part of the league-wide effect, not a difference between players. The model uses the same cells, controls and split halves, fitted by the Laplace approximation in an own implementation that recovers a known slope variance on synthetic data and finds none when there is only a proportional volume effect. A performers list is shown only if the proportional slope variance is supported, the slopes repeat (reliability at least 0.4) and the correlation lies within ±0.7. Table 61 gives both fits. A list is shown for Progressive actions. For box touches the slope variance is supported and the correlation small, but the slopes do not repeat (reliability 0.06), so no list is shown. For shot-creating actions the slope variance is supported and the correlation small, but the slopes do not repeat (reliability 0.17), so no list is shown. For npxG, xA and shots the registered slope reliability was high while the variance test failed; their fitted correlations were -1.00, -1.00 and +1.00: the slopes were a fixed multiple of the intercepts, so the halves agreed on volume, not on a separate response to pressure.
 
 
-**Table 61.** Set-piece player measures: split-half reliability (two seasons pooled), players, status.
+**Table 61.** Pressure, registered and amendment 2: registered verdict and intercept–slope correlation; proportional (Poisson) fit slope-variance p, split-half reliability of the slopes and correlation; final verdict and number of players listed.
+
+| Measure | Registered | Reg. correlation | Prop. p | Prop. reliability | Prop. correlation | Final | Listed |
+|---|---|---|---|---|---|---|---|
+| Box touches | differs under pressure (supported and reliable) | +0.37 | 3.32e-07 | 0.06 | -0.08 | no performers list | 0 |
+| Shot-creating actions | differs under pressure (supported and reliable) | +1.00 | 2.79e-06 | 0.17 | +0.05 | no performers list | 0 |
+| Progressive actions | differs under pressure (supported and reliable) | +0.45 | 7.89e-06 | 0.43 | +0.35 | performers list shown (proportional rise differs between players) | 7 |
+
+
+## 11.6 Set pieces
+
+Deliveries are identified from event qualifiers (8,622 corners, 20,739 free kicks and 2,542 throw-ins into the box over all seasons; the provider logs 17,324 corner-awarded events, one for each team per corner); penalties are excluded. Table 62 lists the reliability of each player measure. The team hypothesis was that bottom-half sides get a larger share of their goals and xG from set pieces. For xG the share is 26.9% against 23.5% (90% interval of the difference 1.7% to 5.2%): supported (interval above 0). For goals it is 26.5% against 23.9% (interval -0.8% to 6.0%): descriptive (interval includes 0).
+
+
+**Table 62.** Set-piece player measures: split-half reliability (two seasons pooled), players, status.
 
 | Measure | Reliability | Players | Status |
 |---|---|---|---|
@@ -1829,12 +1843,12 @@ Deliveries are identified from event qualifiers (8,622 corners, 20,739 free kick
 | Goalkeeper claims per 90 | 0.49 | 37 | used |
 
 
-## 11.6 Low-block profiles and tactic fit
+## 11.7 Low-block profiles and tactic fit
 
-Three descriptive scores for central and attacking midfielders (technical retainer, counter launcher, defensive base) use the OVR v3 method on measures listed in the definitions before computing; where a named measure is not in the position's used list a listed substitute is used. Tactic fit compares a player's measures with the average of players who started in the same role in team-matches that meet the tactic's formation and style rules. Table 62 gives the qualifying team-matches: the counter tactic has too few matches in a two-striker shape, so it falls back to the style conditions alone, as registered. Fit describes style only; the earlier system-fit tests found no reliable evidence that a player's output changes with the system he plays in.
+Three descriptive scores for central and attacking midfielders (technical retainer, counter launcher, defensive base) use the OVR v3 method on measures listed in the definitions before computing; where a named measure is not in the position's used list a listed substitute is used. Tactic fit compares a player's measures with the average of players who started in the same role in team-matches that meet the tactic's formation and style rules. Table 63 gives the qualifying team-matches: the counter tactic has too few matches in a two-striker shape, so it falls back to the style conditions alone, as registered. Fit describes style only; the earlier system-fit tests found no reliable evidence that a player's output changes with the system he plays in.
 
 
-**Table 62.** Qualifying team-matches per tactic and season: formation and style, style alone, and the rule used.
+**Table 63.** Qualifying team-matches per tactic and season: formation and style, style alone, and the rule used.
 
 | Tactic | Season | Formation and style | Style only | Used |
 |---|---|---|---|---|
@@ -1842,11 +1856,31 @@ Three descriptive scores for central and attacking midfielders (technical retain
 | High press 4-3-3 | 2025-26 | 121 | 144 | full |
 | Low block 5-4-1 | 2024-25 | 47 | 146 | full |
 | Low block 5-4-1 | 2025-26 | 56 | 145 | full |
-| Counter 4-4-2 | 2024-25 | 5 | 139 | style-only |
-| Counter 4-4-2 | 2025-26 | 8 | 138 | style-only |
+| Counter-attacking (style only) | 2024-25 | 5 | 139 | style-only |
+| Counter-attacking (style only) | 2025-26 | 8 | 138 | style-only |
 
 
-## 11.7 Limitations
+## 11.8 Amendment 2: tactic fit by style shape (post-hoc)
+
+The registered fit measured the distance from a role template over key and style measures, so it mixed quality with style: strong players far above the template's average scored low. Amendment 2 uses style measures only (defensive height, share of defending in the attacking third, pass length, share of long passes, directness, crosses, carries, aerial duels, time on the ball and the share of actions by zone), standardised against the regulars of the position, and scores the correlation between a player's profile and the template's profile: fit is fifty times one plus the correlation, so a profile with the template's shape scores the maximum whatever its size, an unrelated one scores the midpoint and the opposite style scores zero. Ranges come from resampling the player's matches. The counter-attacking tactic is defined by style alone because few teams played it in that formation. Table 64 shows the named players' best-slot fit in 2025-26 before and after, without tuning. Fit describes style, not quality or future performance.
+
+
+**Table 64.** Best-slot tactic fit in the latest full season, registered distance score → amendment style-shape score (high press, low block, counter-attacking style only); 'too few' = too few template players in his slot.
+
+| Player | High press 4-3-3 | Low block 5-4-1 | Counter-attacking (style only) |
+|---|---|---|---|
+| Haaland | 17 → 63 | – → too few | 8 → 21 |
+| Saka | 53 → 94 | – → too few | 15 → 10 |
+| Rice | 74 → 64 | 27 → 59 | 39 → 53 |
+| Wharton | 30 → 31 | 34 → 87 | 24 → 86 |
+| Bruno Fernandes | 44 → 37 | – → too few | 12 → 70 |
+| Saliba | 77 → 65 | 80 → 30 | 82 → 35 |
+| Senesi | 17 → 57 | 6 → 58 | 9 → 76 |
+| Xhaka | 72 → 20 | 75 → 93 | 67 → 93 |
+| Andersen | 60 → 51 | 39 → 73 | 43 → 84 |
+
+
+## 11.9 Limitations
 
 - The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).
 - PSxG v2's own model test is pending, so shot execution carries that label.
@@ -1881,10 +1915,10 @@ The data concern identifiable professional players' public on-field actions. Res
 
 # 13 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 63).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 65).
 
 
-**Table 63.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 65.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -1928,7 +1962,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 64.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 66.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -1944,13 +1978,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 64 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 66 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 65.** Repository commit log, oldest first (hash, date, subject).
+**Table 67.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -2047,14 +2081,18 @@ Table 64 lists the registrations. System-fit amendments 2 and 3 are separate com
 | fe9c395 | 2026-12-14 | v6 definitions and pre-registration (before results) |
 | 15877f4 | 2026-12-14 | v6 prereg amendment 1: own Gaussian LMM (statsmodels fails to import), before those results |
 | 3175d58 | 2026-12-14 | v6: finishing and pressure (multilevel), win probability and clutch value, set pieces tab, low-block profiles, tactic fit |
+| aab8f15 | 2026-12-14 | Report rebuilt at final commit |
+| ec7eff9 | 2026-12-14 | Static export: v6 endpoints and pages |
+| 7d70d58 | 2026-12-14 | v6 amendment 2 config (post-hoc, before recomputing) |
+| 52f6e61 | 2026-12-14 | v6.1: pressure proportional check, style-shape tactic fit, labels |
 
-Table 65 is generated from the repository at build time.
+Table 67 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 66.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 68.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -2070,7 +2108,7 @@ Table 65 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 67.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 69.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -2094,7 +2132,7 @@ Table 65 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 68.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 70.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -2116,13 +2154,13 @@ Table 65 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 66, Table 67 and Table 68 give the full versions of results summarised in the chapters.
+Table 68, Table 69 and Table 70 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 69.** Software environment at build time (read from the running interpreter).
+**Table 71.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -2141,7 +2179,7 @@ Table 66, Table 67 and Table 68 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 69 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 71 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -2163,10 +2201,10 @@ Table 69 lists the environment. Every output is rebuilt by the stage commands do
 
 # Appendix F. Number provenance
 
-Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 70 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
+Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 72 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
 
 
-**Table 70.** Sources of the numbers, per chapter (generated by the build script).
+**Table 72.** Sources of the numbers, per chapter (generated by the build script).
 
 | Chapter | Numbers | Sources |
 |---|---|---|
@@ -2180,7 +2218,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Finishing, pressure, set pieces and tactic fit | 166 | config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
+| 11 Finishing, pressure, set pieces and tactic fit | 236 | config/v6_amendment_2.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 585 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 597 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
