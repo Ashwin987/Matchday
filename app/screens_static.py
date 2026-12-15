@@ -65,13 +65,18 @@ def pages() -> dict:
           "club_wolves": "/club/161?season=2025-26", "styles_team_wolves": "/styles/team/161?season=2025-26",
           "players_view_setpieces": "/player?group=CB&season=2025-26&view6=setpieces", "players_view_lowblock": "/player?group=DM%2FCM&season=2025-26&view6=lowblock",
           "players_tactic": "/player?group=ST&season=2025-26&tactic=HIGH_PRESS_433", "transfer_tactic": "/transfer?season=2025-26&tactic=LOW_BLOCK_541",
-          "bargains_tactic": "/bargains?tactic=HIGH_PRESS_433", "models_v6": "/models#m-v6-pressure"}
+          "bargains_tactic": "/bargains?tactic=HIGH_PRESS_433", "models_v6": "/models#m-v6-pressure",
+          # v6.2: the Set Pieces page (both sub-tabs, every board, another season, a filtered view), a goalkeeper, a club's set pieces
+          "set_pieces": "/set-pieces", "set_pieces_players": "/set-pieces?tab=players", "set_pieces_targets": "/set-pieces?tab=players&board=targets",
+          "set_pieces_defenders": "/set-pieces?tab=players&board=defenders&season=2026-27", "set_pieces_2024": "/set-pieces?tab=teams&season=2024-25",
+          "set_pieces_filtered": "/set-pieces?tab=players&board=takers&group=W&age_max=23&min=1200", "gk_another": "/player/110189/another?season=2025-26",
+          "club_setpieces": "/club/13?season=2025-26#setpieces", "models_setpieces": "/models#m-v6-setpieces"}
     return P
 
 
 SAME_TEXT = ["home", "hub", "saliba_overview", "saliba_compare", "saliba_details", "haaland_overview", "brobbey_contract",
              "wharton_another", "bruno_overview", "raya_contract", "players_CB", "players_ST", "clubs", "club_arsenal", "styles", "transfer", "bargains_all_filters",
-             "results", "models", "about"]
+             "results", "models", "about", "set_pieces", "set_pieces_players", "gk_another"]
 
 
 # ---------------------------------------------------------------------------------------------- servers

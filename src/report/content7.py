@@ -14,6 +14,7 @@ PS = f"{V6}/profiles_summary.json"
 A2 = "config/v6_amendment_2.json"
 PP = f"{V6}/pressure_proportional.json"
 PA = f"{V6}/profiles_a2_summary.json"
+SET2 = "config/v6_amendment_2_settings.json"
 TAC_LAB = {"HIGH_PRESS_433": "High press 4-3-3", "LOW_BLOCK_541": "Low block 5-4-1", "COUNTER_442": "Counter-attacking (style only)"}
 PRESS_LAB = {"npxg": "npxG", "xa": "xA", "box_touches": "Box touches", "shots": "Shots", "sca": "Shot-creating actions", "prog_actions": "Progressive actions"}
 SP_LAB = {"set_pieces_taken_p90": "Set pieces taken per 90", "corners_taken_p90": "Corners taken per 90", "sp_xa_p90": "Set-piece xA per 90",
@@ -110,7 +111,10 @@ def ch_v6(doc, P):
              if shown else
              "On the proportional scale the slope variance is still supported, and the correlations are small, but the players' slopes do not repeat "
              "across odd and even matches, so no list is shown: " + pp("no_list_statement", "s"))
-          + " For npxG, xA and shots the registered slope reliability was high while the variance test failed; their fitted correlations were "
+          + (" ".join(f"In the app the {PRESS_LAB[k].lower()} list carries the label: Borderline: reliability "
+                      f"{pp(f'measures/{k}/proportional/slope_reliability/reliability', '.2f')}, just above the {thr} threshold; a confirmatory test is pending."
+                      for k in shown if P.raw(PP, f"measures/{k}/proportional/slope_reliability/reliability") < P.raw(DEF, "rules/reliability/threshold_used") + 0.1) + " " if shown else "")
+          + "For npxG, xA and shots the registered slope reliability was high while the variance test failed; their fitted correlations were "
           f"{pp('not_refitted/npxg/registered_intercept_slope_correlation', '+.2f')}, {pp('not_refitted/xa/registered_intercept_slope_correlation', '+.2f')} "
           f"and {pp('not_refitted/shots/registered_intercept_slope_correlation', '+.2f')}: the slopes were a fixed multiple of the intercepts, so the halves "
           "agreed on volume, not on a separate response to pressure.")
@@ -164,6 +168,23 @@ def ch_v6(doc, P):
     doc.table("v6a2fit", "Best-slot tactic fit in the latest full season, registered distance score → amendment style-shape score (high press, low block, "
               "counter-attacking style only); 'too few' = too few template players in his slot.",
               ["Player", TAC_LAB["HIGH_PRESS_433"], TAC_LAB["LOW_BLOCK_541"], TAC_LAB["COUNTER_442"]], nrows)
+
+    st2 = J(P, SET2)
+    sph = J(P, SP)
+    doc.sec("Where these results appear in the app", "v6-app")
+    doc.p("Every player page has a Set pieces tab and every club page a set-piece section. The Set Pieces page in the main menu, between the Transfer Room "
+          "and Results, brings them together for one season at a time. Its Teams view is a league table of set-piece npxG and goals for and against, per "
+          "match and over the season, npxG per corner and per free kick in attack and defence, and the share of goals and npxG from set pieces, each with "
+          "a league rank, beside a chart of each team's set-piece share against its league position with the averages of the two halves and the five best "
+          f"set-piece attacks and defences. Its header carries the league test: bottom-half teams {sph('hypothesis/xg/bottom_half_share', 'pct1')} against "
+          f"top-half teams {sph('hypothesis/xg/top_half_share', 'pct1')}. Its Players view has three leaderboards (takers, targets, defenders) filtered by "
+          "position, club, age and minutes; each column shows whether the measure is reliable or noisy, and a player is shown only the measures relevant to "
+          "his position, as on his own page. The page uses the saved set-piece outputs only; no model was added.")
+    doc.p("Tactic fit is not shown for goalkeepers: their four passing measures are too closely related to give a reliable style profile, so their fits "
+          "bunch at the ends of the scale; the values stay in the data files. The \"Fits tactic\" filter keeps players whose best-slot fit is "
+          f"{st2('rules/fits_tactic_threshold/value', 'int')} or more, a style correlation of {st2('rules/fits_tactic_threshold/style_correlation', '.1f')} "
+          "with the role template; this is a user setting recorded in its own configuration file with its reason (on the amended scale the midpoint "
+          "means an unrelated style), not a model rule.")
 
     doc.sec("Limitations", "v6-limits")
     doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",

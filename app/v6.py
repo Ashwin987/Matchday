@@ -18,7 +18,7 @@ SEASONS = ["2024-25", "2025-26", "2026-27"]
 @lru_cache(maxsize=1)
 def data() -> dict:
     rd = lambda n: json.loads((V6 / n).read_text(encoding="utf-8"))  # noqa: E731
-    return {k: rd(f"{k}.json") for k in ("players", "teams", "lists", "models", "relevance")}
+    return {k: rd(f"{k}.json") for k in ("players", "teams", "lists", "models", "relevance", "setpieces")}
 
 
 def _season(season: str | None) -> str:
@@ -39,12 +39,13 @@ def player(pid: int, season: str | None = None) -> dict:
         "clutch": P.get("clutch"),
         "clutch_meta": {"statement": M["clutch"]["statement"], "reliability": M["clutch"]["reliability"]},
         "situations": P.get("situations") if group in D["relevance"]["pressure_groups"] else None,
-        "pressure": {"any_pass": M["pressure"]["any_list"], "statement": M["pressure"]["display_statement"],          # amendment 2 decides what is shown
+        "pressure": {"any_pass": M["pressure"]["any_list"], "statement": M["pressure"]["display_statement"], "borderline": M["pressure"].get("borderline", {}),
                      "rows": [r for r in P.get("pressure", []) if r["performs"]] if M["pressure"]["any_list"] else []},
         "setpieces": {"season": sp.get(s), "development": sp.get("development"),
                       "relevant": D["relevance"]["set_pieces"].get(group, []), "sections": (sp.get(s) or sp.get("development") or {}).get("sections", [])},
         "lowblock": (P.get("lowblock") or {}).get(s) if group in D["relevance"]["lowblock_groups"] else None,
         "tactic_fit": (P.get("tactic_fit") or {}).get(s, []),
+        "tactic_fit_hidden": (P.get("tactic_fit_hidden") or {}).get(s) or (D["lists"]["meta"]["gk_fit_message"] if group == "GK" else None),
         "fit_label": D["lists"]["meta"]["fit_label"],
         "earlier_result": M["tactic_fit"]["earlier_result"],
         "pending": M["pending"],
@@ -72,7 +73,16 @@ def lists(season: str | None = None) -> dict:
     s = _season(season)
     return {"season": s, "meta": D["lists"]["meta"], "rows": D["lists"]["seasons"].get(s, {}),
             "pressure": {"any_pass": D["models"]["pressure"]["any_list"], "statement": D["models"]["pressure"]["display_statement"],
-                         "performers": D["lists"]["meta"]["pressure_performers"] if D["models"]["pressure"]["any_list"] else []}}
+                         "performers": D["lists"]["meta"]["pressure_performers"] if D["models"]["pressure"]["any_list"] else [],
+                         "borderline": D["models"]["pressure"].get("borderline", {})}}
+
+
+def setpieces(season: str | None = None) -> dict:
+    """The Set Pieces page (/set-pieces): league table of teams and the takers / targets / defenders boards for one season."""
+    P = data()["setpieces"]
+    s = _season(season)
+    return {"season": s, "seasons": P["seasons"], "definition": P["definition"], "data_to": P["data_to"], "data_line": P["data_line"],
+            "headline": P["headline"], "team_columns": P["team_columns"], "boards": P["boards"], **P["seasons_data"][s]}
 
 
 def models() -> dict:
@@ -93,6 +103,10 @@ def register(api, server_module):
     @api.get("/v6/lists")
     def _lists(season: str | None = None):
         return js(lists(season))
+
+    @api.get("/v6/setpieces")
+    def _setpieces(season: str | None = None):
+        return js(setpieces(season))
 
     @api.get("/v6/models")
     def _models():

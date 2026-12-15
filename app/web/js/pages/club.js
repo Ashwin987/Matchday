@@ -78,7 +78,7 @@ export async function render(el, [tid], params) {
     CV.available ? h("div", { class: "kicker", style: "margin-top:8px" }, `Most points added to ${C.team}`) : null,
     ...(CV.available ? (w.best_value.length ? w.best_value.map((d) => pchip(d, `${pts(d)} · ${d.label}`)) : [h("p", { class: "small muted" }, "Nobody would add points here.")]) : [])]))));
   // v6: set pieces and the three named tactics
-  try { const box = h("div", { id: "setpieces" }); await teamV6(box, tid, C.season, ["setpieces", "tactics"]); if (box.childNodes.length) el.append(sectionTitle("Set pieces and tactics", "Set pieces · tactic fit"), box); } catch (e) { /* no v6 data */ }
+  try { const box = h("div", { id: "setpieces" }); await teamV6(box, tid, C.season, ["setpieces", "tactics"]); if (box.childNodes.length) { el.append(sectionTitle("Set pieces and tactics", "Set pieces · tactic fit"), box); if (location.hash === "#setpieces") setTimeout(() => box.scrollIntoView({ block: "start" }), 50); } } catch (e) { /* no v6 data */ }
   // rest defence
   if (C.rest_defence) {
     const R = C.rest_defence;

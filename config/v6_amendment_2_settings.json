@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "name": "v6 amendment 2: app settings (user setting, not a model rule)",
+    "written": "2026-12-14 (v6.2), recording the value the app has used since v6.1",
+    "fits_tactic_threshold": {
+      "value": 70,
+      "style_correlation": 0.4,
+      "label": "user setting",
+      "meaning": "the 'Fits tactic' filter (Players table, Transfer Room, bargains) keeps players whose best-slot style-shape fit is 70 or more, i.e. a style correlation of 0.4 or more with the role template (fit = 50 x (1 + r))",
+      "reason": "the fit scale changed in amendment 2: 50 now means an unrelated style (r = 0), so the v6 threshold of 60 (a weak correlation of 0.2) no longer marked a close match; 70 marks a moderate positive correlation. Chosen when the scale changed, not tuned on results.",
+      "applies_to": [
+        "app/build_data_v6.py FITS_MIN",
+        "Players table 'Fits tactic' filter",
+        "Transfer Room and bargains 'Fits tactic' filter"
+      ]
+    },
+    "amends": {
+      "v6_amendment_2_settings_sha256": "740adcf108edfc3f23bfed92e4e2f00568e506914a6b0c89a7a8320c1b672ed9"
+    }
+  },
+  "settings_sha256": "95fa520bc0217c60ced3d1fc6227e3cf6d1ada1d37b3d5013cf388d08f178287"
+}

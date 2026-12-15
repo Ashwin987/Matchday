@@ -340,7 +340,7 @@ def global_urls(api: Api) -> list[str]:
     u = ["/v3/meta", "/v3/about", "/v3/home", "/v3/hub", "/v3/sim-options", "/v3/results", "/v3/models", "/findings", "/teams", "/movers",
          "/models", "/v4/styles", "/v4/managers", "/v3/bargains", "/v3/bargains?wages=0", "/v6/models"]
     for s in SEASONS:
-        u += [f"/clubs?season={s}", f"/value?season={s}&limit=1000", f"/value?season={s}&limit=400", f"/transfer-room?season={s}",
+        u += [f"/v6/setpieces?season={s}", f"/clubs?season={s}", f"/value?season={s}&limit=1000", f"/value?season={s}&limit=400", f"/transfer-room?season={s}",
               f"/v3/transfer?season={s}", f"/v6/lists?season={s}"]
         u += [f"/value?season={s}&limit=400&group={enc(g)}" for g in VALUE_GROUPS]
     return u

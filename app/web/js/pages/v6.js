@@ -48,7 +48,8 @@ export function pressurePanel(V) {
     h("p", { class: "tiny muted" }, V.clutch_meta.statement)));
   const P = V.pressure;
   if (!P.any_pass) box.append(h("p", { class: "callout small", "data-pressure": "none" }, [P.statement, " ", h("a", { href: "/models#m-v6-pressure" }, "The test →")]));
-  else if (P.rows.length) box.append(h("p", { class: "small", "data-label": "pressure" }, [h("span", { class: "tag ok" }, "Performs under pressure"), ` on ${P.rows.map((r) => r.label + (r.volume ? " (mostly reflects how much he does overall)" : "")).join(", ")}.`]));
+  else if (P.rows.length) box.append(h("p", { class: "small", "data-label": "pressure" }, [h("span", { class: "tag ok" }, "Performs under pressure"), ` on ${P.rows.map((r) => r.label + (r.volume ? " (mostly reflects how much he does overall)" : "")).join(", ")}.`]),
+    ...P.rows.filter((r) => r.borderline).map((r) => h("p", { class: "tiny muted", "data-borderline": "1" }, `${r.label}: ${r.borderline}`)));
   for (const k of ["late", "six_pointer", "vs_top6"]) {
     const S = (V.situations || {})[k];
     if (!S) continue;
@@ -96,14 +97,21 @@ export async function setPiecesTab(el, P) {
           h("td", { class: "num" }, d ? fx(d.value, 3) : "–"), h("td", { class: "tiny muted" }, analyst() ? fx(m.reliability, 2) : "")]); }))])));
   }
   box.append(h("p", { class: "tiny muted" }, "Set pieces: corners, free kicks and throw-ins into the box; penalties excluded. \"Noisy\" measures repeat poorly from one half of the matches to the other: do not judge him on them."),
-    h("p", { class: "tiny" }, h("a", { href: "/models#m-v6-setpieces" }, "How set pieces are measured →")));
+    h("p", { class: "tiny" }, [h("a", { href: spBoardHref(V.group, P.season), "data-link": "all-setpieces" }, "See all set pieces →"), " · ", h("a", { href: "/models#m-v6-setpieces" }, "How set pieces are measured →")]));
   el.append(box);
+}
+
+// v6.2: the Set Pieces page board that matches a player's position (takers for wide and creative players, targets for strikers and centre-backs, defenders for keepers)
+export function spBoardHref(group, season) {
+  const board = group === "GK" ? "defenders" : (group === "ST" || group === "CB") ? "targets" : "takers";
+  return `/set-pieces?tab=players&board=${board}${season ? `&season=${season}` : ""}`;
 }
 
 // ---------------------------------------------------------------------------------------------- At another club: Tactic fit
 export async function tacticFitSection(el, pid, season) {
   const V = await v6player(pid, season);
   const box = h("section", { class: "panel", style: "margin-top:16px", "data-v6": "tactic-fit" }, [h("h2", { style: "margin-top:0" }, "Tactic fit")]);
+  if (V.tactic_fit_hidden) { box.append(h("p", { class: "small muted", "data-gk-fit": "hidden" }, V.tactic_fit_hidden)); el.append(box); return; }
   if (!V.tactic_fit.length) { box.append(h("p", { class: "small", "data-label": "fit" }, V.fit_label), h("p", { class: "small muted" }, "No tactic fit for him this season (under 450 minutes, or too few template players for his position).")); el.append(box); return; }
   box.append(h("p", { class: "small", "data-label": "fit" }, `${V.fit_label} 100 = the same pattern, 50 = unrelated, 0 = the opposite style.`),
     h("div", { class: "grid3" }, V.tactic_fit.map((t) => h("div", { "data-tactic": t.tactic }, nn([h("h3", { style: "margin:0" }, t.tactic_label),
@@ -157,7 +165,8 @@ export async function teamV6(el, team_id, season, parts = ["finishing", "setpiec
       h("h3", {}, "Best takers"), S.takers.length ? h("ol", { class: "small" }, S.takers.map((x) => h("li", {}, [h("a", { href: `/player/${x.player_id}/setpieces?season=${T.season}` }, x.name), ` · set-piece xA ${fx(x.sp_xa_p90, 3)} per 90 (${x.deliveries} taken)`]))) : h("p", { class: "small muted" }, "No regular taker (10+ set pieces, 450+ minutes)."),
       h("h3", {}, "Main targets"), h("ol", { class: "small" }, S.targets.map((x) => h("li", {}, [h("a", { href: `/player/${x.player_id}/setpieces?season=${T.season}` }, x.name), ` · set-piece xG ${fx(x.sp_npxg_p90, 3)} per 90 (${x.sp_shots} shots)`])))]),
     spPitch(S.shots)]),
-    h("p", { class: "tiny muted" }, `League test (2024-25 and 2025-26): bottom-half sides took ${fx(100 * T.hypothesis.xg.bottom_half_share, 1)}% of their npxG from set pieces vs ${fx(100 * T.hypothesis.xg.top_half_share, 1)}% for top-half sides: ${T.hypothesis.xg.verdict}. For goals: ${T.hypothesis.goals.verdict}.`)]));
+    h("p", { class: "tiny muted" }, `League test (2024-25 and 2025-26): bottom-half sides took ${fx(100 * T.hypothesis.xg.bottom_half_share, 1)}% of their npxG from set pieces vs ${fx(100 * T.hypothesis.xg.top_half_share, 1)}% for top-half sides: ${T.hypothesis.xg.verdict}. For goals: ${T.hypothesis.goals.verdict}.`),
+    h("p", { class: "tiny" }, h("a", { href: `/set-pieces?tab=teams&season=${T.season}`, "data-link": "all-setpieces" }, "See all set pieces →"))]));
   const X = parts.includes("tactics") ? T.tactics : null;
   if (X) el.append(h("section", { class: "panel", style: "margin-top:16px", "data-v6": "team-tactics" }, [h("h2", { style: "margin-top:0" }, "Tactics"),
     h("p", { class: "small" }, X.most_played ? `Most-played of the three named tactics: ${X.most_played_label} (${X.counts[X.most_played]} of ${X.matches} matches).` : `None of the three named tactics in ${X.matches} matches.`),

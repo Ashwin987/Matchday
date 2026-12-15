@@ -129,7 +129,8 @@ function card(c, M) {
   const A = analyst(), id = `m-${c.id}`;
   const head = h("div", { class: "row", style: "justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap" }, [
     h("h2", { id: `${id}-t` }, c.title), chipV(c.verdict)]);
-  const back = h("p", { class: "small", style: "margin-top:12px" }, h("a", { href: c.report_href }, "Read this section in the Technical Report →"));
+  const back = h("p", { class: "small", style: "margin-top:12px" }, [c.page_href ? h("a", { href: c.page_href, "data-link": "page" }, `${c.page_label || "Open the page"} →`) : null, c.page_href ? " · " : null,
+    h("a", { href: c.report_href }, "Read this section in the Technical Report →")].filter(Boolean));
   const P = c.players;
   if (!A) {
     return h("article", { class: "panel mcard", id, tabindex: "-1", "aria-labelledby": `${id}-t` }, [head,

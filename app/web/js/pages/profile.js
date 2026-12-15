@@ -172,12 +172,12 @@ export async function playersTable(el, params) {
         ex.push({ key: `lb:${c.key}`, label: c.label, v: (r) => (x6(r).lowblock || {})[c.key] ?? null, t: (r) => fmt((x6(r).lowblock || {})[c.key], 0) });
       if (st.all && ["W", "AM", "ST"].includes(st.group)) for (const c of L6.meta.fin_columns)
         ex.push({ key: `fin:${c.key}`, label: c.label, noisy: c.status === "noisy", v: (r) => (x6(r).fin || {})[c.key] ?? null, t: (r) => fmt((x6(r).fin || {})[c.key], c.key === "npxg_per_shot" ? 3 : c.key === "execution" ? 3 : 1) });
-      if (st.tactic) ex.push({ key: `fit:${st.tactic}`, label: `Fit: ${(L6.meta.tactics.find((t) => t.key === st.tactic) || {}).label}`, v: (r) => ((x6(r).fit || {})[st.tactic] || {}).fit ?? null, t: (r) => fmt(((x6(r).fit || {})[st.tactic] || {}).fit, 0) });
+      if (st.tactic && st.group !== "GK") ex.push({ key: `fit:${st.tactic}`, label: `Fit: ${(L6.meta.tactics.find((t) => t.key === st.tactic) || {}).label}`, v: (r) => ((x6(r).fit || {})[st.tactic] || {}).fit ?? null, t: (r) => fmt(((x6(r).fit || {})[st.tactic] || {}).fit, 0) });
     }
     const exMap = new Map(ex.map((c) => [c.key, c]));
     if (st.view6 === "setpieces" && !exMap.has(st.sort) && exMap.has("sp:sp_xa_p90")) { st.sort = "sp:sp_xa_p90"; st.dir = "desc"; }
     if (st.view6 === "lowblock" && !exMap.has(st.sort)) { st.sort = "lb:technical_retainer"; st.dir = "desc"; }
-    if (st.tactic && !exMap.has(st.sort)) { st.sort = `fit:${st.tactic}`; st.dir = "desc"; }
+    if (st.tactic && st.group !== "GK" && !exMap.has(st.sort)) { st.sort = `fit:${st.tactic}`; st.dir = "desc"; }
     const url = new URLSearchParams({ group: st.group, season: st.season, sort: st.sort, dir: st.dir });
     if (st.age_min) url.set("age_min", st.age_min);
     if (st.age_max) url.set("age_max", st.age_max);
@@ -189,7 +189,7 @@ export async function playersTable(el, params) {
     const cols = T.columns.filter((c) => st.all || T.default_columns.includes(c.key) || c.key === st.sort);   // the sorted measure is always shown
     const val = (r, k) => (exMap.has(k) ? exMap.get(k).v(r) : k === "par" ? r.par : k === "ovr" ? r.ovr : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
     const fitsMin = L6 ? L6.meta.fits_min : 60;
-    const base = st.tactic ? T.rows.filter((r) => (((x6(r).fit || {})[st.tactic] || {}).fit ?? -1) >= fitsMin) : T.rows;
+    const base = st.tactic && st.group !== "GK" ? T.rows.filter((r) => (((x6(r).fit || {})[st.tactic] || {}).fit ?? -1) >= fitsMin) : T.rows;
     const rows = base.slice().sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
       const c = typeof x === "string" ? x.localeCompare(y) : x - y; return st.dir === "asc" ? c : -c; });
     const th = (k, label, extra = "") => h("th", { scope: "col", class: `num sortable${st.sort === k ? " sorted" : ""}`, "aria-sort": st.sort === k ? (st.dir === "asc" ? "ascending" : "descending") : "none" },
@@ -206,7 +206,7 @@ export async function playersTable(el, params) {
       ...cols.map((c) => { const x = r.cells[c.key] || {}; return h("td", { class: "num" }, [h("div", {}, x.t || "–"), x.b == null ? null : pbar({ bar: x.b, percentile: x.p, label: c.label, context: c.context, flipped: c.flipped })]); }),
       ...ex.map((c) => h("td", { class: "num", "data-v6": c.key }, c.t(r)))])))]);
     holder.replaceChildren(...nn(h("p", { class: "small muted" }, `${T.small_pool_text ? `${T.small_pool_text}: values only, no percentiles` : T.pool_text}. ${T.par_label}.`),
-      st.tactic && L6 ? h("p", { class: "small", "data-filter": "tactic" }, `Fits tactic: ${L6.meta.fits_rule}.`) : null,
+      st.group === "GK" && L6 ? h("p", { class: "small muted", "data-gk-fit": "hidden" }, L6.meta.gk_fit_message) : st.tactic && L6 ? h("p", { class: "small", "data-filter": "tactic" }, `Fits tactic: ${L6.meta.fits_rule}.`) : null,
       st.view6 === "lowblock" ? h("p", { class: "small muted" }, "Low-block profiles: descriptive style scores (75 = average regular), not performance predictions.") : null,
       st.view6 === "setpieces" ? h("p", { class: "small muted" }, "Set-piece specialists: reliable set-piece measures relevant to this position. Tick \"show all measures\" to add the noisy ones.") : null,
       h("div", { class: "tw" }, table)));

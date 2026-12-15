@@ -12,14 +12,15 @@ const PAGES = {
   movers: () => import("./pages/movers.js"), "models-v1": () => import("./pages/models.js"), value: () => import("./pages/value.js"),
   models: () => import("./pages/model_results.js"), about: () => import("./pages/about.js"),
   "transfer-v2": () => import("./pages/transfer.js"),
+  "set-pieces": () => import("./pages/set_pieces.js"),
 };
 const TITLES = { notfound: "Page not found", home: "Know what a player is really worth", hub: "Hub", player: "Players", clubs: "Clubs", club: "Club", styles: "Teams & styles", cards: "Game cards", transfer: "Transfer Room", bargains: "Bargains", results: "Results", findings: "Findings",
   teams: "Teams", players: "Player panels", scouting: "At another club", compare: "Compare", matches: "Matches", movers: "Movers", "models-v1": "Model tests (v1)",
   models: "Model results", about: "About",
-  value: "Value to the club", "transfer-v2": "Transfer Room (v2)" };
+  value: "Value to the club", "transfer-v2": "Transfer Room (v2)", "set-pieces": "Set pieces" };
 const MODE = { home: "home", hub: "hub", player: "players", players: "players", scouting: "players", compare: "players", clubs: "clubs", club: "clubs", styles: "styles", cards: "players", teams: "styles",
   transfer: "transfer", bargains: "transfer", "transfer-v2": "transfer", results: "results", findings: "results", matches: "results", movers: "results", "models-v1": "results", value: "results",
-  models: "models", about: "about" };
+  models: "models", about: "about", "set-pieces": "setpieces" };
 
 // ---------------------------------------------------------------------------------------------- view switch
 const sw = document.querySelectorAll(".viewswitch button");

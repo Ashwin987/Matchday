@@ -81,6 +81,7 @@ function pressureLine(L) {
       ...(L.pressure.performers || []).map((m) => m.statement ? h("p", { class: "small", "data-measure": m.measure, "data-pressure": "none" }, [h("strong", {}, `${m.label}: `), m.statement])
         : h("details", { class: "drawer", "data-measure": m.measure }, [h("summary", {}, `${m.label}: ${m.n} players`),
         m.volume_note ? h("p", { class: "small callout" }, m.volume_note) : null,
+        m.borderline ? h("p", { class: "small", "data-borderline": "1" }, m.borderline) : null,
         h("div", { class: "tw" }, h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Player", "Club", "Position", "Extra rise per SD (log scale)", "90% range"].map((x) => h("th", { style: "text-align:left" }, x)))),
           h("tbody", {}, m.rows.map((r) => h("tr", {}, [h("td", {}, h("a", { href: `/player/${r.player_id}/overview` }, r.name)), h("td", {}, r.team), h("td", {}, r.group),
             h("td", { class: "num" }, (r.slope >= 0 ? "+" : "") + r.slope.toFixed(3)), h("td", { class: "num" }, `${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}`)])))])),
@@ -156,6 +157,7 @@ async function bargainsPanel(panel, M, params) {
     body.replaceChildren(...nn(
       h("div", { class: "controls" }, [ageFilter(st, draw), wages, contract, tacticSelect(st, draw)]),
       st.tactic && FI.L ? h("p", { class: "small", "data-filter": "tactic" }, `Fits tactic: ${FI.L.meta.fits_rule}; ${rows.length} players.`) : null,
+      st.tactic && FI.L ? h("p", { class: "tiny muted", "data-gk-fit": "hidden" }, `Goalkeepers are left out of this filter. ${FI.L.meta.gk_fit_message}`) : null,
       ovrHow(B.ovr_how),
       h("p", { class: "small" }, [h("strong", {}, B.showing), ". ", B.basis]),
       h("p", { class: "small muted" }, `${B.coverage} Sources: ${B.sources.value}; ${B.sources.wage}.`),
@@ -205,6 +207,7 @@ async function gemsPanel(el, season, params, M) {
   const grid = h("div", { class: "dgrid", "aria-live": "polite" });
   const count = h("span", { class: "small muted" });
   const ageBox = h("div");
+  const gkNote = h("div");
   const draw = async (refetch = false) => {
     if (refetch) T = await get(`/v3/transfer?${q0()}`);
     let rows = T.rows.filter((r) => (!st.group || r.group === st.group) && (!st.club || (r.club_now || r.team) === st.club) && FI.fits(r.player_id, st.tactic));
@@ -212,6 +215,7 @@ async function gemsPanel(el, season, params, M) {
     rows = rows.slice().sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
     grid.replaceChildren(...nn(...rows.map((r) => card(r, M))));
     count.textContent = `Showing ${rows.length} of ${T.n_all} hidden gems`;
+    gkNote.replaceChildren(...nn(st.tactic && FI.L ? h("p", { class: "tiny muted", "data-gk-fit": "hidden" }, `Goalkeepers are left out of the "Fits tactic" filter. ${FI.L.meta.gk_fit_message}`) : null));
     ageBox.replaceChildren(...nn(ageFilter(st, () => draw(true))));
     history.replaceState(null, "", `/transfer?${new URLSearchParams({ season, ...Object.fromEntries(Object.entries(st).filter(([, v]) => v)) })}`);
   };
@@ -222,7 +226,7 @@ async function gemsPanel(el, season, params, M) {
     sel("Sort", "sort", [["score", "forecast value"], ["ovr", "OVR"], ["age", "youngest"], ["name", "name"]]),
     tacticSelect(st, () => draw()),
     h("label", {}, ["List", h("select", { onchange: (e) => { history.pushState(null, "", `/transfer?season=${encodeURIComponent(e.target.value)}`); dispatchEvent(new PopStateEvent("popstate")); } },
-      T.seasons.map((x) => h("option", { value: x, selected: x === season }, x)))]), count]), ageBox));
+      T.seasons.map((x) => h("option", { value: x, selected: x === season }, x)))]), count]), ageBox, gkNote));
   el.append(...nn(grid));
   await draw();
 }

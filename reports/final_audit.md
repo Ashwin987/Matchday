@@ -807,6 +807,58 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
   Transfer Room and bargains with the tactic filter and pressure lists, /models pressure and tactic cards, /results, at 1440 and 390 px in
   Scout and Analyst: 152 loads, 0 problems, 0 console errors, 0 external requests.
 
+## v6.2: Set Pieces section (teams and players), goalkeepers' tactic fit hidden, filter threshold recorded, borderline label
+
+### Set Pieces page (/set-pieces; no new models)
+
+- New main-menu item SET PIECES between TRANSFER ROOM and RESULTS; clean path /set-pieces with ?tab=teams|players, season (default 2025-26),
+  board, sort and filters in the URL, so a direct link or reload opens the same view. Endpoint /api/v6/setpieces?season= (app/v6.py) reads
+  app/data/v6/setpieces.json, built by app/build_data_v6.py from the saved v6 outputs only: setpiece_teams.parquet, setpiece_team_matches.parquet
+  (defending npxG per corner and per free kick = opponents' set-piece xG over opponents' corners / free kicks in the team's matches),
+  setpiece_players.parquet and setpiece_summary.json.
+- Header: what counts as a set piece (corners, free kicks, throw-ins into the box; penalties excluded), the seasons and last match date
+  (2026-11-08), and the headline read from setpiece_summary.json: "Bottom-half teams get 26.9% of their chance quality (npxG) from set pieces
+  vs 23.5% for top-half teams (+3.5 points, 90% range 1.7 to 5.2)."
+- Teams: league table (set-piece npxG and goals for and against, per 90 and season totals; npxG per corner and per free kick, attacking and
+  defending; share of goals and npxG from set pieces; a league rank for every column, 1 = best), sortable, top and bottom half marked, each
+  row linking to the club's set-piece section; chart of set-piece npxG share against league position with both group averages; best attack /
+  best defence top-5 cards. 2025-26: best attack Arsenal 0.55, Newcastle 0.47, Brentford 0.43, Leeds 0.42, Tottenham 0.39 npxG per 90;
+  best defence Arsenal 0.14, Man City 0.23, Newcastle 0.24, Brentford 0.26, Brighton 0.27 conceded per 90.
+- Players: Takers, Targets and Defenders (CB, GK, DM/CM) leaderboards, sortable, filtered by position, club, age and minutes (900+ by
+  default), top 50 with "Show all"; each column shows reliable / noisy / count; a player shows only measures relevant to his position ("n/a"
+  otherwise); rows link to the player's Set pieces tab. Fixed while building: setpiece_players.parquet keeps a player's latest club in every
+  scope, so the page takes each season's club from the v3.1 units (e.g. Emiliano Martinez: Aston Villa in 2024-25 and 2025-26).
+- Links: player Set pieces tab and club set-piece section have "See all set pieces" (players: the board for his position; clubs: Teams);
+  the /models set-piece card links to the page. src/export_static.py exports /v6/setpieces for each season; app/screens_static.py adds the page.
+
+### Tidy-ups
+
+- **Goalkeepers' tactic fit hidden** on the player page, the Players table, the Transfer Room / bargains filter and club best-fit lists, with
+  "Tactic fit isn't available for goalkeepers: too few distinct style measures to build a reliable profile." The values stay in
+  data/v6/tactic_fit_a2.parquet.
+- **"Fits tactic" threshold recorded:** config/v6_amendment_2_settings.json (settings 95fa520b…), fits_tactic_threshold 70 (= style
+  correlation 0.4), labelled a user setting with its reason (on the amended scale 50 = unrelated); app/build_data_v6.py reads it with a
+  hash check. Not a model rule; no output changed.
+- **Borderline label** on the progressive-actions pressure list (Transfer Room, player Under pressure panel, /models card, report):
+  "Borderline: reliability 0.43, just above the 0.4 threshold; a confirmatory test is pending."
+- Report: new section "Where these results appear in the app" (Set Pieces page, goalkeepers' fit, the threshold) and the borderline sentence.
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 823 passed, 0 failed (7 min 29 s). New: tests/test_v62.py (13 tests:
+  threshold config and its use; team table, ranks, defending rates, group averages and top-5 recomputed from the parquet files; headline from
+  the summary file; player boards against the source and position relevance; filters; no raw values; route, endpoint and nav; static export;
+  links; goalkeepers' fit hidden; borderline label; the browser pass). Changed: tests/test_app_v31.py nav order now includes SET PIECES
+  (intended). A first full run had 1 failure (tests/test_app_v3.py: a JavaScript helper named `url(` read as a CSS url); renamed, the test
+  is unchanged.
+- **Hashes:** src/final_audit_hashes.py: registered rules 31/31 (new: config/v6_amendment_2_settings.json), amendments 5/5, registered
+  outputs 1,307/1,307, references 22/22 (new: its reference to amendment 2), input snapshots 48,598/48,615 (the same 17 as before).
+  0 frozen or model outputs changed.
+- **Browser pass** (python app/screens_v62.py; reports/app_screens/v6_2/): /set-pieces Teams (two seasons) and Players (each board, all
+  rows, a filtered view), each by direct URL and reload; Pickford (a goalkeeper), Saka, Arsenal's set pieces, the Players table with a
+  goalkeeper tactic filter, Transfer Room, bargains, /models; plus clicks (sort, filters, reload, links) at 1440 px Scout; 1440 and 390 px,
+  Scout and Analyst: 101 loads, 0 problems, 0 console errors, 0 external requests, 72 screenshots.
+
 ---
 
 ## Known limitations
@@ -827,6 +879,7 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
 - **Goalkeepers: shot-stopping isn't included.** Over one season, differences between keepers are smaller than the noise (the between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26), so the shrinkage sets shot-stopping to 50 for every keeper. The rating covers distribution, claiming and errors; goals prevented is shown separately with its 90% range and "noisy over one season". Goalkeepers keep OVR v2 (amendment 1's split-half reliability was not estimable).
 - **Centre-back ratings and team context.** OVR v2's aerial and box defending counted actions per 90, which favours defenders in deep teams. Amendment 1 (post-hoc, v4.3) uses only context-free defending measures and was adopted for centre-backs, but Saliba still rates 35 (Senesi 86), so his low rating is not only a volume effect.
 - **The striker rating tracks overall value only loosely; use it alongside npxG and points above replacement.** Its rank correlation with PAR per 90 is 0.32 (2025-26), and its split-half reliability (0.50) is no better than the old rating's. Strikers keep OVR v2 (amendment 1's reliability, 0.56, was below 0.60).
-- **Pressure performers rest on one measure.** After the post-hoc proportional check (amendment 2) only progressive actions keeps a list (7 players, reliability 0.43, just above the 0.4 bar).
+- **Pressure performers rest on one measure.** After the post-hoc proportional check (amendment 2) only progressive actions keeps a list (7 players, reliability 0.43, just above the 0.4 bar); the app labels it borderline until a confirmatory test runs.
+- **No tactic fit for goalkeepers.** Their style profile has too few distinct measures, so the app hides it (v6.2).
 - **Tactic fit describes style shape only.** Goalkeeper fits bunch near 0 or 100 because they rest on four related passing measures.
 - **v6 results are on the development seasons only.** Finishing and pressure confirmatory reruns wait for fresh matches (src/v6_confirmatory_guard.py). Clutch value repeats poorly (reliability 0.19) and is descriptive. The shot-creating-actions pressure verdict reflects volume (intercept–slope correlation at +1). Tactic fit and low-block profiles describe style, not performance; the counter 4-4-2 template uses the style-only fallback.

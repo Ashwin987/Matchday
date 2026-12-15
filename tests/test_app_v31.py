@@ -43,7 +43,7 @@ def test_root_is_homepage_and_logo_links_home(client):
 def test_nav_order_and_footer():
     html = (APP / "web" / "index.html").read_text(encoding="utf-8")
     nav = re.search(r'id="modes-nav".*?</nav>', html, re.S).group(0)
-    assert re.findall(r">([A-Z ]+)</a>", nav) == ["HUB", "PLAYERS", "CLUBS", "TRANSFER ROOM", "RESULTS", "MODELS", "ABOUT"]
+    assert re.findall(r">([A-Z ]+)</a>", nav) == ["HUB", "PLAYERS", "CLUBS", "TRANSFER ROOM", "SET PIECES", "RESULTS", "MODELS", "ABOUT"]   # v6.2: SET PIECES added
     foot = re.search(r'<footer class="foot">.*?</footer>', html, re.S).group(0)
     assert [t for t in re.findall(r">([^<]+)</a>", foot)] == ["Methods", "Results", "Models", "About", "Technical report"]   # v5: Methods added
 
