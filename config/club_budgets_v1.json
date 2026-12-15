@@ -1,0 +1,60 @@
+{
+ "name": "Club budgets v1 (spending bands)",
+ "version": "club-budgets-v1",
+ "written": "2026-12-15, before any band, list or Signing Score was computed",
+ "purpose": "Budget-aware 'Where to strengthen' lists and the Full shortlist: a club is only shown players it could realistically afford.",
+ "squad": {
+  "rule": "The club's current 2026-27 squad from the club-value depth charts (data/club_value/amendment2/club_value.parquet: the union of the 'depth' lists over the club's rows, plus its is_current rows).",
+  "minutes_filter": "Players with at least 900 Premier League minutes in the most recent full season (2025-26, data/positions/units.parquet, all clubs summed).",
+  "promoted_clubs": "A club not in the 2025-26 Premier League (promoted) uses its whole current squad, without the minutes filter.",
+  "values": "Estimated value in GBP from app/data/market/bargains.json (market_value_gbp; FootballTransfers ETV converted at the file's EUR rate); weekly wage in GBP (weekly_wage) from the same file. No value or wage is fetched or invented."
+ },
+ "fee_ceiling": {
+  "rule": "1.5 x the 90th percentile of the squad players' estimated values (GBP m)",
+  "multiplier": 1.5,
+  "percentile": 90
+ },
+ "wage_ceiling": {
+  "rule": "1.25 x the 90th percentile of the squad players' weekly wages (GBP)",
+  "multiplier": 1.25,
+  "percentile": 90
+ },
+ "percentile_method": "numpy.percentile, linear interpolation",
+ "min_squad_values": 6,
+ "fallback": {
+  "rule": "If fewer than 6 squad players have a value (or a wage), that ceiling is the median of the ceilings of the clubs in the same league-position third that have at least 6, labelled 'estimated from similar clubs'.",
+  "league_position": "2026-27 table after round 10 (the current league); thirds by position: 1-7, 8-14, 15-20",
+  "label": "estimated from similar clubs"
+ },
+ "fee_floor": {
+  "rule": "Clubs in the top third of the band ranking (fee ceiling, highest first; ranks 1-7 of 20) only get recommendations whose total cost (fee + one year of wages) is at least 10% of their fee ceiling OR who would be a starter there (club-value label 'starter').",
+  "top_third_ranks": 7,
+  "share_of_fee_ceiling": 0.1
+ },
+ "affordability": {
+  "within_budget": "fee <= fee ceiling AND weekly wage <= wage ceiling",
+  "stretch": "not within budget, but fee <= 1.25 x fee ceiling AND weekly wage <= 1.25 x wage ceiling",
+  "not_recommended": "beyond 25% above either ceiling",
+  "stretch_multiplier": 1.25,
+  "missing_wage": "a player with no wage is judged on the fee alone and carries a 'wage not available' badge",
+  "missing_value": "a player with no estimated value cannot be judged on cost and is not recommended"
+ },
+ "overrides": {
+  "file": "data/market/club_budgets_override.csv",
+  "columns": [
+   "club",
+   "fee_ceiling_gbp_m",
+   "wage_ceiling_gbp_week",
+   "source",
+   "date"
+  ],
+  "rule": "Optional, entered by the user. If the file exists, a row's values replace the derived ceilings for that club, labelled 'set by user'. A template with every current club and its derived values is written to data/market/club_budgets_override_template.csv (the template itself is never read as an override).",
+  "label": "set by user"
+ },
+ "labels": {
+  "derived": "based on its current squad's values and wages",
+  "within": "within budget",
+  "stretch": "stretch"
+ },
+ "status": "A user setting (design choice), not a model and not a verification rule."
+}

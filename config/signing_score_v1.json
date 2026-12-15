@@ -1,0 +1,32 @@
+{
+ "name": "Signing Score v1",
+ "version": "signing-score-v1",
+ "written": "2026-12-15, before any Signing Score was computed",
+ "label": "A recommendation tool combining impact, style, value and risk; not a prediction of performance.",
+ "scale": "0-100: weighted mean of four component scores, each 0-100 as a percentile among all eligible candidates for that club and position",
+ "percentile": "100 x (other candidates below + half of other candidates equal) / other candidates; a lone candidate scores 50",
+ "weights": {
+  "impact": 0.4,
+  "style_fit": 0.25,
+  "value_for_money": 0.2,
+  "risk": 0.15
+ },
+ "components": {
+  "impact": "points added at the club: club value (club_points, data/club_value/amendment2/club_value.parquet)",
+  "style_fit": "v6.1 style-shape tactic fit (data/v6/tactic_fit_a2.parquet) for the club's main tactic, in his best slot for that tactic; his 2025-26 row at his main club, else his latest season. Club's main tactic = the tactic most played over its 2025-26 and 2026-27 (rounds 1-10) league matches (v6 tactic counts, app/data/v6/teams.json); ties go to the order HIGH_PRESS_433, LOW_BLOCK_541, COUNTER_442.",
+  "value_for_money": "points per GBP 10m at the club: club_points / ((fee + 52 x weekly wage) / 10m); a missing wage uses the fee only, with a badge",
+  "risk": "higher = safer: mean of four sub-scores: age (<= 29: 100, 30-31: 60, 32+: 20); contract (out of date or <= 12 months left: 40, otherwise 100; not available: 70); sample = his 2025-26 minutes (>= 1,800: 100, 900-1,799: 70, < 900: 30); no 2026-27 minutes flag (present: 0, otherwise 100)"
+ },
+ "goalkeepers": {
+  "rule": "No style fit for goalkeepers (v6.2): the score is the weighted mean of the other three components with their weights re-scaled to sum to 1 (impact 40/75, value 20/75, risk 15/75)",
+  "label": "no style fit for goalkeepers"
+ },
+ "missing_style_fit": "an outfield candidate with no tactic-fit row is scored like a goalkeeper (other three re-weighted), labelled 'no style fit available'",
+ "eligible": "within budget or stretch (config/club_budgets_v1.json), respecting the fee floor, not already at the club (2026-27 club or current-squad row), with a club value for that club (no formation gap)",
+ "dashboard_lists": {
+  "bargains": "eligible candidates of the position ranked by points per GBP 10m at the club (top 3)",
+  "hidden_gems": "eligible candidates under 25 whose current club is outside the big six, ranked by points added at the club (top 2)",
+  "most_points_added": "eligible candidates ranked by points added at the club (top 3)"
+ },
+ "status": "A recommendation design set before results, not a model and not a verification rule; weights are not tuned."
+}

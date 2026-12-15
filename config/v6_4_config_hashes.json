@@ -1,0 +1,7 @@
+{
+ "written": "2026-12-15, committed before any band, list or score was computed",
+ "sha256": {
+  "config/club_budgets_v1.json": "00526ac6050498bc6e6e1e64d9282c797ae845053807113531fe493747e88d05",
+  "config/signing_score_v1.json": "8aaed4ecf23ce80bf58f86825166bc20311acc3f6d91dfd8234c9c6c2d258861"
+ }
+}
