@@ -402,3 +402,112 @@ def logit_clip(p):
 __all__ = ["ROOT", "OUT", "DEV", "CUR", "defs", "prereg", "provenance", "dump", "load", "clean", "matches", "final_tables",
            "elo_prematch", "odd_even", "spearman_brown", "eb_normal", "boot_se2", "p_boundary", "LogitRI", "lmm", "ols_ll",
            "lmm_blups", "logit_clip", "expit", "season_fix"]
+
+
+# ----------------------------------------------------------------------------------------------------------------- Poisson GLMM
+def _pirls(y, X, Z, off, g, G, P, beta, U, lgy, max_iter: int = 60, tol: float = 1e-8):
+    """Penalised IRLS for a Poisson GLMM with log link (config/v6_amendment_2.json PRESSURE_PROPORTIONAL): fixed effects and
+    random effects found jointly for a given random-effect precision P (q x q). Returns the Laplace log-likelihood and the fit."""
+    n, p = X.shape
+    q = Z.shape[1]
+
+    def pen(beta, U):
+        eta = off + X @ beta + np.einsum("ij,ij->i", Z, U[g])
+        eta = np.minimum(eta, 50)
+        return float(np.sum(y * eta - np.exp(eta)) - 0.5 * np.einsum("gi,ij,gj->", U, P, U)), eta
+
+    cur, eta = pen(beta, U)
+    for _ in range(max_iter):
+        mu = np.exp(eta)
+        r = y - mu
+        gb = X.T @ r
+        gu = np.stack([np.bincount(g, weights=Z[:, a] * r, minlength=G) for a in range(q)], 1) - U @ P
+        Hbb = (X * mu[:, None]).T @ X
+        Hub = np.stack([np.stack([np.bincount(g, weights=mu * Z[:, a] * X[:, k], minlength=G) for k in range(p)], 1) for a in range(q)], 1)   # G,q,p
+        Huu = np.stack([np.stack([np.bincount(g, weights=mu * Z[:, a] * Z[:, b], minlength=G) for b in range(q)], 1) for a in range(q)], 1)  # G,q,q
+        Huu = Huu + P[None]
+        Hi = np.linalg.inv(Huu)
+        HiHub = Hi @ Hub                                                         # G,q,p
+        A = Hbb - np.einsum("gqp,gqr->pr", Hub, HiHub)
+        b = gb - np.einsum("gqp,gq->p", HiHub, gu)
+        db = np.linalg.solve(A, b)
+        dU = np.einsum("gqr,gr->gq", Hi, gu - np.einsum("gqp,p->gq", Hub, db))
+        step = 1.0
+        while True:
+            nb, nU = beta + step * db, U + step * dU
+            new, neta = pen(nb, nU)
+            if new >= cur - 1e-10 or step < 1e-4:
+                break
+            step /= 2
+        beta, U, eta = nb, nU, neta
+        done = abs(new - cur) < tol * (1 + abs(cur)) and max(np.abs(step * db).max(), np.abs(step * dU).max()) < 1e-6
+        cur = new
+        if done:
+            break
+    mu = np.exp(eta)
+    Huu = np.stack([np.stack([np.bincount(g, weights=mu * Z[:, a] * Z[:, b], minlength=G) for b in range(q)], 1) for a in range(q)], 1) + P[None]
+    sign, logdetH = np.linalg.slogdet(Huu)
+    sP, logdetP = np.linalg.slogdet(P)
+    ll = float(np.sum(y * eta - mu) - lgy - 0.5 * np.einsum("gi,ij,gj->", U, P, U) + 0.5 * G * logdetP - 0.5 * logdetH.sum())
+    return ll, beta, U, Huu
+
+
+def _sigma(theta, q):
+    if q == 1:
+        return np.array([[np.exp(2 * theta[0])]])
+    s0, s1, rho = np.exp(theta[0]), np.exp(theta[1]), np.tanh(theta[2])
+    return np.array([[s0 * s0, rho * s0 * s1], [rho * s0 * s1, s1 * s1]])
+
+
+def poisson_glmm(y, X, Z, groups, offset, start=None):
+    """Poisson GLMM, log link, random intercept (q = 1) or random intercept and slope with free covariance (q = 2), by the
+    Laplace approximation (penalised IRLS for fixed and random effects given Sigma; Sigma by Nelder-Mead on the Laplace
+    log-likelihood). Own numpy/scipy implementation (config/v6_amendment_2.json). Returns a dict with llf, beta, Sigma,
+    correlation, random effects (G, q), their conditional SDs and the group levels."""
+    from scipy.optimize import minimize
+    from scipy.special import gammaln
+    y = np.asarray(y, float)
+    X = np.asarray(X, float)
+    Z = np.asarray(Z, float).reshape(len(y), -1)
+    off = np.asarray(offset, float)
+    levels, g = np.unique(np.asarray(groups), return_inverse=True)
+    G, q = len(levels), Z.shape[1]
+    lgy = float(gammaln(y + 1).sum())
+    # start: Poisson GLM by IRLS
+    beta = np.zeros(X.shape[1])
+    beta[0] = np.log(max(y.sum(), 1e-9) / np.exp(off).sum())
+    for _ in range(50):
+        mu = np.exp(off + X @ beta)
+        step = np.linalg.solve((X * mu[:, None]).T @ X, X.T @ (y - mu))
+        beta = beta + step
+        if np.abs(step).max() < 1e-10:
+            break
+    state = {"beta": beta, "U": np.zeros((G, q))}
+
+    def nll(theta):
+        S = _sigma(theta, q)
+        try:
+            P = np.linalg.inv(S)
+        except np.linalg.LinAlgError:
+            return 1e100
+        ll, b, U, _ = _pirls(y, X, Z, off, g, G, P, state["beta"].copy(), state["U"].copy(), lgy)
+        if not np.isfinite(ll):
+            return 1e100
+        state["beta"], state["U"] = b, U
+        return -ll
+
+    th0 = np.array(start, float) if start is not None else (np.array([np.log(0.3)]) if q == 1 else np.array([np.log(0.3), np.log(0.1), 0.0]))
+    best = None
+    for th in [th0] + ([th0 + np.array([0.0, np.log(0.2), 0.0])] if q == 2 else []):
+        r = minimize(nll, th, method="Nelder-Mead", options={"xatol": 1e-4, "fatol": 1e-6, "maxiter": 2000})
+        if best is None or r.fun < best.fun:
+            best = r
+    th = best.x
+    if q == 2:
+        th = np.array([th[0], max(th[1], np.log(1e-4)), th[2]])
+    S = _sigma(th, q)
+    ll, b, U, Huu = _pirls(y, X, Z, off, g, G, np.linalg.inv(S), state["beta"], state["U"], lgy)
+    Hi = np.linalg.inv(Huu)
+    corr = float(S[0, 1] / np.sqrt(S[0, 0] * S[1, 1])) if q == 2 else None
+    return {"llf": ll, "beta": b, "Sigma": S, "correlation": corr, "U": U, "U_sd": np.sqrt(np.stack([Hi[:, a, a] for a in range(q)], 1)),
+            "levels": levels, "theta": th, "converged": bool(best.success)}

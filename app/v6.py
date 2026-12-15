@@ -39,8 +39,8 @@ def player(pid: int, season: str | None = None) -> dict:
         "clutch": P.get("clutch"),
         "clutch_meta": {"statement": M["clutch"]["statement"], "reliability": M["clutch"]["reliability"]},
         "situations": P.get("situations") if group in D["relevance"]["pressure_groups"] else None,
-        "pressure": {"any_pass": M["pressure"]["any_pass"], "statement": M["pressure"]["statement"],
-                     "rows": [r for r in P.get("pressure", []) if r["performs"]] if M["pressure"]["any_pass"] else []},
+        "pressure": {"any_pass": M["pressure"]["any_list"], "statement": M["pressure"]["display_statement"],          # amendment 2 decides what is shown
+                     "rows": [r for r in P.get("pressure", []) if r["performs"]] if M["pressure"]["any_list"] else []},
         "setpieces": {"season": sp.get(s), "development": sp.get("development"),
                       "relevant": D["relevance"]["set_pieces"].get(group, []), "sections": (sp.get(s) or sp.get("development") or {}).get("sections", [])},
         "lowblock": (P.get("lowblock") or {}).get(s) if group in D["relevance"]["lowblock_groups"] else None,
@@ -71,8 +71,8 @@ def lists(season: str | None = None) -> dict:
     D = data()
     s = _season(season)
     return {"season": s, "meta": D["lists"]["meta"], "rows": D["lists"]["seasons"].get(s, {}),
-            "pressure": {"any_pass": D["models"]["pressure"]["any_pass"], "statement": D["models"]["pressure"]["statement"],
-                         "performers": D["lists"]["meta"]["pressure_performers"] if D["models"]["pressure"]["any_pass"] else []}}
+            "pressure": {"any_pass": D["models"]["pressure"]["any_list"], "statement": D["models"]["pressure"]["display_statement"],
+                         "performers": D["lists"]["meta"]["pressure_performers"] if D["models"]["pressure"]["any_list"] else []}}
 
 
 def models() -> dict:

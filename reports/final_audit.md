@@ -757,6 +757,56 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
   tactic filters, the v6 pressure card): 600 loads by direct URL and reload, 0 problems, 0 console errors, 0 external requests, same text
   as the app on 40/40 pages, 0 computed and 0 bundle mismatches.
 
+## v6.1: amendment 2 (post-hoc) - pressure proportional check, style-shape tactic fit, labels
+
+### Amendment 2 (post-hoc; written after the v6 results, committed alone before recomputing)
+
+- config/v6_amendment_2.json (settings 740adcf1…, file 805c4b7d…), commit 7d70d58 "v6 amendment 2 config (post-hoc, before recomputing)".
+  The registered v6 outputs (data/v6/pressure_tests.json, pressure_slopes.parquet, tactic_fit.parquet) are read only and reported as
+  registered; the amendment writes its own files (pressure_proportional.json, pressure_slopes_proportional.parquet, style_units.parquet,
+  style_unit_matches.parquet, tactic_templates_a2.json, tactic_fit_a2.parquet, profiles_a2_summary.json; src/v6_amend2.py).
+- **Pressure, proportional check.** Poisson mixed model on counts with offset log(minutes), random intercept and slope with free
+  covariance, the registered cells (83,321), controls and odd/even halves; Laplace approximation (penalised IRLS, Nelder-Mead over the
+  covariance), own numpy/scipy implementation, checked on synthetic data first (true slope SD 0.2 → 0.21; a pure volume effect → slope SD
+  0.005, p 0.78). A list is shown only if slope variance p < 0.05, split-half reliability ≥ 0.4 and |intercept–slope correlation| ≤ 0.7.
+
+  | Measure | Registered (corr.) | Proportional p | Reliability | Correlation | Final |
+  |---|---|---|---|---|---|
+  | Box touches | passed (+0.37) | 3.3e-7 | 0.06 | −0.08 | no list |
+  | Shot-creating actions | passed (+1.00) | 2.8e-6 | 0.17 | +0.05 | no list |
+  | Progressive actions | passed (+0.45) | 7.9e-6 | 0.43 | +0.35 | list: 7 players |
+
+  npxG, xA and shots (not refitted): registered correlations −1.00, −1.00 and +1.00, so their high slope reliability (0.91, 0.81, 0.51)
+  measured volume, not a separate slope; the variance test failed. Site: the Transfer Room lists progressive actions only and shows "Players do
+  more in big moments roughly in proportion to their usual output; no player reliably rises above that." for box touches and shot-creating
+  actions; /results keeps only the progressive-actions finding; the /models card and report show both results.
+- **Tactic fit, style shape.** Twelve style measures from the pv-v1.1 action table and the event data (defensive height, share of defending in
+  the attacking third, pass length, long-pass share, directness, cross share, carry share, aerial share, time on the ball, own-third /
+  final-third / box shares), listed per position in the config; no output or quality measure. Fit = 50 × (1 + r), r = correlation with the
+  role template's standardised profile; 90% range from 200 match-bootstrap resamples. Before → after (2025-26 best slot; high press / low
+  block / counter): Haaland 17 → 63 / too few / 8 → 21; Saka 53 → 94 / too few / 15 → 10; Rice 74 → 64 / 27 → 59 / 39 → 53; Wharton
+  30 → 31 / 34 → 87 / 24 → 86; Bruno Fernandes 44 → 37 / too few / 12 → 70; Saliba 77 → 65 / 80 → 30 / 82 → 35; Senesi 17 → 57 / 6 → 58 /
+  9 → 76; Xhaka 72 → 20 / 75 → 93 / 67 → 93; Andersen 60 → 51 / 39 → 73 / 43 → 84. Observation (no tuning): goalkeepers are scored on four
+  closely related passing measures, so their fits bunch near 0 or 100 (ten low-block keepers score 100); stated on the card.
+- **Labels.** "Counter-attacking (style only)" with "Few teams played a 4-4-2 counter, so this is defined by style alone."; slots with too few
+  template players (low-block wide midfielder, low-block striker, counter wide midfielder) show "Too few players in this role to build a
+  profile". "Fits tactic" filter: fit 70+. Fixed while checking: the v6 panels used the older position file for a player's group, so 45 units
+  (e.g. Saka 2025-26, a winger on the site) had their tactic fit hidden; the app now uses the v3.1 groups the rest of the site shows.
+
+### Final audit
+
+- **Tests:** `python -m pytest -q -p no:cacheprovider tests` from a fresh process: 810 passed, 0 failed (30 min 15 s). New: tests/test_v61.py
+  (10 tests: amendment config and hash, the proportional model on synthetic data with and without a slope variance and with a pure volume
+  effect, the shape score including a scaled-up template, style measures from sums, the pressure rule, app pressure and tactic-fit data,
+  no old counter label, no raw keys or empty values). No existing test was changed.
+- **Hashes:** src/final_audit_hashes.py after v6.1: registered rules 30/30 (new: config/v6_amendment_2.json), amendments 5/5,
+  registered outputs 1,307/1,307, references 21/21 (new: amendment 2's two references to the v6 pre-registration and definitions),
+  input snapshots 48,598/48,615 (the same 17 as before). 0 frozen or model outputs changed; the registered v6 outputs are untouched.
+- **Browser pass** (python app/screens_v6.py; reports/app_screens/v6/): Haaland, Saka, Rice, Wharton, Bruno Fernandes, Xhaka, Andersen and
+  Saliba (Overview with Under pressure, Set pieces, At another club with Tactic fit), Wolves and Arsenal, the Players-table views and filters,
+  Transfer Room and bargains with the tactic filter and pressure lists, /models pressure and tactic cards, /results, at 1440 and 390 px in
+  Scout and Analyst: 152 loads, 0 problems, 0 console errors, 0 external requests.
+
 ---
 
 ## Known limitations
@@ -777,4 +827,6 @@ Leaders: CB Andersen 99/88, FB A. Robinson 99/96, DM/CM Rice 99/98, AM Cherki 98
 - **Goalkeepers: shot-stopping isn't included.** Over one season, differences between keepers are smaller than the noise (the between-keeper variance of goals prevented is no larger than its noise in 2024-25 and 2025-26), so the shrinkage sets shot-stopping to 50 for every keeper. The rating covers distribution, claiming and errors; goals prevented is shown separately with its 90% range and "noisy over one season". Goalkeepers keep OVR v2 (amendment 1's split-half reliability was not estimable).
 - **Centre-back ratings and team context.** OVR v2's aerial and box defending counted actions per 90, which favours defenders in deep teams. Amendment 1 (post-hoc, v4.3) uses only context-free defending measures and was adopted for centre-backs, but Saliba still rates 35 (Senesi 86), so his low rating is not only a volume effect.
 - **The striker rating tracks overall value only loosely; use it alongside npxG and points above replacement.** Its rank correlation with PAR per 90 is 0.32 (2025-26), and its split-half reliability (0.50) is no better than the old rating's. Strikers keep OVR v2 (amendment 1's reliability, 0.56, was below 0.60).
+- **Pressure performers rest on one measure.** After the post-hoc proportional check (amendment 2) only progressive actions keeps a list (7 players, reliability 0.43, just above the 0.4 bar).
+- **Tactic fit describes style shape only.** Goalkeeper fits bunch near 0 or 100 because they rest on four related passing measures.
 - **v6 results are on the development seasons only.** Finishing and pressure confirmatory reruns wait for fresh matches (src/v6_confirmatory_guard.py). Clutch value repeats poorly (reliability 0.19) and is descriptive. The shot-creating-actions pressure verdict reflects volume (intercept–slope correlation at +1). Tactic fit and low-block profiles describe style, not performance; the counter 4-4-2 template uses the style-only fallback.

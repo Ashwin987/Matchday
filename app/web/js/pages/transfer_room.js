@@ -53,7 +53,7 @@ export function marketLine(mk) {
 }
 
 // v6: "Fits tactic" filter (best-slot fit score 60+ from /api/v6/lists; descriptive) and the pressure-performers line
-const TACTICS6 = [["", "any"], ["HIGH_PRESS_433", "High press 4-3-3"], ["LOW_BLOCK_541", "Low block 5-4-1"], ["COUNTER_442", "Counter 4-4-2"]];
+const TACTICS6 = [["", "any"], ["HIGH_PRESS_433", "High press 4-3-3"], ["LOW_BLOCK_541", "Low block 5-4-1"], ["COUNTER_442", "Counter-attacking (style only)"]];
 async function fitIndex(seasons) {
   const best = new Map();
   let meta6 = null;
@@ -76,11 +76,12 @@ function tacticSelect(st, onChange) {
 function pressureLine(L) {
   if (!L || !L.pressure) return null;
   return h("section", { class: "panel", style: "margin-top:16px", "data-v6": "pressure-performers" }, [h("h2", { style: "margin-top:0" }, "Pressure performers"),
-    ...(L.pressure.any_pass ? [h("p", { class: "small" }, ["Only measures that passed the pre-registered test. A player is listed when his whole 90% range for the extra rise per SD of pressure (per 90) is above the league's own rise. Descriptive. ",
+    ...(L.pressure.any_pass ? [h("p", { class: "small" }, ["Only measures that passed the pre-registered test and the proportional check (amendment 2, post-hoc). A player is listed when his whole 90% range for the extra proportional rise per SD of pressure is above the league's own rise. Descriptive. ",
       h("a", { href: "/models#m-v6-pressure" }, "The test →")]),
-      ...(L.pressure.performers || []).map((m) => h("details", { class: "drawer", "data-measure": m.measure }, [h("summary", {}, `${m.label}: ${m.n} players`),
+      ...(L.pressure.performers || []).map((m) => m.statement ? h("p", { class: "small", "data-measure": m.measure, "data-pressure": "none" }, [h("strong", {}, `${m.label}: `), m.statement])
+        : h("details", { class: "drawer", "data-measure": m.measure }, [h("summary", {}, `${m.label}: ${m.n} players`),
         m.volume_note ? h("p", { class: "small callout" }, m.volume_note) : null,
-        h("div", { class: "tw" }, h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Player", "Club", "Position", "Extra rise per SD", "90% range"].map((x) => h("th", { style: "text-align:left" }, x)))),
+        h("div", { class: "tw" }, h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["Player", "Club", "Position", "Extra rise per SD (log scale)", "90% range"].map((x) => h("th", { style: "text-align:left" }, x)))),
           h("tbody", {}, m.rows.map((r) => h("tr", {}, [h("td", {}, h("a", { href: `/player/${r.player_id}/overview` }, r.name)), h("td", {}, r.team), h("td", {}, r.group),
             h("td", { class: "num" }, (r.slope >= 0 ? "+" : "") + r.slope.toFixed(3)), h("td", { class: "num" }, `${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}`)])))])),
         m.n > m.rows.length ? h("p", { class: "tiny muted" }, `Top ${m.rows.length} of ${m.n} shown.`) : null].filter(Boolean)))]

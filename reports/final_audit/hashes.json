@@ -1,8 +1,8 @@
 {
  "summary": {
   "registered rules": {
-   "n": 29,
-   "ok": 29
+   "n": 30,
+   "ok": 30
   },
   "registered amendment": {
    "n": 5,
@@ -13,8 +13,8 @@
    "ok": 1307
   },
   "reference": {
-   "n": 19,
-   "ok": 19
+   "n": 21,
+   "ok": 21
   },
   "input snapshot": {
    "n": 48615,

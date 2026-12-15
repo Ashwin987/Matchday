@@ -224,7 +224,7 @@ export async function playersTable(el, params) {
     h("label", {}, ["View ", h("select", { "aria-label": "Players table view", "data-filter": "view6", onchange: (e) => { st.view6 = e.target.value; if (st.view6 === "lowblock" && !["DM/CM", "AM"].includes(st.group)) st.group = "DM/CM"; st.sort = "par"; draw(); } },
       [["", "Standard"], ["setpieces", "Set-piece specialists"], ["lowblock", "Low-block midfielders"]].map(([v, t]) => h("option", { value: v, selected: v === st.view6 }, t)))]),
     h("label", {}, ["Fits tactic ", h("select", { "aria-label": "Fits tactic", "data-filter": "tactic", onchange: (e) => { st.tactic = e.target.value; st.sort = "par"; draw(); } },
-      [["", "any"], ["HIGH_PRESS_433", "High press 4-3-3"], ["LOW_BLOCK_541", "Low block 5-4-1"], ["COUNTER_442", "Counter 4-4-2"]].map(([v, t]) => h("option", { value: v, selected: v === st.tactic }, t)))]),
+      [["", "any"], ["HIGH_PRESS_433", "High press 4-3-3"], ["LOW_BLOCK_541", "Low block 5-4-1"], ["COUNTER_442", "Counter-attacking (style only)"]].map(([v, t]) => h("option", { value: v, selected: v === st.tactic }, t)))]),
     count]), holder));
   await draw();
 }

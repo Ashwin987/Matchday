@@ -104,13 +104,16 @@ export async function setPiecesTab(el, P) {
 export async function tacticFitSection(el, pid, season) {
   const V = await v6player(pid, season);
   const box = h("section", { class: "panel", style: "margin-top:16px", "data-v6": "tactic-fit" }, [h("h2", { style: "margin-top:0" }, "Tactic fit")]);
-  if (!V.tactic_fit.length) { box.append(h("p", { class: "small muted" }, "No tactic fit for him this season (under 450 minutes, or too few template players for his position).")); el.append(box); return; }
-  box.append(h("div", { class: "grid3" }, V.tactic_fit.map((t) => h("div", { "data-tactic": t.tactic }, [h("h3", { style: "margin:0" }, t.tactic_label),
-    h("div", { class: "display", style: "font-size:30px" }, String(t.fit)), h("div", { class: "tiny muted" }, `as a ${t.slot_label} · 90% range ${t.lo} to ${t.hi}`),
-    h("p", { class: "tiny", style: "margin:6px 0 0" }, [h("strong", {}, "Helps: "), t.helps.map((x) => x.label).join(", ")]),
-    h("p", { class: "tiny", style: "margin:2px 0 0" }, [h("strong", {}, "Hurts: "), t.hurts.map((x) => `${x.label} (${x.direction} the template)`).join(", ")]),
-    analyst() ? h("p", { class: "tiny muted" }, `Template: ${t.template_players} players`) : null]))),
-    h("p", { class: "small", "data-label": "fit" }, `${V.fit_label} 0-100: 100 = exactly the average player in that role in teams that play this way.`),
+  if (!V.tactic_fit.length) { box.append(h("p", { class: "small", "data-label": "fit" }, V.fit_label), h("p", { class: "small muted" }, "No tactic fit for him this season (under 450 minutes, or too few template players for his position).")); el.append(box); return; }
+  box.append(h("p", { class: "small", "data-label": "fit" }, `${V.fit_label} 100 = the same pattern, 50 = unrelated, 0 = the opposite style.`),
+    h("div", { class: "grid3" }, V.tactic_fit.map((t) => h("div", { "data-tactic": t.tactic }, nn([h("h3", { style: "margin:0" }, t.tactic_label),
+      t.note ? h("p", { class: "tiny muted", style: "margin:2px 0" }, t.note) : null,
+      ...(t.too_few ? [h("p", { class: "small muted", "data-too-few": "1" }, `${t.message} (${t.slot_label}).`)] : [
+        h("div", { class: "display", style: "font-size:30px" }, String(t.fit)),
+        h("div", { class: "tiny muted" }, `as a ${t.slot_label}` + (t.lo !== null ? ` · 90% range ${t.lo} to ${t.hi}` : "")),
+        t.helps.length ? h("p", { class: "tiny", style: "margin:6px 0 0" }, [h("strong", {}, "Like the role: "), t.helps.map((x) => x.label).join(", ")]) : null,
+        t.hurts.length ? h("p", { class: "tiny", style: "margin:2px 0 0" }, [h("strong", {}, "Unlike the role: "), t.hurts.map((x) => `${x.label} (${x.direction} than typical)`).join(", ")]) : null,
+        analyst() ? h("p", { class: "tiny muted" }, `Template: ${t.template_players} players`) : null])])))),
     h("p", { class: "tiny muted" }, `Earlier tests: ${V.earlier_result}.`),
     h("p", { class: "tiny" }, h("a", { href: "/models#m-v6-fit" }, "How tactic fit works →")));
   el.append(box);
@@ -158,7 +161,8 @@ export async function teamV6(el, team_id, season, parts = ["finishing", "setpiec
   const X = parts.includes("tactics") ? T.tactics : null;
   if (X) el.append(h("section", { class: "panel", style: "margin-top:16px", "data-v6": "team-tactics" }, [h("h2", { style: "margin-top:0" }, "Tactics"),
     h("p", { class: "small" }, X.most_played ? `Most-played of the three named tactics: ${X.most_played_label} (${X.counts[X.most_played]} of ${X.matches} matches).` : `None of the three named tactics in ${X.matches} matches.`),
-    h("div", { class: "grid3" }, Object.entries(X.best).map(([k, L]) => h("div", { "data-tactic": k }, [h("h3", { style: "margin:0" }, { HIGH_PRESS_433: "High press 4-3-3", LOW_BLOCK_541: "Low block 5-4-1", COUNTER_442: "Counter 4-4-2" }[k]),
+    h("div", { class: "grid3" }, Object.entries(X.best).map(([k, L]) => h("div", { "data-tactic": k }, [h("h3", { style: "margin:0" }, { HIGH_PRESS_433: "High press 4-3-3", LOW_BLOCK_541: "Low block 5-4-1", COUNTER_442: "Counter-attacking (style only)" }[k]),
+      k === "COUNTER_442" ? h("p", { class: "tiny muted", style: "margin:2px 0" }, "Few teams played a 4-4-2 counter, so this is defined by style alone.") : null,
       h("p", { class: "tiny muted" }, `${X.counts[k]} matches`), L.length ? h("ol", { class: "small" }, L.map((x) => h("li", {}, [h("a", { href: `/player/${x.player_id}/another?season=${T.season}` }, x.name), ` · ${x.slot_label} · fit ${x.fit}`]))) : h("p", { class: "small muted" }, "No one scored.")]))),
     h("p", { class: "tiny muted" }, T.fit_label)]));
 }

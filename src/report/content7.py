@@ -11,6 +11,10 @@ CL = f"{V6}/clutch_summary.json"
 PT = f"{V6}/pressure_tests.json"
 SP = f"{V6}/setpiece_summary.json"
 PS = f"{V6}/profiles_summary.json"
+A2 = "config/v6_amendment_2.json"
+PP = f"{V6}/pressure_proportional.json"
+PA = f"{V6}/profiles_a2_summary.json"
+TAC_LAB = {"HIGH_PRESS_433": "High press 4-3-3", "LOW_BLOCK_541": "Low block 5-4-1", "COUNTER_442": "Counter-attacking (style only)"}
 PRESS_LAB = {"npxg": "npxG", "xa": "xA", "box_touches": "Box touches", "shots": "Shots", "sca": "Shot-creating actions", "prog_actions": "Progressive actions"}
 SP_LAB = {"set_pieces_taken_p90": "Set pieces taken per 90", "corners_taken_p90": "Corners taken per 90", "sp_xa_p90": "Set-piece xA per 90",
           "sp_xa_per_delivery": "Set-piece xA per delivery", "sp_chances_p90": "Set-piece chances created per 90", "dfk_shots_p90": "Direct free-kick shots per 90",
@@ -28,7 +32,9 @@ def ch_v6(doc, P):
           "players change their output under pressure, set pieces, three style profiles for midfielders in a low block, and how closely a player's style "
           f"fits three named tactics. Definitions ({P.sha(DEF)}…) and the pre-registration ({P.sha(PRE)}…) were committed before any result was "
           "computed; one amendment, also written before the results it concerns, replaced the planned statsmodels fit of the Gaussian mixed models with an "
-          "own implementation because statsmodels fails to import with the installed scipy. Every test pools the two full seasons, 2024-25 and 2025-26; "
+          "own implementation because statsmodels fails to import with the installed scipy. A second, post-hoc amendment, written after the results and "
+          f"committed before recomputing ({P.sha(A2)}…), adds a proportional check of the pressure verdicts and redesigns tactic fit; both the registered "
+          "and the amended results are reported. Every test pools the two full seasons, 2024-25 and 2025-26; "
           "2026-27 rounds one to ten are shown only as description. Nothing here changes OVR v3, the key measures, PAR or club value.")
 
     doc.sec("Method", "v6-method")
@@ -80,9 +86,37 @@ def ch_v6(doc, P):
           "whose rise is larger are the players who create more shots anyway, so that verdict reflects volume rather than a separate response to pressure. "
           f"For box touches ({pt('tests/box_touches/intercept_slope_correlation', '+.2f')}) and progressive actions "
           f"({pt('tests/prog_actions/intercept_slope_correlation', '+.2f')}) the correlation is moderate, and the few players whose whole slope range is "
-          "above the league's are labelled 'performs under pressure'.")
+          "above the league's would have been labelled 'performs under pressure'; amendment 2 below decides what the site shows.")
     doc.table("v6pres", "Pressure: league-wide change per SD of pressure (per 90, 90% interval), slope-variance p, slope reliability, intercept–slope "
               "correlation and verdict.", ["Measure", "League change", "90% interval", "p", "Reliability", "Correlation", "Verdict"], prow)
+    pp = J(P, PP)
+    arow = []
+    for k in ("box_touches", "sca", "prog_actions"):
+        arow.append([PRESS_LAB[k], pp(f"measures/{k}/registered/verdict", "s"), pp(f"measures/{k}/registered/intercept_slope_correlation", "+.2f"),
+                     pp(f"measures/{k}/proportional/p", ".3g"), pp(f"measures/{k}/proportional/slope_reliability/reliability", ".2f"),
+                     pp(f"measures/{k}/proportional/intercept_slope_correlation", "+.2f"), pp(f"measures/{k}/final_verdict", "s"), pp(f"measures/{k}/n_performers", "int")])
+    shown = P.raw(PP, "lists_shown")
+    doc.sec("Amendment 2: a proportional check of the pressure verdicts (post-hoc)", "v6-a2-pressure")
+    doc.p("On the additive rate scale of the registered model, a player who does more of an action can add more of it when pressure rises simply because he "
+          "does more of it; the fitted intercept–slope correlations show this. The amendment refits the three measures that passed with a Poisson mixed "
+          "model on counts with an offset for minutes, so a rise in proportion to a player's usual output is part of the league-wide effect, not a "
+          "difference between players. The model uses the same cells, controls and split halves, fitted by the Laplace approximation in an own "
+          "implementation that recovers a known slope variance on synthetic data and finds none when there is only a proportional volume effect. A "
+          "performers list is shown only if the proportional slope variance is supported, the slopes repeat (reliability at least "
+          f"{thr}) and the correlation lies within ±{P.rx(A2, 'amendment/PRESSURE_PROPORTIONAL/rule', r'and ([0-9.]+) [(]inclusive[)]', fmt='.1f')}. [[tab:v6a2pres]] gives both fits. "
+          + ("A list is shown for " + ", ".join(PRESS_LAB[k] for k in shown) + ". " +
+             " ".join(f"For {PRESS_LAB[k].lower()} the slope variance is supported and the correlation small, but the slopes do not repeat (reliability "
+                      f"{pp(f'measures/{k}/proportional/slope_reliability/reliability', '.2f')}), so no list is shown." for k in ("box_touches", "sca", "prog_actions") if k not in shown)
+             if shown else
+             "On the proportional scale the slope variance is still supported, and the correlations are small, but the players' slopes do not repeat "
+             "across odd and even matches, so no list is shown: " + pp("no_list_statement", "s"))
+          + " For npxG, xA and shots the registered slope reliability was high while the variance test failed; their fitted correlations were "
+          f"{pp('not_refitted/npxg/registered_intercept_slope_correlation', '+.2f')}, {pp('not_refitted/xa/registered_intercept_slope_correlation', '+.2f')} "
+          f"and {pp('not_refitted/shots/registered_intercept_slope_correlation', '+.2f')}: the slopes were a fixed multiple of the intercepts, so the halves "
+          "agreed on volume, not on a separate response to pressure.")
+    doc.table("v6a2pres", "Pressure, registered and amendment 2: registered verdict and intercept–slope correlation; proportional (Poisson) fit slope-variance p, "
+              "split-half reliability of the slopes and correlation; final verdict and number of players listed.",
+              ["Measure", "Registered", "Reg. correlation", "Prop. p", "Prop. reliability", "Prop. correlation", "Final", "Listed"], arow)
 
     doc.sec("Set pieces", "v6-setpieces")
     srows = [[lab, sp(f"reliability/{k}/reliability", ".2f"), sp(f"reliability/{k}/n", "int"), sp(f"reliability/{k}/status", "s")] for k, lab in SP_LAB.items()]
@@ -98,7 +132,7 @@ def ch_v6(doc, P):
 
     doc.sec("Low-block profiles and tactic fit", "v6-fit")
     q = lambda t, s_, k: ps(f"qualification/{t}/{s_}/{k}", "int" if k != "used" else "s")  # noqa: E731
-    qrows = [[d(f"rules/tactics/{t}/label", "s"), s_, q(t, s_, "formation_and_style"), q(t, s_, "style_only"), q(t, s_, "used")]
+    qrows = [[TAC_LAB[t], s_, q(t, s_, "formation_and_style"), q(t, s_, "style_only"), q(t, s_, "used")]
              for t in ("HIGH_PRESS_433", "LOW_BLOCK_541", "COUNTER_442") for s_ in ("2024-25", "2025-26")]
     doc.p("Three descriptive scores for central and attacking midfielders (technical retainer, counter launcher, defensive base) use the OVR v3 method on "
           "measures listed in the definitions before computing; where a named measure is not in the position's used list a listed substitute is used. "
@@ -108,6 +142,28 @@ def ch_v6(doc, P):
           "output changes with the system he plays in.")
     doc.table("v6tac", "Qualifying team-matches per tactic and season: formation and style, style alone, and the rule used.",
               ["Tactic", "Season", "Formation and style", "Style only", "Used"], qrows)
+    pa = J(P, PA)
+    names = ["Haaland", "Saka", "Rice", "Wharton", "Bruno Fernandes", "Saliba", "Senesi", "Xhaka", "Andersen"]
+    nrows = []
+    for nm in names:
+        row = [nm]
+        for i in range(3):
+            b, a = P.raw(PA, f"sanity/named/{nm}/{i}/before"), P.raw(PA, f"sanity/named/{nm}/{i}/after")
+            row.append((f"{pa(f'sanity/named/{nm}/{i}/before/fit', '.0f')}" if b else "–") + " → " +
+                       (f"{pa(f'sanity/named/{nm}/{i}/after/fit', '.0f')}" if a else "too few"))
+        nrows.append(row)
+    doc.sec("Amendment 2: tactic fit by style shape (post-hoc)", "v6-a2-fit")
+    doc.p("The registered fit measured the distance from a role template over key and style measures, so it mixed quality with style: strong players far "
+          "above the template's average scored low. Amendment 2 uses style measures only (defensive height, share of defending in the attacking third, pass "
+          "length, share of long passes, directness, crosses, carries, aerial duels, time on the ball and the share of actions by zone), standardised "
+          "against the regulars of the position, and scores the correlation between a player's profile and the template's profile: fit is fifty times one "
+          "plus the correlation, so a profile with the template's shape scores the maximum whatever its size, an unrelated one scores the midpoint and the "
+          "opposite style scores zero. Ranges come from resampling the player's matches. The counter-attacking tactic is defined by style alone because few "
+          "teams played it in that formation. [[tab:v6a2fit]] shows the named players' best-slot fit in 2025-26 before and after, without tuning. Fit describes "
+          "style, not quality or future performance.")
+    doc.table("v6a2fit", "Best-slot tactic fit in the latest full season, registered distance score → amendment style-shape score (high press, low block, "
+              "counter-attacking style only); 'too few' = too few template players in his slot.",
+              ["Player", TAC_LAB["HIGH_PRESS_433"], TAC_LAB["LOW_BLOCK_541"], TAC_LAB["COUNTER_442"]], nrows)
 
     doc.sec("Limitations", "v6-limits")
     doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",

@@ -25,7 +25,7 @@ PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 
 BASE = f"http://127.0.0.1:{PORT}"
 sf.BASE = BASE
 PLAYERS = {"haaland": (315227, "ST"), "bruno": (123761, "AM"), "saka": (367185, "ST"), "wharton": (430774, "DM/CM"), "xhaka": (89401, "DM/CM"),
-           "andersen": (231135, "CB"), "saliba": (361822, "CB")}
+           "andersen": (231135, "CB"), "saliba": (361822, "CB"), "rice": (332325, "DM/CM")}
 CLUBS = {"wolves": 161, "arsenal": 13}
 M6 = json.loads((ROOT / "app" / "data" / "v6" / "models.json").read_text(encoding="utf-8"))
 
@@ -46,6 +46,8 @@ def pages() -> dict:
     out["transfer_tactic"] = "/transfer?season=2025-26&tactic=LOW_BLOCK_541"
     out["bargains_tactic"] = "/bargains?tactic=HIGH_PRESS_433"
     out["models"] = "/models#m-v6-finishing"
+    out["models_pressure"] = "/models#m-v6-pressure"                # v6.1: registered + amendment 2
+    out["models_fit"] = "/models#m-v6-fit"
     out["results"] = "/results"
     return out
 
@@ -56,8 +58,10 @@ def v6_checks(pg, name, txt, view) -> list:
     pl = next((k for k in PLAYERS if name.startswith(k + "_")), None)
     if "Clinical finisher" in txt and not any(r["model"].startswith("Finishing") and r["verdict"] == "real skill" for r in M6["finishing"]["rows"]):
         P.append("'Clinical finisher' shown although the finishing test did not pass")
-    if "Performs under pressure" in txt and not M6["pressure"]["any_pass"]:
-        P.append("'Performs under pressure' shown although no pressure measure passed")
+    if "Performs under pressure" in txt and not M6["pressure"]["any_list"]:
+        P.append("'Performs under pressure' shown although no measure survives amendment 2")
+    if "Counter 4-4-2" in txt or "Counter-attacking 4-4-2" in txt:
+        P.append("old counter label shown")
     if pl:
         g = PLAYERS[pl][1]
         if name.endswith("_overview"):
@@ -78,8 +82,11 @@ def v6_checks(pg, name, txt, view) -> list:
             tabs = [x.strip().lower() for x in pg.locator("[role=tab]").all_inner_texts()]           # CSS upper-cases the labels
             if "set pieces" not in tabs or "all measures" not in tabs or tabs.index("set pieces") != tabs.index("all measures") + 1:
                 P.append(f"Set pieces tab not after All measures: {tabs}")
-        if name.endswith("_another") and not has("[data-v6='tactic-fit']"):
-            P.append("Tactic fit missing")
+        if name.endswith("_another"):
+            if not has("[data-v6='tactic-fit']"):
+                P.append("Tactic fit missing")
+            elif M6["tactic_fit"]["label"] not in txt:
+                P.append("tactic-fit wording missing")
     if name.startswith("club_"):
         for k in ("team-setpieces", "team-tactics"):
             if not has(f"[data-v6='{k}']"):
@@ -104,6 +111,12 @@ def v6_checks(pg, name, txt, view) -> list:
             P.append("tactic filter missing")
         if not has("[data-v6='pressure-performers']"):
             P.append("pressure performers section missing")
+        if M6["pressure"]["no_list_statement"] not in txt and len(M6["pressure"]["lists_shown"]) < 3:
+            P.append("no-list statement missing for a measure without a list")
+    if name == "models_pressure" and not ("Amendment 2" in txt and "Registered" in txt):
+        P.append("pressure card does not show both results")
+    if name == "models_fit" and "correlation" not in txt:
+        P.append("fit card does not describe the amended score")
     if name == "models":
         for k in ("v6-finishing", "v6-wp", "v6-pressure", "v6-setpieces", "v6-lowblock", "v6-fit"):
             if not has(f"#m-{k}"):
