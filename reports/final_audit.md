@@ -1018,6 +1018,9 @@ Not possible: Burnley's hidden gem (Burnley is not in the 2026-27 league).
   app/data/v64 exists; the v3.3 tier rule is still checked without it).
 - Browser pass (app/screens_v64.py, local, 1440 and 390 px, Scout and Analyst): 128 page loads, 0 problems, 0 console errors, 0 external requests,
   16 tooltips checked; screenshots in reports/app_screens/v6_4/.
+- Static export (after d12df65): dist/ 2,296 files, 65,639,876 bytes; every club's shortlist and the why-recommended section for all 2,840
+  recommended player × club pairs in both views (5,680 responses) are in the player and club bundles. Static pass (app/screens_static.py):
+  672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches; v6.4 pass on the static site: 128 loads, 0 problems, 16 tooltips.
 - src/final_audit_hashes.py: registered rules 31/31, amendments 5/5, outputs 1307/1307, references 22/22; the same 17 known input-snapshot
   mismatches as before (files rewritten by earlier versions).
 

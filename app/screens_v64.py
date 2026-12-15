@@ -35,7 +35,7 @@ SETTLE = "() => { const m = document.querySelector('#main'); return m && !/Loadi
 def wait_server():
     for _ in range(240):
         try:
-            urllib.request.urlopen(BASE + "/api/v3/meta", timeout=2)
+            urllib.request.urlopen(BASE + ("/" if ARG("--base") else "/api/v3/meta"), timeout=5)   # a static or live site has no /api/v3/meta
             return
         except Exception:                                                  # noqa: BLE001
             time.sleep(0.5)
