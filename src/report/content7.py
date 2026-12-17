@@ -227,7 +227,7 @@ def ch_v6(doc, P):
           f"from the six-yard box and {lg('league/2025-26/teams/zones/central_box/npxg_per_shot', '.3f')} from the central box; "
           f"{lg('league/2025-26/teams/set_piece/npxg_share', '.0f')}% of npxG came from set pieces and direct free kicks.")
     doc.p(f"Conversion is shown raw and shrunk toward the league zone rate with {sz('shrinkage_k_shots', 'int')} shots of prior weight, and labelled noisy. "
-          "Team values carry a 90% range from resampling the team's matches (2,000 resamples, league held fixed). Up to four summary lines per team-season "
+          f"Team values carry a 90% range from resampling the team's matches ({lg('meta/bootstrap/B', 'int')} resamples, league held fixed). Up to four summary lines per team-season "
           "(most dangerous zone, main source of goals, defence by zone, set-piece reliance) appear only when that range excludes zero: "
           f"{tc('summary_lines/lines_total', 'int')} lines over {tc('summary_lines/team_seasons', 'int')} team-seasons, "
           f"{tc('summary_lines/with_no_line', 'int')} with none. Applied as written, the defence rule can pick a zone where a team faces almost no shots "

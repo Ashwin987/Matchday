@@ -1896,7 +1896,16 @@ The club pages' "Where to strengthen" lists, a Full shortlist per club and a "Wh
 The Signing Score ranks the affordable candidates for one club and position: impact (points added there) 40%, style fit for the club's most played tactic 25%, value for money (points per £10m of fee plus a year's wages) 20% and risk (age, contract, sample and current minutes) 15%, each as a percentile among those candidates; goalkeepers have no style fit and the other three are re-weighted. The rules were written and committed before any band, list or score was computed and the weights were not tuned. It is a recommendation tool, not a model with a test: it reuses club value, tactic fit, the key measures and the market file unchanged, and it does not predict how a signing will perform.
 
 
-## 11.11 Limitations
+## 11.11 Shot maps and shot zones
+
+Every player page with at least one non-penalty shot, and every team page and club page, now has a Shots section: each shot on a pitch (circle area = its xG from xg-v1.2, read and never changed), seven zones coloured by npxG per shot against the league average for the zone, a zone table, a situation split and a shot-by-shot list. Teams have a tab for shots for and one for shots against. Zones are drawn from the shot's location on a 105 × 68 m pitch: six-yard box, central box (the rest of the box within the six-yard box's width), left and right box, edge central (outside the box, within its width, up to twenty-five metres out), outside central and outside wide. Situations are open play, counter (the source's fast-break tag), set piece (the v6 set-piece identification) and direct free kick. Penalties (196) are counted separately. The rules, including those for the summary lines, were committed before any table was computed.
+
+The 21,890 non-penalty shots add up exactly to the saved totals: per player-season against xg-v1.2 (1,267 player-seasons), per player against v6 finishing, per team-season against v6 finishing and xg-v1.2 (60 team-seasons) and per team-match for and against (1,720 team-matches); summed over all teams, shots against equal shots for. In 2025-26 the league averaged 0.102 npxG per shot, 0.251 from the six-yard box and 0.135 from the central box; 28% of npxG came from set pieces and direct free kicks.
+
+Conversion is shown raw and shrunk toward the league zone rate with 30 shots of prior weight, and labelled noisy. Team values carry a 90% range from resampling the team's matches (2,000 resamples, league held fixed). Up to four summary lines per team-season (most dangerous zone, main source of goals, defence by zone, set-piece reliance) appear only when that range excludes zero: 111 lines over 60 team-seasons, 2 with none. Applied as written, the defence rule can pick a zone where a team faces almost no shots (for example, few shots from the outside wide area), because a team with no such shots has a range that excludes zero. This is a description, not a model test; zones come from event locations only, without defender or keeper positions.
+
+
+## 11.12 Limitations
 
 - The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).
 - PSxG v2's own model test is pending, so shot execution carries that label.
@@ -2108,6 +2117,10 @@ Table 66 lists the registrations. System-fit amendments 2 and 3 are separate com
 | 5278104 | 2026-12-14 | Report rebuilt at final commit |
 | bbb9195 | 2026-12-15 | Club budgets and signing score configs (before results) |
 | 5b1f285 | 2026-12-15 | v6.4: budget-aware recommendations, full shortlist with signing score, why-recommended section |
+| d12df65 | 2026-12-15 | Report rebuilt at final commit |
+| baba954 | 2026-12-15 | v6.4 static export checked: shortlists and why sections in dist, static pass recorded |
+| 7d180e2 | 2026-12-17 | Shot zones config (before results) |
+| 774e88a | 2026-12-17 | v6.5: shot maps and shot zones for players and teams (for and against) |
 
 Table 67 is generated from the repository at build time.
 
@@ -2241,7 +2254,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Finishing, pressure, set pieces and tactic fit | 254 | app/data/v64/, config/club_budgets_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
+| 11 Finishing, pressure, set pieces and tactic fit | 270 | app/data/v64/, app/data/v65/, config/club_budgets_v1.json, config/shot_zones_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 618 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 630 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
