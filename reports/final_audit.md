@@ -1109,6 +1109,59 @@ Worth a look (rules applied as written):
   (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. v6.5 pass on the static site: 72 checks,
   0 problems, 40/40 shot tooltips with exact xG. v6.3 chart pass on the static site: 67/67 public charts, 0 problems.
 
+## v6.6: summary-line thresholds (amendment 1, post-hoc) and an outside-wide note
+
+### Amendment (committed alone before the amended lines were computed: 69d5806)
+
+| File | sha256 |
+|---|---|
+| config/shot_zones_amendment_1.json (file, LF) | 822dc780110a7ea003bb3a16fee5fddd594df6ac28fcdd4d4df17af4324b982a |
+| config/shot_zones_amendment_1.json [amendment] (settings_sha256) | 72b3ba7470d9d08dade0ed0454d9cb5b7c5c01e9a59b6ae7e307ced284885c2d |
+
+Recorded in config/v6_6_config_hashes.json; the amendment uses the registered-amendment layout, so src/final_audit_hashes.py checks it
+(registered rules 31 -> 32). Labelled POST-HOC: written after the v6.5 lines were seen and published, because v6.5 produced trivial lines
+(e.g. Arsenal 2025-26 "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1"). config/shot_zones_v1.json is unchanged.
+
+Rule: a candidate must pass the v6.5 rule AND (a) at least 30 shots behind it (team shots in the zone; in the zone x situation cell for
+goals source; for "few shots conceded" lines, league rate x team matches; set pieces per part, on the team's set-piece shots or, when below the
+league share, league set-piece shot share x team shots) AND (b) a meaningful difference: at least 20% relative and at least 0.02 npxG per shot
+(attack zone), 0.3 shots per match (defence zone) or 5 percentage points (goals source, set pieces). The v6.5 pick, order and 4-line maximum
+then apply among eligible candidates. Unrounded values.
+
+### Results (app/build_data_v66.py -> app/data/v66/, git-ignored; records in reports/v6_6/)
+
+- The v6.5 rules re-applied to the saved v6.5 tables reproduce all 111 v6.5 lines (checked by the builder and tests/test_v66.py).
+- Amended: 71 lines over 60 team-seasons. 40 removed, 11 changed (same rule, different zone or set-piece part), 0 added.
+  By rule, v6.5 -> v6.6: most dangerous zone 19 -> 2, goals source 15 -> 6, defence by zone 49 -> 37, set pieces 28 -> 26.
+  Team-seasons with no line 2 -> 9. Smallest number of shots behind any line: 31.
+- Both versions kept: reports/v6_6/summary_lines_v65.json (v6.5 lines), reports/v6_6/summary_lines_v66.json, reports/v6_6/summary_lines.md
+  (side by side for every team-season, plus the outside-wide table). app/data/v65 is unchanged; the API serves the amended lines
+  (summary_v65 kept in /v65/team), with a rules line under the summary box.
+- 2025-26: Arsenal "Concedes few shots from the six-yard box: 0.7 per match vs league 1.3"; "Set pieces: 18% of the npxG it concedes comes
+  from set pieces vs league 28%". Man City: goals-source (49% vs 34%), outside-central defence (0.8 vs 1.3) and set pieces for (19% vs 28%) kept;
+  "most dangerous zone: central box 0.15 vs 0.14" removed (+0.018, 14%) and the set-pieces-against part removed (22.2% vs 27.7%: 19.9% relative).
+  West Ham: only "Concedes many shots from the six-yard box: 1.9 per match vs league 1.3" (the outside-central goals line had 29 shots behind it).
+  Burnley: both lines kept.
+
+### Outside-wide check (descriptive; xG unchanged)
+
+16 non-penalty goals from 127 outside-wide shots (12.6%; 0.033 npxG per shot). 4 straight from a corner (DirectCorner: a cross that went in);
+4 more struck from deep near the byline (OutOfBoxDeepLeft/Right; possible crosses, not confirmed by the data); 8 shots from the wide channel.
+9 assisted, 0 by a pass tagged Cross. The shot qualifier vocabulary has no deflection tag, so deflections cannot be counted. Body part: right
+foot 11, left foot 5; situation: open play 10, set piece 4, direct free kick 2. The zone table now carries: "Goals from wide areas outside the
+box are rare and include crosses or deflections that went in; their conversion is not a reliable skill signal." (player and team panels).
+
+### Checks
+
+- tests/test_v66.py: 11 tests (lines only when the amended rule holds, rechecked independently from the tables; no line with fewer than 30
+  shots behind it; v6.5 lines kept; API, note, static build, browser). Full suite from a fresh process: 913 passed, 0 failed, 1 skipped
+  (the v6.6 static test, before dist/ was rebuilt) (reports/final_audit/pytest_v66.txt).
+- src/final_audit_hashes.py before and after: registered rules 31/31 -> 32/32 (the amendment), amendments 5/5, outputs 1307/1307, references
+  22/22; input snapshots: the same 17 known mismatches.
+- Browser (local): app/screens_v66.py, Arsenal, Man City and West Ham on the team and club pages, direct URL with #shots and reload, 1440 and 390 px,
+  Scout and Analyst, plus Haaland's panel: 52 loads, 604/604 checks, 0 console errors, 0 external requests. app/screens_v65.py rerun
+  (summary check now against the served lines): 72 loads, 0 problems, 40/40 exact-xG tooltips.
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.

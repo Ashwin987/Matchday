@@ -231,8 +231,41 @@ def ch_v6(doc, P):
           "(most dangerous zone, main source of goals, defence by zone, set-piece reliance) appear only when that range excludes zero: "
           f"{tc('summary_lines/lines_total', 'int')} lines over {tc('summary_lines/team_seasons', 'int')} team-seasons, "
           f"{tc('summary_lines/with_no_line', 'int')} with none. Applied as written, the defence rule can pick a zone where a team faces almost no shots "
-          "(for example, few shots from the outside wide area), because a team with no such shots has a range that excludes zero. This is a description, not a "
+          "(for example, few shots from the outside wide area), because a team with no such shots has a range that excludes zero; Amendment 1 (next section) "
+          "adds thresholds for this. This is a description, not a "
           "model test; zones come from event locations only, without defender or keeper positions.")
+
+    doc.sec("Summary-line thresholds and outside-wide goals (amendment 1)", "v66")
+    ck, am = J(P, "app/data/v66/check.json"), J(P, "config/shot_zones_amendment_1.json")
+    doc.p("The v6.5 summary rules produced trivial lines, so Amendment 1 (`config/shot_zones_amendment_1.json`) adds two conditions. It is post-hoc: "
+          "it was written after the v6.5 lines had been seen and published, and committed before the amended lines were computed. Both rule versions are kept: "
+          "the v6.5 lines stay in the v6.5 outputs and in `reports/v6_6/summary_lines_v65.json`, and the pages show the amended lines. "
+          f"A line now needs at least {ck('thresholds/min_shots_behind', 'int')} shots behind it: the team's shots in the zone, or in the zone and situation "
+          "for the goals-source line. For a line saying a team concedes few shots, the count is the shots the league rate would give over the team's matches; "
+          "for set pieces, each part is checked on its own set-piece shots. The difference from the league must also be meaningful: at least "
+          f"{ck('thresholds/relative_pct', 'int')}% relative, and at least {ck('thresholds/npxg_per_shot', '.2f')} npxG per shot, "
+          f"{ck('thresholds/shots_per_match', '.1f')} shots per match or {ck('thresholds/share_points', 'int')} percentage points, depending on the line. "
+          "The conditions are added to each candidate's eligibility, and the v6.5 pick then chooses among the candidates that remain. "
+          "Tables, ranges and xG are unchanged.")
+    doc.p(f"Applied to the same tables, the v6.5 rules reproduce all {ck('lines_v65', 'int')} v6.5 lines. The amended rules keep "
+          f"{ck('lines_v66', 'int')} lines over {ck('team_seasons', 'int')} team-seasons: {ck('lines_removed', 'int')} lines are removed, "
+          f"{ck('lines_changed', 'int')} keep their rule but pick a different zone or set-piece part, and none is added. Most-dangerous-zone lines fall from "
+          f"{ck('by_rule_v65/attack_zone', 'int')} to {ck('by_rule_v66/attack_zone', 'int')} and goals-source lines from "
+          f"{ck('by_rule_v65/goals_source', 'int')} to {ck('by_rule_v66/goals_source', 'int')}. Team-seasons with no line rise from "
+          f"{ck('with_no_line_v65', 'int')} to {ck('with_no_line_v66', 'int')}. [[tab:v66lines]] gives four teams in 2025-26 under both rule versions.")
+    rows = []
+    for team in ("Arsenal", "Man City", "West Ham", "Burnley"):
+        rows.append([team, "; ".join(str(ck(f"four_teams_2025_26/{team}/v65/{i}", "s")) for i in range(int(P.raw("app/data/v66/check.json", f"four_teams_2025_26/{team}/v65_n")) or 1)),
+                     "; ".join(str(ck(f"four_teams_2025_26/{team}/v66/{i}", "s")) for i in range(int(P.raw("app/data/v66/check.json", f"four_teams_2025_26/{team}/v66_n")) or 1))])
+    doc.table("v66lines", "Summary lines in 2025-26 under the v6.5 rules and under Amendment 1.", ["Team", "v6.5 rules", "Amendment 1"], rows)
+    doc.p(f"Outside-wide goals: {ck('outside_wide/goals', 'int')} goals came from {ck('outside_wide/shots', 'int')} outside-wide shots "
+          f"({ck('outside_wide/conversion', '.1f')}%), against {ck('outside_wide/npxg_per_shot', '.3f')} npxG per shot. "
+          f"{ck('outside_wide/look_like_crosses_or_deflections/confirmed_cross_direct_corner', 'int')} went in straight from a corner (a cross that went in), and "
+          f"{ck('outside_wide/look_like_crosses_or_deflections/possible_cross_deep_wide', 'int')} more were struck from deep near the byline, where a cross can "
+          f"go in, though the data cannot confirm it. The other {ck('outside_wide/look_like_crosses_or_deflections/other', 'int')} were shots from the wide "
+          f"channel. {ck('outside_wide/assisted', 'int')} were assisted, and {ck('outside_wide/assisted_by_cross', 'int')} of the assisting passes carry the cross tag. The source has no deflection tag on shots, so "
+          "deflections cannot be counted. xG is unchanged, and the zone table now carries the note: "
+          f"“{am('amendment/outside_wide_check/note_under_zone_table', 's')}”")
 
     doc.sec("Limitations", "v6-limits")
     doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",

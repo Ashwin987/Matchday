@@ -1,0 +1,478 @@
+{
+ "rules": "config/shot_zones_v1.json (v6.5)",
+ "teams": {
+  "2024-25|13": {
+   "team": "Arsenal",
+   "season": "2024-25",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1",
+    "Set pieces: 28% of its npxG comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|14": {
+   "team": "Leicester",
+   "season": "2024-25",
+   "lines": [
+    "Concedes many shots from the six-yard box: 1.9 per match vs league 1.2"
+   ]
+  },
+  "2024-25|15": {
+   "team": "Chelsea",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: right box, 0.07 npxG per shot vs league 0.06",
+    "Concedes few shots from the edge central area: 2.1 per match vs league 3.0",
+    "Set pieces: 17% of its npxG comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|18": {
+   "team": "Southampton",
+   "season": "2024-25",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1"
+   ]
+  },
+  "2024-25|23": {
+   "team": "Newcastle",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: left box, 0.07 npxG per shot vs league 0.06",
+    "Scores 5% of its non-penalty goals from left box counters, vs league 1%"
+   ]
+  },
+  "2024-25|24": {
+   "team": "Aston Villa",
+   "season": "2024-25",
+   "lines": [
+    "Concedes few shots from the right box: 0.9 per match vs league 1.3",
+    "Set pieces: 27% of its npxG comes from set pieces vs league 22%; 16% of the npxG it concedes comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|26": {
+   "team": "Liverpool",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: six-yard box, 0.30 npxG per shot vs league 0.25",
+    "Scores 11% of its non-penalty goals from central box counters, vs league 5%",
+    "Concedes few shots from the central box: 3.0 per match vs league 4.6",
+    "Set pieces: 15% of its npxG comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|29": {
+   "team": "West Ham",
+   "season": "2024-25",
+   "lines": [
+    "Concedes many shots from the left box: 1.9 per match vs league 1.3"
+   ]
+  },
+  "2024-25|30": {
+   "team": "Tottenham",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: left box, 0.07 npxG per shot vs league 0.06"
+   ]
+  },
+  "2024-25|31": {
+   "team": "Everton",
+   "season": "2024-25",
+   "lines": [
+    "Concedes few shots from the left box: 1.0 per match vs league 1.3",
+    "Set pieces: 28% of its npxG comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|32": {
+   "team": "Man Utd",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: right box, 0.07 npxG per shot vs league 0.06",
+    "Concedes few shots from the right box: 0.9 per match vs league 1.3"
+   ]
+  },
+  "2024-25|161": {
+   "team": "Wolves",
+   "season": "2024-25",
+   "lines": [
+    "No zone stands out from the league average this season."
+   ]
+  },
+  "2024-25|162": {
+   "team": "Crystal Palace",
+   "season": "2024-25",
+   "lines": [
+    "Scores 17% of its non-penalty goals from six-yard box set pieces, vs league 8%",
+    "Set pieces: 29% of its npxG comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|165": {
+   "team": "Ipswich",
+   "season": "2024-25",
+   "lines": [
+    "Concedes many shots from the edge central area: 3.9 per match vs league 3.0"
+   ]
+  },
+  "2024-25|167": {
+   "team": "Man City",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: left box, 0.07 npxG per shot vs league 0.06",
+    "Scores 22% of its non-penalty goals from edge central area open play, vs league 8%",
+    "Concedes few shots from the outside central area: 0.6 per match vs league 1.3",
+    "Set pieces: 17% of the npxG it concedes comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|170": {
+   "team": "Fulham",
+   "season": "2024-25",
+   "lines": [
+    "Concedes few shots from the outside central area: 0.8 per match vs league 1.3"
+   ]
+  },
+  "2024-25|174": {
+   "team": "Nottingham Forest",
+   "season": "2024-25",
+   "lines": [
+    "Most dangerous zone: edge central area, 0.06 npxG per shot vs league 0.05",
+    "Set pieces: 30% of its npxG comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|183": {
+   "team": "Bournemouth",
+   "season": "2024-25",
+   "lines": [
+    "Concedes few shots from the left box: 0.9 per match vs league 1.3"
+   ]
+  },
+  "2024-25|189": {
+   "team": "Brentford",
+   "season": "2024-25",
+   "lines": [
+    "Concedes many shots from the outside central area: 2.2 per match vs league 1.3",
+    "Set pieces: 18% of the npxG it concedes comes from set pieces vs league 22%"
+   ]
+  },
+  "2024-25|211": {
+   "team": "Brighton",
+   "season": "2024-25",
+   "lines": [
+    "Scores 51% of its non-penalty goals from central box open play, vs league 36%",
+    "Concedes few shots from the outside central area: 0.8 per match vs league 1.3"
+   ]
+  },
+  "2025-26|13": {
+   "team": "Arsenal",
+   "season": "2025-26",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1",
+    "Set pieces: 18% of the npxG it concedes comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|15": {
+   "team": "Chelsea",
+   "season": "2025-26",
+   "lines": [
+    "Most dangerous zone: outside central area, 0.040 npxG per shot vs league 0.036",
+    "Scores 22% of its non-penalty goals from six-yard box open play, vs league 11%",
+    "Concedes few shots from the edge central area: 2.2 per match vs league 3.0",
+    "Set pieces: 20% of its npxG comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|16": {
+   "team": "Sunderland",
+   "season": "2025-26",
+   "lines": [
+    "Concedes many shots from the outside central area: 1.8 per match vs league 1.3"
+   ]
+  },
+  "2025-26|19": {
+   "team": "Leeds",
+   "season": "2025-26",
+   "lines": [
+    "Concedes few shots from the left box: 0.7 per match vs league 1.1"
+   ]
+  },
+  "2025-26|23": {
+   "team": "Newcastle",
+   "season": "2025-26",
+   "lines": [
+    "Set pieces: 37% of its npxG comes from set pieces vs league 28%; 19% of the npxG it concedes comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|24": {
+   "team": "Aston Villa",
+   "season": "2025-26",
+   "lines": [
+    "Most dangerous zone: central box, 0.15 npxG per shot vs league 0.14",
+    "Concedes few shots from the right box: 0.8 per match vs league 1.0"
+   ]
+  },
+  "2025-26|26": {
+   "team": "Liverpool",
+   "season": "2025-26",
+   "lines": [
+    "Scores 5% of its non-penalty goals from outside central area direct free kicks, vs league 1%",
+    "Concedes few shots from the six-yard box: 0.8 per match vs league 1.3",
+    "Set pieces: 20% of its npxG comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|29": {
+   "team": "West Ham",
+   "season": "2025-26",
+   "lines": [
+    "Scores 7% of its non-penalty goals from outside central area open play, vs league 2%",
+    "Concedes many shots from the six-yard box: 1.9 per match vs league 1.3"
+   ]
+  },
+  "2025-26|30": {
+   "team": "Tottenham",
+   "season": "2025-26",
+   "lines": [
+    "Set pieces: 36% of its npxG comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|31": {
+   "team": "Everton",
+   "season": "2025-26",
+   "lines": [
+    "Scores 23% of its non-penalty goals from six-yard box open play, vs league 11%",
+    "Concedes many shots from the outside central area: 1.8 per match vs league 1.3"
+   ]
+  },
+  "2025-26|32": {
+   "team": "Man Utd",
+   "season": "2025-26",
+   "lines": [
+    "Most dangerous zone: central box, 0.15 npxG per shot vs league 0.14",
+    "Set pieces: 22% of its npxG comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|161": {
+   "team": "Wolves",
+   "season": "2025-26",
+   "lines": [
+    "Set pieces: 35% of its npxG comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|162": {
+   "team": "Crystal Palace",
+   "season": "2025-26",
+   "lines": [
+    "Concedes few shots from the outside central area: 0.9 per match vs league 1.3",
+    "Set pieces: 39% of the npxG it concedes comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|167": {
+   "team": "Man City",
+   "season": "2025-26",
+   "lines": [
+    "Most dangerous zone: central box, 0.15 npxG per shot vs league 0.14",
+    "Scores 49% of its non-penalty goals from central box open play, vs league 34%",
+    "Concedes few shots from the outside central area: 0.8 per match vs league 1.3",
+    "Set pieces: 19% of its npxG comes from set pieces vs league 28%; 22% of the npxG it concedes comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|170": {
+   "team": "Fulham",
+   "season": "2025-26",
+   "lines": [
+    "Scores 18% of its non-penalty goals from edge central area open play, vs league 8%",
+    "Concedes few shots from the outside central area: 1.0 per match vs league 1.3"
+   ]
+  },
+  "2025-26|174": {
+   "team": "Nottingham Forest",
+   "season": "2025-26",
+   "lines": [
+    "Scores 7% of its non-penalty goals from six-yard box counters, vs league 1%",
+    "Concedes few shots from the left box: 0.9 per match vs league 1.1",
+    "Set pieces: 22% of its npxG comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|183": {
+   "team": "Bournemouth",
+   "season": "2025-26",
+   "lines": [
+    "Most dangerous zone: right box, 0.08 npxG per shot vs league 0.06",
+    "Set pieces: 36% of the npxG it concedes comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|184": {
+   "team": "Burnley",
+   "season": "2025-26",
+   "lines": [
+    "Scores 52% of its non-penalty goals from central box open play, vs league 34%",
+    "Concedes many shots from the six-yard box: 1.9 per match vs league 1.3"
+   ]
+  },
+  "2025-26|189": {
+   "team": "Brentford",
+   "season": "2025-26",
+   "lines": [
+    "Scores 16% of its non-penalty goals from central box counters, vs league 6%",
+    "Concedes many shots from the edge central area: 3.7 per match vs league 3.0",
+    "Set pieces: 37% of its npxG comes from set pieces vs league 28%; 19% of the npxG it concedes comes from set pieces vs league 28%"
+   ]
+  },
+  "2025-26|211": {
+   "team": "Brighton",
+   "season": "2025-26",
+   "lines": [
+    "Concedes many shots from the right box: 1.4 per match vs league 1.0"
+   ]
+  },
+  "2026-27|13": {
+   "team": "Arsenal",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: central box, 0.15 npxG per shot vs league 0.13",
+    "Scores 29% of its non-penalty goals from six-yard box open play, vs league 9%",
+    "Concedes few shots from the six-yard box: 0.7 per match vs league 1.2"
+   ]
+  },
+  "2026-27|15": {
+   "team": "Chelsea",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: left box, 0.07 npxG per shot vs league 0.05",
+    "Concedes few shots from the edge central area: 2.3 per match vs league 3.3"
+   ]
+  },
+  "2026-27|16": {
+   "team": "Sunderland",
+   "season": "2026-27",
+   "lines": [
+    "Concedes many shots from the outside wide area: 0.4 per match vs league 0.1"
+   ]
+  },
+  "2026-27|17": {
+   "team": "Coventry",
+   "season": "2026-27",
+   "lines": [
+    "Concedes many shots from the right box: 2.1 per match vs league 1.4",
+    "Set pieces: 13% of the npxG it concedes comes from set pieces vs league 26%"
+   ]
+  },
+  "2026-27|19": {
+   "team": "Leeds",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the left box: 0.5 per match vs league 1.3"
+   ]
+  },
+  "2026-27|23": {
+   "team": "Newcastle",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1",
+    "Set pieces: 14% of its npxG comes from set pieces vs league 26%"
+   ]
+  },
+  "2026-27|24": {
+   "team": "Aston Villa",
+   "season": "2026-27",
+   "lines": [
+    "Concedes many shots from the central box: 6.5 per match vs league 4.5"
+   ]
+  },
+  "2026-27|26": {
+   "team": "Liverpool",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: edge central area, 0.06 npxG per shot vs league 0.05",
+    "Concedes few shots from the central box: 3.0 per match vs league 4.5",
+    "Set pieces: 13% of the npxG it concedes comes from set pieces vs league 26%"
+   ]
+  },
+  "2026-27|30": {
+   "team": "Tottenham",
+   "season": "2026-27",
+   "lines": [
+    "No zone stands out from the league average this season."
+   ]
+  },
+  "2026-27|31": {
+   "team": "Everton",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1"
+   ]
+  },
+  "2026-27|32": {
+   "team": "Man Utd",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside central area: 0.6 per match vs league 1.7"
+   ]
+  },
+  "2026-27|162": {
+   "team": "Crystal Palace",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1"
+   ]
+  },
+  "2026-27|165": {
+   "team": "Ipswich",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: outside central area, 0.044 npxG per shot vs league 0.036",
+    "Concedes many shots from the right box: 2.2 per match vs league 1.4",
+    "Set pieces: 11% of its npxG comes from set pieces vs league 26%; 14% of the npxG it concedes comes from set pieces vs league 26%"
+   ]
+  },
+  "2026-27|167": {
+   "team": "Man City",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: left box, 0.07 npxG per shot vs league 0.05",
+    "Concedes few shots from the right box: 1.0 per match vs league 1.4",
+    "Set pieces: 19% of its npxG comes from set pieces vs league 26%; 41% of the npxG it concedes comes from set pieces vs league 26%"
+   ]
+  },
+  "2026-27|170": {
+   "team": "Fulham",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: central box, 0.17 npxG per shot vs league 0.13",
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1"
+   ]
+  },
+  "2026-27|174": {
+   "team": "Nottingham Forest",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside central area: 0.8 per match vs league 1.7"
+   ]
+  },
+  "2026-27|183": {
+   "team": "Bournemouth",
+   "season": "2026-27",
+   "lines": [
+    "Most dangerous zone: edge central area, 0.06 npxG per shot vs league 0.05",
+    "Concedes few shots from the right box: 0.8 per match vs league 1.4"
+   ]
+  },
+  "2026-27|189": {
+   "team": "Brentford",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1",
+    "Set pieces: 19% of the npxG it concedes comes from set pieces vs league 26%"
+   ]
+  },
+  "2026-27|211": {
+   "team": "Brighton",
+   "season": "2026-27",
+   "lines": [
+    "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1"
+   ]
+  },
+  "2026-27|214": {
+   "team": "Hull",
+   "season": "2026-27",
+   "lines": [
+    "Concedes many shots from the right box: 2.3 per match vs league 1.4",
+    "Set pieces: 18% of the npxG it concedes comes from set pieces vs league 26%"
+   ]
+  }
+ }
+}

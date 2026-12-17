@@ -7,6 +7,10 @@ Endpoints
     /v65/league?season=                 every team's zone profile for and against, goals by zone and situation
     /v65/players-cols?season=           Players table optional columns: box shot share, npxG per shot in the central box
     /v65/models                         the /models card "Shot maps and zones" and four glossary terms
+
+v6.6: when app/data/v66/summary_lines.json exists (app/build_data_v66.py), the summary lines served are those of the v6.5 rules plus
+config/shot_zones_amendment_1.json (post-hoc thresholds); the v6.5 lines stay in app/data/v65/teams.json and are served as summary_v65.
+The zone-table note on outside-wide goals comes from the amendment.
 """
 from __future__ import annotations
 
@@ -20,6 +24,7 @@ from fastapi import HTTPException
 APP = Path(__file__).resolve().parent
 ROOT = APP.parent
 D65 = APP / "data" / "v65"
+D66 = APP / "data" / "v66"
 GROUP_PLURAL = {"GK": "goalkeepers", "CB": "centre-backs", "FB": "full-backs", "DM/CM": "central midfielders", "AM": "attacking midfielders",
                 "W": "wingers", "ST": "strikers", "ALL": "all players"}
 BODY_LABEL = {"right foot": "Right foot", "left foot": "Left foot", "head": "Header", "other": "Other"}
@@ -39,12 +44,29 @@ def data() -> dict | None:
     pen = json.loads((D65 / "penalties.json").read_text(encoding="utf-8"))
     cfg = json.loads((ROOT / "config" / "shot_zones_v1.json").read_text(encoding="utf-8"))
     S = pd.read_parquet(D65 / "shots.parquet")
-    return {"P": P["players"], "T": T["teams"], "L": L["league"], "meta": T["meta"], "pen": pen, "cfg": cfg, "S": S,
+    am_path = ROOT / "config" / "shot_zones_amendment_1.json"
+    am = json.loads(am_path.read_text(encoding="utf-8"))["amendment"] if am_path.exists() else None
+    sl = json.loads((D66 / "summary_lines.json").read_text(encoding="utf-8"))["teams"] if (D66 / "summary_lines.json").exists() and am else None
+    return {"P": P["players"], "T": T["teams"], "L": L["league"], "meta": T["meta"], "pen": pen, "cfg": cfg, "S": S, "am": am, "SL": sl,
             "by_player": {int(k): g for k, g in S.groupby("player_id")}}
 
 
-def labels(cfg: dict) -> dict:
-    return {"zones": [{"id": z["id"], "label": z["label"]} for z in cfg["zones"]],
+AMENDED_RULES = ("Summary lines: v6.5 rules plus amendment 1 (post-hoc, 2026-12-17): a line needs at least 30 shots behind it "
+                 "and a meaningful difference from the league (at least 20%, and 0.02 npxG per shot, 0.3 shots per match or 5 percentage points).")
+
+
+def summary_of(D: dict, key: str) -> tuple[list, str | None, str]:
+    """(lines, none text, rules label): amended lines when v6.6 data exists, else the v6.5 lines."""
+    X = D["T"][key]
+    if D.get("SL") and key in D["SL"]:
+        Y = D["SL"][key]
+        return Y["summary"], Y["summary_none"], AMENDED_RULES
+    return X["summary"], X["summary_none"], "Summary lines: v6.5 rules (config/shot_zones_v1.json)."
+
+
+def labels(cfg: dict, am: dict | None = None) -> dict:
+    return {"zone_note": am["outside_wide_check"]["note_under_zone_table"] if am else None,
+            "zones": [{"id": z["id"], "label": z["label"]} for z in cfg["zones"]],
             "situations": [{"id": s["id"], "label": s["label"]} for s in cfg["situations"]["categories"]],
             "body": BODY_LABEL, "outcomes": OUTCOME_LABEL, "states": STATE_LABEL, "noisy": NOISY, "k": cfg["shrinkage_k_shots"],
             "season_labels": SEASON_LABEL, "penalties_note": "Penalties are left out of the map, the zones and the tables, and counted separately."}
@@ -85,7 +107,7 @@ def player(pid: int) -> dict:
                   "league": {k: LG[k] for k in ("total", "zones", "situations", "cells", "set_piece", "box_shot_share")}, "cube": D["L"][se]["cube"][g],
                   "penalties": {"taken": pen[0], "scored": pen[1]}}
     return {"available": True, "player_id": int(pid), "name": P["name"], "seasons": seasons, "by_season": by,
-            "shots": shot_rows(D["by_player"][int(pid)], False), "labels": labels(D["cfg"]), "unit": "player",
+            "shots": shot_rows(D["by_player"][int(pid)], False), "labels": labels(D["cfg"], D["am"]), "unit": "player",
             "source": "xg-v1.2 shot predictions (non-penalty); zones and situations per config/shot_zones_v1.json"}
 
 
@@ -103,17 +125,18 @@ def team(tid: int, season: str | None) -> dict:
         raise HTTPException(404, "no such team")
     se = season if season in seasons else ("2025-26" if "2025-26" in seasons else seasons[-1])
     X = D["T"][f"{se}|{int(tid)}"]
+    lines, none, rules = summary_of(D, f"{se}|{int(tid)}")
     S = D["S"][D["S"].season == se]
     LG = D["L"][se]["teams"]
     return {"available": True, "team_id": int(tid), "team": X["team"], "season": se, "seasons": seasons, "matches": X["matches"], "unit": "team",
-            "summary": [{"rule": ln["rule"], "text": ln["text"]} for ln in X["summary"]], "summary_none": X["summary_none"],
-            "summary_detail": X["summary"],
+            "summary": [{"rule": ln["rule"], "text": ln["text"]} for ln in lines], "summary_none": none, "summary_rules": rules,
+            "summary_detail": lines, "summary_v65": [ln["text"] for ln in X["summary"]] or [X["summary_none"]],
             "for": {"tables": tables_view(X["for"]), "shots": shot_rows(S[S.team_id == int(tid)], True),
                     "penalties": {"taken": X["penalties_for"][0], "scored": X["penalties_for"][1]}},
             "against": {"tables": tables_view(X["against"]), "shots": shot_rows(S[S.opp_id == int(tid)], True),
                         "penalties": {"taken": X["penalties_against"][0], "scored": X["penalties_against"][1]}},
             "league": {k: LG[k] for k in ("total", "zones", "situations", "cells", "set_piece", "box_shot_share")}, "league_team_matches": D["L"][se]["team_matches"],
-            "cube": D["L"][se]["cube"]["ALL"], "labels": labels(D["cfg"]),
+            "cube": D["L"][se]["cube"]["ALL"], "labels": labels(D["cfg"], D["am"]),
             "links": {"team": f"/styles/team/{int(tid)}?season={se}#shots", "club": f"/club/{int(tid)}?season={se}#shots"},
             "source": "xg-v1.2 shot predictions (non-penalty); zones, situations and summary rules per config/shot_zones_v1.json"}
 
@@ -136,11 +159,11 @@ def league(season: str | None) -> dict:
                     "total": T["total"]}
         cells = {cl: v["goals"] for cl, v in X["for"]["cells"].items() if v["goals"]}
         rows.append({"team_id": X["team_id"], "team": X["team"], "matches": X["matches"], "for": prof(X["for"]), "against": prof(X["against"]),
-                     "goals_by_cell": cells, "summary": [ln["text"] for ln in X["summary"]] or [X["summary_none"]],
+                     "goals_by_cell": cells, "summary": [ln["text"] for ln in summary_of(D, k)[0]] or [summary_of(D, k)[1]],
                      "href": f"/styles/team/{X['team_id']}?season={se}#shots"})
     rows.sort(key=lambda r: r["team"])
     LG = D["L"][se]["teams"]
-    return {"season": se, "seasons": sorted(D["L"]), "teams": rows, "labels": labels(D["cfg"]),
+    return {"season": se, "seasons": sorted(D["L"]), "teams": rows, "labels": labels(D["cfg"], D["am"]), "summary_rules": AMENDED_RULES if D.get("SL") else "Summary lines: v6.5 rules (config/shot_zones_v1.json).",
             "league": {"share_of_shots": {z: v["share_of_shots"] for z, v in LG["zones"].items()}, "npxg_per_shot": {z: v["npxg_per_shot"] for z, v in LG["zones"].items()},
                        "sp_goals_share": LG["set_piece"]["goals_share"], "sp_npxg_share": LG["set_piece"]["npxg_share"], "box_shot_share": LG["box_shot_share"],
                        "goals_by_cell": {cl: v["goals"] for cl, v in LG["cells"].items() if v["goals"]}, "total": LG["total"]}}
@@ -185,7 +208,10 @@ def models() -> dict:
         "results": {"text": "Summary lines are written by fixed rules set before any table was computed (config/shot_zones_v1.json): " +
                             f"most dangerous zone ({R['attack_zone']['eligible']}; {R['attack_zone']['pick']}); goals source ({R['goals_source']['eligible']}; {R['goals_source']['pick']}); "
                             f"defence by zone ({R['defence_zone']['eligible']}; {R['defence_zone']['pick']}); set-piece reliance ({R['set_piece_reliance']['eligible']}). "
-                            f"A line appears only when its 90% match-bootstrap range excludes zero; otherwise: \"{R['none']}\"", "metrics": [], "chart": None},
+                            f"A line appears only when its 90% match-bootstrap range excludes zero; otherwise: \"{R['none']}\"" +
+                            (" Amendment 1 (post-hoc, after the v6.5 lines were seen) adds two conditions: at least 30 shots behind the line (for 'few shots "
+                             "conceded', the league rate over the team's matches), and a difference of at least 20% and at least 0.02 npxG per shot, 0.3 shots "
+                             "per match or 5 percentage points. The v6.5 lines are kept for the record." if D.get("SL") else ""), "metrics": [], "chart": None},
         "players": {"scout": ["Bigger circles are better chances; filled circles are goals.",
                               "Zone colours compare npxG per shot with the league average for that zone: warmer = better chances than usual, cooler = worse."],
                     "analyst": [f"Conversion is {NOISY}: a few goals move it a lot; the shrunk value (k = {int(cfg['shrinkage_k_shots'])} shots) is the steadier read."],
@@ -193,7 +219,9 @@ def models() -> dict:
                     "not_say": "It does not say a player is a better finisher: finishing skill is the v6 finishing model's job."},
         "limits": {"text": "Zones come from the shot's recorded location; event data has no defender or keeper positions. 2026-27 covers rounds 1-10 only, so its ranges are wide. "
                            f"Config sha256 {D['meta']['config_sha256'][:12]}…",
-                   "pending": [], "amendments": []},
+                   "pending": [], "amendments": ([f"Amendment 1 (post-hoc, 2026-12-17; config/shot_zones_amendment_1.json): {D['am']['reason']} "
+                                                  "It adds a 30-shot minimum and minimum differences to every summary rule; tables, ranges and xG are unchanged."]
+                                                 if D.get("SL") else [])},
         "summary": {"measures": "Shots, goals, npxG by zone and situation", "method": "Counts and xg-v1.2 sums; match bootstrap for teams",
                     "data": "2024-25, 2025-26, 2026-27 rounds 1-10", "metric": "none (descriptive)", "validation": "totals equal xg-v1.2 and v6 finishing totals", "verdict": "Descriptive"},
         "report_href": "/report#v65", "card_href": "/models#m-v65-shots", "page_href": "/styles#shot-zones", "page_label": "League shot zones"}

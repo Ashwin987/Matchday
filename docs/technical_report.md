@@ -1902,10 +1902,29 @@ Every player page with at least one non-penalty shot, and every team page and cl
 
 The 21,890 non-penalty shots add up exactly to the saved totals: per player-season against xg-v1.2 (1,267 player-seasons), per player against v6 finishing, per team-season against v6 finishing and xg-v1.2 (60 team-seasons) and per team-match for and against (1,720 team-matches); summed over all teams, shots against equal shots for. In 2025-26 the league averaged 0.102 npxG per shot, 0.251 from the six-yard box and 0.135 from the central box; 28% of npxG came from set pieces and direct free kicks.
 
-Conversion is shown raw and shrunk toward the league zone rate with 30 shots of prior weight, and labelled noisy. Team values carry a 90% range from resampling the team's matches (2,000 resamples, league held fixed). Up to four summary lines per team-season (most dangerous zone, main source of goals, defence by zone, set-piece reliance) appear only when that range excludes zero: 111 lines over 60 team-seasons, 2 with none. Applied as written, the defence rule can pick a zone where a team faces almost no shots (for example, few shots from the outside wide area), because a team with no such shots has a range that excludes zero. This is a description, not a model test; zones come from event locations only, without defender or keeper positions.
+Conversion is shown raw and shrunk toward the league zone rate with 30 shots of prior weight, and labelled noisy. Team values carry a 90% range from resampling the team's matches (2,000 resamples, league held fixed). Up to four summary lines per team-season (most dangerous zone, main source of goals, defence by zone, set-piece reliance) appear only when that range excludes zero: 111 lines over 60 team-seasons, 2 with none. Applied as written, the defence rule can pick a zone where a team faces almost no shots (for example, few shots from the outside wide area), because a team with no such shots has a range that excludes zero; Amendment 1 (next section) adds thresholds for this. This is a description, not a model test; zones come from event locations only, without defender or keeper positions.
 
 
-## 11.12 Limitations
+## 11.12 Summary-line thresholds and outside-wide goals (amendment 1)
+
+The v6.5 summary rules produced trivial lines, so Amendment 1 (`config/shot_zones_amendment_1.json`) adds two conditions. It is post-hoc: it was written after the v6.5 lines had been seen and published, and committed before the amended lines were computed. Both rule versions are kept: the v6.5 lines stay in the v6.5 outputs and in `reports/v6_6/summary_lines_v65.json`, and the pages show the amended lines. A line now needs at least 30 shots behind it: the team's shots in the zone, or in the zone and situation for the goals-source line. For a line saying a team concedes few shots, the count is the shots the league rate would give over the team's matches; for set pieces, each part is checked on its own set-piece shots. The difference from the league must also be meaningful: at least 20% relative, and at least 0.02 npxG per shot, 0.3 shots per match or 5 percentage points, depending on the line. The conditions are added to each candidate's eligibility, and the v6.5 pick then chooses among the candidates that remain. Tables, ranges and xG are unchanged.
+
+Applied to the same tables, the v6.5 rules reproduce all 111 v6.5 lines. The amended rules keep 71 lines over 60 team-seasons: 40 lines are removed, 11 keep their rule but pick a different zone or set-piece part, and none is added. Most-dangerous-zone lines fall from 19 to 2 and goals-source lines from 15 to 6. Team-seasons with no line rise from 2 to 9. Table 65 gives four teams in 2025-26 under both rule versions.
+
+
+**Table 65.** Summary lines in 2025-26 under the v6.5 rules and under Amendment 1.
+
+| Team | v6.5 rules | Amendment 1 |
+|---|---|---|
+| Arsenal | Concedes few shots from the outside wide area: 0.0 per match vs league 0.1; Set pieces: 18% of the npxG it concedes comes from set pieces vs league 28% | Concedes few shots from the six-yard box: 0.7 per match vs league 1.3; Set pieces: 18% of the npxG it concedes comes from set pieces vs league 28% |
+| Man City | Most dangerous zone: central box, 0.15 npxG per shot vs league 0.14; Scores 49% of its non-penalty goals from central box open play, vs league 34%; Concedes few shots from the outside central area: 0.8 per match vs league 1.3; Set pieces: 19% of its npxG comes from set pieces vs league 28%; 22% of the npxG it concedes comes from set pieces vs league 28% | Scores 49% of its non-penalty goals from central box open play, vs league 34%; Concedes few shots from the outside central area: 0.8 per match vs league 1.3; Set pieces: 19% of its npxG comes from set pieces vs league 28% |
+| West Ham | Scores 7% of its non-penalty goals from outside central area open play, vs league 2%; Concedes many shots from the six-yard box: 1.9 per match vs league 1.3 | Concedes many shots from the six-yard box: 1.9 per match vs league 1.3 |
+| Burnley | Scores 52% of its non-penalty goals from central box open play, vs league 34%; Concedes many shots from the six-yard box: 1.9 per match vs league 1.3 | Scores 52% of its non-penalty goals from central box open play, vs league 34%; Concedes many shots from the six-yard box: 1.9 per match vs league 1.3 |
+
+Outside-wide goals: 16 goals came from 127 outside-wide shots (12.6%), against 0.033 npxG per shot. 4 went in straight from a corner (a cross that went in), and 4 more were struck from deep near the byline, where a cross can go in, though the data cannot confirm it. The other 8 were shots from the wide channel. 9 were assisted, and 0 of the assisting passes carry the cross tag. The source has no deflection tag on shots, so deflections cannot be counted. xG is unchanged, and the zone table now carries the note: “Goals from wide areas outside the box are rare and include crosses or deflections that went in; their conversion is not a reliable skill signal.”
+
+
+## 11.13 Limitations
 
 - The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).
 - PSxG v2's own model test is pending, so shot execution carries that label.
@@ -1940,10 +1959,10 @@ The data concern identifiable professional players' public on-field actions. Res
 
 # 13 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 65).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 66).
 
 
-**Table 65.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 66.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -1987,7 +2006,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 66.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 67.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -2003,13 +2022,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 66 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 67 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 67.** Repository commit log, oldest first (hash, date, subject).
+**Table 68.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -2121,14 +2140,17 @@ Table 66 lists the registrations. System-fit amendments 2 and 3 are separate com
 | baba954 | 2026-12-15 | v6.4 static export checked: shortlists and why sections in dist, static pass recorded |
 | 7d180e2 | 2026-12-17 | Shot zones config (before results) |
 | 774e88a | 2026-12-17 | v6.5: shot maps and shot zones for players and teams (for and against) |
+| 2fd2911 | 2026-12-17 | Report rebuilt at final commit (v6.5 section 11.11) |
+| cb2801a | 2026-12-17 | v6.5 static export checked: shot maps in dist, static passes recorded |
+| 69d5806 | 2026-12-17 | Shot zones amendment 1: summary-line thresholds (post-hoc, before recomputing) |
 
-Table 67 is generated from the repository at build time.
+Table 68 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 68.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 69.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -2144,7 +2166,7 @@ Table 67 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 69.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 70.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -2168,7 +2190,7 @@ Table 67 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 70.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 71.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -2190,13 +2212,13 @@ Table 67 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 68, Table 69 and Table 70 give the full versions of results summarised in the chapters.
+Table 69, Table 70 and Table 71 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 71.** Software environment at build time (read from the running interpreter).
+**Table 72.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -2215,7 +2237,7 @@ Table 68, Table 69 and Table 70 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 71 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 72 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -2237,10 +2259,10 @@ Table 71 lists the environment. Every output is rebuilt by the stage commands do
 
 # Appendix F. Number provenance
 
-Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 72 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
+Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 73 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
 
 
-**Table 72.** Sources of the numbers, per chapter (generated by the build script).
+**Table 73.** Sources of the numbers, per chapter (generated by the build script).
 
 | Chapter | Numbers | Sources |
 |---|---|---|
@@ -2254,7 +2276,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Finishing, pressure, set pieces and tactic fit | 270 | app/data/v64/, app/data/v65/, config/club_budgets_v1.json, config/shot_zones_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
+| 11 Finishing, pressure, set pieces and tactic fit | 314 | app/data/v64/, app/data/v65/, app/data/v66/, config/club_budgets_v1.json, config/shot_zones_amendment_1.json, config/shot_zones_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 630 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 639 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

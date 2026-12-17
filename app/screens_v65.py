@@ -54,6 +54,8 @@ def main():
     SH = pd.read_parquet(D65 / "shots.parquet")
     PT = json.loads((D65 / "players.json").read_text(encoding="utf-8"))["players"]
     TT = json.loads((D65 / "teams.json").read_text(encoding="utf-8"))["teams"]
+    SL_PATH = APP / "data" / "v66" / "summary_lines.json"                 # v6.6: the served lines are the amended ones when present
+    SL = json.loads(SL_PATH.read_text(encoding="utf-8"))["teams"] if SL_PATH.exists() else None
     XG = dict(zip(SH.event_uid, SH.xg))
     srv = None
     if not ARG("--base"):
@@ -187,7 +189,8 @@ def main():
                             X = TT[f"{SEASON}|{tid}"]
                             res = check_panel(f"{root} .shotpanel", X["for"], SH[(SH.team_id == tid) & (SH.season == SEASON)])
                             lines = pg.locator(f"{root} [data-shot-summary=for] li").all_inner_texts()
-                            res["summary_ok"] = lines == [ln["text"] for ln in X["summary"]] or (not X["summary"] and pg.locator(f"{root} [data-rule=none]").count() == 1)
+                            want = SL[f"{SEASON}|{tid}"]["summary"] if SL else X["summary"]
+                            res["summary_ok"] = lines == [ln["text"] for ln in want] or (not want and pg.locator(f"{root} [data-rule=none]").count() == 1)
                             record(f"{where}_{name}_for", {**res}, root)
                             pg.locator(f"{root} button[data-side=against]").click()
                             pg.wait_for_timeout(400)

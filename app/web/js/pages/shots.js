@@ -234,6 +234,7 @@ function panel(opts) {
             h("button", { type: "button", class: "ghost small", "data-zone-clear": "1", onclick: () => { F.zone = null; paint(); } }, "Show all zones")]) :
             "Hover or tap a shot for its exact xG, outcome, zone, situation, body part, match, opponent and minute. Click a zone to list its shots.")]),
         h("div", {}, [zoneTable("", zr, labels, { compare: opts.compareOf(F.season), matches: mt, zone: F.zone, onZone, ranges: unfiltered && server ? server : null }),
+          ...(labels.zone_note ? [h("p", { class: "tiny muted", "data-zone-note": "1" }, labels.zone_note)] : []),
           sitTable(sr, labels, { pen: `${pen.taken} taken, ${pen.scored} scored` })])]),
       ...(opts.unit === "team" ? [h("details", { class: "drawer", open: true }, [h("summary", {}, "Zone × situation"), cellTable(cells, labels)])] : []),
       h("details", { class: "drawer", open: !!F.zone, "data-list-drawer": "1" }, [h("summary", {}, F.zone ? "Shot-by-shot list (selected zone)" : `Shot-by-shot list (all ${tot.n} shots)`),
@@ -272,7 +273,8 @@ export async function teamShots(el, tid, season, where = "team") {
       const S = T[side];
       const lines = T.summary.filter((l) => (side === "for" ? l.rule !== "defence_zone" : l.rule === "defence_zone" || l.rule === "set_piece_reliance"));
       const sumBox = h("div", { class: "callout small", "data-shot-summary": side }, [h("strong", {}, `${T.team}, ${seasonLabel(T.season)}: `),
-        T.summary.length ? h("ul", {}, T.summary.map((l) => h("li", { "data-rule": l.rule, class: lines.includes(l) ? "" : "muted" }, l.text))) : h("span", { "data-rule": "none" }, T.summary_none)]);
+        T.summary.length ? h("ul", {}, T.summary.map((l) => h("li", { "data-rule": l.rule, class: lines.includes(l) ? "" : "muted" }, l.text))) : h("span", { "data-rule": "none" }, T.summary_none),
+        ...(T.summary_rules ? [h("p", { class: "tiny muted", "data-summary-rules": "1", style: "margin:6px 0 0" }, T.summary_rules)] : [])]);
       holder.replaceChildren(sumBox, panel({ unit: "team", side, shots: S.shots, cubeOf: () => T.cube, serverOf: () => S.tables, seasons: T.seasons, season: T.season, labels: T.labels,
         compareOf: () => `all teams, ${seasonLabel(T.season)}`, matches: T.matches, lmatches: T.league_team_matches, pens: () => S.penalties, who: true,
         title: `${T.team} ${side === "for" ? "shots" : "shots against"}`, onSeason: (x) => load(x, side) }));
@@ -351,7 +353,8 @@ export async function leagueShots(el, season) {
         [["for", "For"], ["against", "Against"]].map(([v, t]) => h("option", { value: v, selected: st.side === v }, t)))]),
       h("label", { class: "small" }, ["Measure ", h("select", { "data-shot-filter": "measure", "aria-label": "Measure", onchange: (e) => { st.measure = e.target.value; drawTable(); } },
         [["share", "Share of shots"], ["nps", "npxG per shot"]].map(([v, t]) => h("option", { value: v, selected: st.measure === v }, t)))])]);
-    wrap.replaceChildren(h("p", { class: "small muted" }, "Each team's non-penalty shots by zone (share of its shots, or average chance quality), the share of its goals from set pieces, and its rule-based summary lines."),
+    wrap.replaceChildren(h("p", { class: "small muted" }, "Each team's non-penalty shots by zone (share of its shots, or average chance quality), the share of its goals from set pieces, and its rule-based summary lines." +
+      (D.summary_rules ? ` ${D.summary_rules}` : "")),
       ctl, tableBox, chartBox);
     drawTable(); drawChart();
   };
