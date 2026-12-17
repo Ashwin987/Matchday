@@ -1161,6 +1161,9 @@ box are rare and include crosses or deflections that went in; their conversion i
 - Browser (local): app/screens_v66.py, Arsenal, Man City and West Ham on the team and club pages, direct URL with #shots and reload, 1440 and 390 px,
   Scout and Analyst, plus Haaland's panel: 52 loads, 604/604 checks, 0 console errors, 0 external requests. app/screens_v65.py rerun
   (summary check now against the served lines): 72 loads, 0 problems, 40/40 exact-xG tooltips.
+- Static export (after f30a831, the final commit): dist/ 2,305 files, 74,642,517 bytes, 33,499 responses. General static pass
+  (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. v6.6 pass on the static site: 52 loads,
+  604/604 checks. v6.5 pass on the static site: 72 loads, 0 problems, 40/40 exact-xG tooltips. tests/test_v66.py static test: passed.
 
 ## Known limitations
 
