@@ -1,0 +1,113 @@
+{
+ "name": "Shot zones v1",
+ "version": "shot-zones-v1",
+ "written": "2026-12-17, committed before any zone table, league average or summary line was computed",
+ "public": "Everything is published: zone and situation tables, league averages, summary lines and the shot-by-shot list (match, date, opponent, minute, situation, body part, game state, xG, outcome).",
+ "sources": {
+  "shots": "data/model/xg_shots.parquet (one row per shot, own goals excluded; x, y, body_part, situation, minute, goal, is_penalty)",
+  "xg": "data/model/xg_v1.2/xg_shot_predictions.parquet column xg (model xg-v1.2), read only; shots are non-penalty, so this is npxG",
+  "on_target": "data/positions/shots_on_target.parquet (event_uid list), as used by v6 finishing",
+  "event_type": "data/clean/events_all.parquet type (Goal, SavedShot, MissedShots, ShotOnPost), for the outcome",
+  "matches": "data/clean/matches_all.parquet via src/v6_common.matches() (date, home and away team)",
+  "game_state": "data/game_state/events_state.parquet: home_state / away_state at the shot event (score before the event)",
+  "position_group": "app/data/v2/positions_metrics.parquet group (positions v2) of the player's row with the most minutes in that season",
+  "seasons": "2024-25, 2025-26 and 2026-27 rounds 1-10 (the 100 matches in the data; nothing after round 10 is used)"
+ },
+ "coordinates": {
+  "conversion": "Source coordinates are Opta 0-100 in the shooting team's frame; src/parse.py converts them to metres on a 105 x 68 pitch: x_m = x x 1.05, y_m = y x 0.68. The shooting team attacks toward x = 105; the goal centre is (105, 34). y_m < 34 is the right side and y_m > 34 the left side, from the shooting team's view (Opta y = 0 is the attacking team's right touchline).",
+  "pitch_m": [105, 68],
+  "goal_line_x": 105,
+  "centre_y": 34,
+  "depth": "d = 105 - x (metres from the goal line)",
+  "width": "w = |y - 34| (metres from the centre line of the pitch)",
+  "six_yard_box": "d <= 5.5 and w <= 9.16",
+  "penalty_area": "d <= 16.5 and w <= 20.16",
+  "boundaries": "inclusive: a shot exactly on a line belongs to the inner (box-side / goal-side) zone"
+ },
+ "zones": [
+  {"id": "six_yard", "label": "Six-yard box", "rule": "d <= 5.5 and w <= 9.16"},
+  {"id": "central_box", "label": "Central box", "rule": "inside the penalty area (d <= 16.5 and w <= 20.16), within the six-yard box's width (w <= 9.16), not in the six-yard box"},
+  {"id": "left_box", "label": "Left box", "rule": "inside the penalty area, w > 9.16, y > 34 (left from the shooting team's view)"},
+  {"id": "right_box", "label": "Right box", "rule": "inside the penalty area, w > 9.16, y < 34 (right from the shooting team's view)"},
+  {"id": "edge_central", "label": "Edge central", "rule": "outside the penalty area, within the box's width (w <= 20.16), d <= 25"},
+  {"id": "outside_central", "label": "Outside central", "rule": "outside the penalty area, within the box's width (w <= 20.16), d > 25 (includes the rare shot from the shooter's own half)"},
+  {"id": "outside_wide", "label": "Outside wide", "rule": "w > 20.16, any distance"}
+ ],
+ "penalties": "Excluded from maps, zones, situations, tables and summaries; shown as a separate count (penalties taken, scored) per player-season and team-season.",
+ "situations": {
+  "source": "data/model/xg_shots.parquet situation (the labels v6 set pieces uses; src/v6_setpieces.py SP_SIT = corner, other set piece, direct free kick)",
+  "categories": [
+   {"id": "open_play", "label": "Open play", "from": ["open play"]},
+   {"id": "counter", "label": "Counter", "from": ["fast break"], "note": "available: the source tags fast breaks (Opta FastBreak); xg_shots maps it to 'fast break'"},
+   {"id": "set_piece", "label": "Set piece", "from": ["corner", "other set piece"], "note": "corners, indirect free kicks and throw-ins into the box (v6 set-piece identification)"},
+   {"id": "direct_fk", "label": "Direct free kick", "from": ["direct free kick"]}
+  ],
+  "set_piece_share": "for 'share of npxG / goals from set pieces' both set_piece and direct_fk count as set pieces (as in v6)"
+ },
+ "body_part": {"foot": ["right foot", "left foot"], "header": ["head"], "other": ["other"], "filter": "All / Foot / Header / Other"},
+ "game_state": {"rule": "the shooting team's state just before the shot: winning, drawing or losing (events_state home_state / away_state)", "filter": "All / Winning / Drawing / Losing"},
+ "outcome": {
+  "goal": "goal = 1",
+  "saved": "on target (shots_on_target list) and not a goal",
+  "post": "event type ShotOnPost and not a goal",
+  "blocked": "event type SavedShot, not on target",
+  "off_target": "everything else (MissedShots)"
+ },
+ "measures": {
+  "shots": "count of non-penalty shots",
+  "goals": "non-penalty goals",
+  "npxg": "sum of xg-v1.2 over the shots",
+  "npxg_per_shot": "npxg / shots",
+  "conversion_raw": "goals / shots (%), labelled 'noisy over a season'",
+  "conversion_shrunk": "(goals + k x league zone conversion) / (shots + k), k = 30 shots (%), labelled 'noisy over a season'",
+  "share_of_shots": "zone shots / all non-penalty shots of the unit (%)",
+  "share_of_goals": "zone goals / all non-penalty goals of the unit (%); not shown when the unit has no goals",
+  "shots_per_match": "teams only: zone shots / team matches in the season"
+ },
+ "shrinkage_k_shots": 30,
+ "league_average": {
+  "players": "same season, same position group (positions v2), pooled over every shot by players of that group: npxg_per_shot = sum npxg / sum shots, conversion = sum goals / sum shots, shares = group zone shots / group shots. Players with no positions v2 group that season are compared with all players.",
+  "teams": "same season, all teams, pooled: npxg_per_shot and conversion pooled over every shot; shares pooled; shots per match = league zone shots / (2 x matches) (per team-match). For 'against' the league average is the same as for 'for' (every shot is one team's for and the other's against).",
+  "difference": "team (or player) value minus league average"
+ },
+ "bootstrap": {
+  "applies_to": "team-season values (for and against): every zone and zone x situation measure, and the set-piece shares",
+  "method": "resample the team's league matches in that season with replacement, 2000 replicates, seed 65; recompute the team value from the resampled matches; the league average is held fixed",
+  "range": "90% range = 5th and 95th percentiles of (team value - league average)",
+  "clear": "the 90% range excludes zero (5th percentile > 0 or 95th percentile < 0); a replicate with no shots (or goals) in the denominator is dropped for that ratio",
+  "filters": "ranges are shown for the full-season view only; filtered views show the counts and league averages for the same filter without a range"
+ },
+ "summary_rules": {
+  "max_lines": 4,
+  "order": ["attack_zone", "goals_source", "defence_zone", "set_piece_reliance"],
+  "attack_zone": {
+   "measure": "npxg_per_shot by zone, shots for",
+   "eligible": "zones with at least 10 team shots where the difference from the league is clearly positive",
+   "pick": "the largest team / league ratio",
+   "template": "Most dangerous zone: {zone}, {team} npxG per shot vs league {league}"
+  },
+  "goals_source": {
+   "measure": "share of non-penalty goals by zone x situation cell, shots for",
+   "eligible": "cells with at least 3 team goals where the difference in share from the league is clearly positive",
+   "pick": "the largest difference",
+   "template": "Scores {team}% of its non-penalty goals from {zone} {situation}, vs league {league}%"
+  },
+  "defence_zone": {
+   "measure": "shots against per match by zone",
+   "eligible": "zones where the difference from the league is clear (either sign)",
+   "pick": "the largest |log(team / league)|",
+   "template_low": "Concedes few shots from the {zone}: {team} per match vs league {league}",
+   "template_high": "Concedes many shots from the {zone}: {team} per match vs league {league}"
+  },
+  "set_piece_reliance": {
+   "measure": "share of npxG from set pieces (set piece + direct free kick), for and against",
+   "eligible": "shown when the 'for' share or the 'against' share differs clearly from the league; only the clear part(s) are written, joined by '; '",
+   "template_for": "{team}% of its npxG comes from set pieces vs league {league}%",
+   "template_against": "{team}% of the npxG it concedes comes from set pieces vs league {league}%",
+   "prefix": "Set pieces: "
+  },
+  "none": "No zone stands out from the league average this season.",
+  "rounding": "npxG per shot to 2 decimals, shots per match to 1 decimal, shares to whole percent; when team and league would print the same, one more decimal is used",
+  "zone_words": "zone labels in lower case in sentences (six-yard box, central box, left box, right box, edge central area, outside central area, outside wide area); situation words: open play, counters, set pieces, direct free kicks (e.g. 'six-yard-box set pieces' is written 'six-yard box set pieces')"
+ }
+}
