@@ -1,0 +1,8 @@
+{
+ "sha256": {
+  "config/shot_zones_amendment_1.json": "822dc780110a7ea003bb3a16fee5fddd594df6ac28fcdd4d4df17af4324b982a"
+ },
+ "amendment_settings_hash": {
+  "config/shot_zones_amendment_1.json [amendment]": "72b3ba7470d9d08dade0ed0454d9cb5b7c5c01e9a59b6ae7e307ced284885c2d"
+ }
+}

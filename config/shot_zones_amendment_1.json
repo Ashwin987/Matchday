@@ -1,0 +1,41 @@
+{
+ "amendment": {
+  "name": "Shot zones amendment 1: summary-line thresholds (post-hoc)",
+  "version": "shot-zones-v1-amendment-1",
+  "written": "2026-12-17",
+  "amends": "config/shot_zones_v1.json",
+  "amends_file_hash": "00ade297eab7a7eb791dbe5833846adbf272d5d384101ab6f6a537022fed6117",
+  "status": "POST-HOC: written after the v6.5 summary lines were computed, seen and published; committed before the amended lines were computed. Nothing else in config/shot_zones_v1.json changes: zones, situations, measures, league averages, bootstrap ranges and xG are as in v6.5.",
+  "reason": "v6.5 produced trivial lines. Its rules required a clear 90% bootstrap range but no minimum sample for the defence and set-piece rules and no minimum size of difference, so a zone with almost no shots could produce a line (e.g. Arsenal 2025-26: 'Concedes few shots from the outside wide area: 0.0 per match vs league 0.1'), and one- or two-shot zones get degenerate ranges.",
+  "kept": "The v6.5 outputs are kept unchanged (app/data/v65); the v6.5 lines are saved for the record in reports/v6_6/summary_lines_v65.json and reported next to the amended lines.",
+  "rule": {
+   "applies_to": "eligibility. A candidate (zone, cell or set-piece part) is eligible only if it passes the v6.5 rule AND condition (a) AND condition (b). The v6.5 pick (largest ratio / largest difference / largest |log ratio|), the order and the 4-line maximum are then applied to the eligible candidates only. A rule with no eligible candidate writes no line; a team-season with no line shows the v6.5 'none' text.",
+   "a_min_shots": {
+    "n": 30,
+    "attack_zone": "the team's shots in that zone (for) >= 30",
+    "goals_source": "the team's shots in that zone x situation cell (for) >= 30",
+    "defence_zone_many": "the team's shots against in that zone >= 30",
+    "defence_zone_few": "'few shots conceded' lines: league shots per team-match in that zone x the team's matches >= 30 (the shots the league rate would give)",
+    "set_piece_reliance": "each part (for, against) separately: the team's set-piece shots (set piece + direct free kick) on that side >= 30; when the team's share is below the league's, league set-piece share of shots x the team's shots on that side >= 30"
+   },
+   "b_meaningful_difference": {
+    "relative": "|team - league| / league >= 0.20, for every line",
+    "npxg_per_shot": "attack_zone: team - league >= 0.02 npxG per shot",
+    "shots_per_match": "defence_zone: |team - league| >= 0.3 shots per match",
+    "share": "goals_source and set_piece_reliance: |team - league| >= 5 percentage points"
+   },
+   "values": "conditions use unrounded values; text, rounding and templates are those of v6.5"
+  },
+  "outside_wide_check": {
+   "what": "descriptive: every non-penalty outside-wide goal with its event qualifiers; xG and zones unchanged",
+   "classes": {
+    "direct_corner": "the shot carries DirectCorner (scored straight from a corner kick: a cross that went in)",
+    "deflection": "the shot carries a deflection qualifier (any qualifier type containing 'Deflect'); the shot qualifier vocabulary is listed so an absent tag is visible",
+    "deep_wide": "not a direct corner, and the shot carries OutOfBoxDeepLeft or OutOfBoxDeepRight (near the byline, where a cross can go in): a possible cross, not confirmed by the data",
+    "assist_cross": "the related event (RelatedEventId = team_event_id of the same team and match) carries Cross: the shot followed a cross (reported, not counted as a cross that went in)"
+   },
+   "note_under_zone_table": "Goals from wide areas outside the box are rare and include crosses or deflections that went in; their conversion is not a reliable skill signal."
+  }
+ },
+ "settings_sha256": "72b3ba7470d9d08dade0ed0454d9cb5b7c5c01e9a59b6ae7e307ced284885c2d"
+}
