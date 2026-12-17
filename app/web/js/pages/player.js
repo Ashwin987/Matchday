@@ -7,6 +7,7 @@ import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
 import { allMeasures, clubValues, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
 import { whySection } from "./shortlist.js";
+import { playerShots } from "./shots.js";
 import { finishingPanel, lowblockPanel, pressurePanel, setPiecesTab, tacticFitSection, v6player } from "./v6.js";
 const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
@@ -113,6 +114,7 @@ async function overview(el, P, M) {
   const secs = P.sections.map((s) => (s.id === "risk_reward" ? riskReward(s, P) : sectionCard(s)));
   if (secs.length) el.append(...nn(h("div", { class: "grid2", style: "margin-top:16px;align-items:start" }, secs)));
   try { const V = await v6player(P.player_id, P.season); el.append(...nn(finishingPanel(V), pressurePanel(V), lowblockPanel(V))); } catch (e) { /* no v6 data */ }   // v6
+  try { await playerShots(el, P.player_id, P.season); } catch (e) { /* no v6.5 data */ }   // v6.5: Shots panel (every player with 1+ non-penalty shot)
   if (!analyst()) el.append(...nn(h("p", { class: "tiny muted", style: "margin-top:12px" }, "Scout view hides measures that repeat poorly from one half of a season to the other (reliability below 0.4). Switch to Analyst view to see them, with exact values and ranges.")));
   if (analyst()) { try { el.append(...nn(gameStatePanel(await get(`/v4/player-gs/${P.player_id}?season=${encodeURIComponent(P.season)}`)))); } catch (e) { /* no v4 data */ } }
 }

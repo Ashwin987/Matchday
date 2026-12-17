@@ -209,6 +209,31 @@ def ch_v6(doc, P):
           "before any band, list or score was computed and the weights were not tuned. It is a recommendation tool, not a model with a test: it reuses "
           "club value, tactic fit, the key measures and the market file unchanged, and it does not predict how a signing will perform.")
 
+    doc.sec("Shot maps and shot zones", "v65")
+    sz, tc, lg = J(P, "config/shot_zones_v1.json"), J(P, "app/data/v65/totals_check.json"), J(P, "app/data/v65/league.json")
+    doc.p("Every player page with at least one non-penalty shot, and every team page and club page, now has a Shots section: each shot on a pitch "
+          "(circle area = its xG from xg-v1.2, read and never changed), seven zones coloured by npxG per shot against the league average for the zone, "
+          "a zone table, a situation split and a shot-by-shot list. Teams have a tab for shots for and one for shots against. Zones are drawn from the shot's "
+          f"location on a {sz('coordinates/pitch_m/0', 'int')} × {sz('coordinates/pitch_m/1', 'int')} m pitch: six-yard box, central box (the rest of the "
+          "box within the six-yard box's width), left and right box, edge central (outside the box, within its width, up to twenty-five metres out), "
+          "outside central and outside wide. Situations are open play, counter (the source's fast-break tag), set piece (the v6 set-piece identification) and "
+          f"direct free kick. Penalties ({tc('n_penalties', 'int')}) are counted separately. The rules, including those for the summary lines, were "
+          "committed before any table was computed.")
+    doc.p(f"The {tc('n_shots', 'int')} non-penalty shots add up exactly to the saved totals: per player-season against xg-v1.2 "
+          f"({tc('players_vs_xg_v12_player_season/matched', 'int')} player-seasons), per player against v6 finishing, per team-season against v6 finishing "
+          f"and xg-v1.2 ({tc('teams_vs_v6_finishing/team_seasons', 'int')} team-seasons) and per team-match for and against "
+          f"({tc('team_matches_vs_xg_v12/team_matches', 'int')} team-matches); summed over all teams, shots against equal shots for. In 2025-26 the league "
+          f"averaged {lg('league/2025-26/teams/total/npxg_per_shot', '.3f')} npxG per shot, {lg('league/2025-26/teams/zones/six_yard/npxg_per_shot', '.3f')} "
+          f"from the six-yard box and {lg('league/2025-26/teams/zones/central_box/npxg_per_shot', '.3f')} from the central box; "
+          f"{lg('league/2025-26/teams/set_piece/npxg_share', '.0f')}% of npxG came from set pieces and direct free kicks.")
+    doc.p(f"Conversion is shown raw and shrunk toward the league zone rate with {sz('shrinkage_k_shots', 'int')} shots of prior weight, and labelled noisy. "
+          "Team values carry a 90% range from resampling the team's matches (2,000 resamples, league held fixed). Up to four summary lines per team-season "
+          "(most dangerous zone, main source of goals, defence by zone, set-piece reliance) appear only when that range excludes zero: "
+          f"{tc('summary_lines/lines_total', 'int')} lines over {tc('summary_lines/team_seasons', 'int')} team-seasons, "
+          f"{tc('summary_lines/with_no_line', 'int')} with none. Applied as written, the defence rule can pick a zone where a team faces almost no shots "
+          "(for example, few shots from the outside wide area), because a team with no such shots has a range that excludes zero. This is a description, not a "
+          "model test; zones come from event locations only, without defender or keeper positions.")
+
     doc.sec("Limitations", "v6-limits")
     doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",
             "PSxG v2's own model test is pending, so shot execution carries that label.",

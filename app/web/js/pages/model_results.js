@@ -203,7 +203,10 @@ export async function render(el) {
   const D0 = await get("/v3/models");
   let V6 = null;
   try { V6 = await get("/v6/models"); } catch (e) { V6 = null; }   // v6: six more cards and glossary terms (app/v6.py)
-  const D = V6 ? { ...D0, cards: [...D0.cards, ...V6.cards], glossary: [...D0.glossary, ...V6.glossary] } : D0;
+  let V65 = null;
+  try { V65 = await get("/v65/models"); } catch (e) { V65 = null; }   // v6.5: "Shot maps and zones" card and glossary terms (app/v65.py)
+  const D1 = V6 ? { ...D0, cards: [...D0.cards, ...V6.cards], glossary: [...D0.glossary, ...V6.glossary] } : D0;
+  const D = V65 ? { ...D1, cards: [...D1.cards, ...V65.cards], glossary: [...D1.glossary, ...V65.glossary] } : D1;
   const A = analyst();
   el.append(h("div", { class: "kicker" }, "Models"), h("h1", {}, "Model results"),
     h("p", { class: "muted" }, A

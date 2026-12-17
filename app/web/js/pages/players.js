@@ -116,11 +116,7 @@ export function mapsView(P) {
     out.push(fig("map-turnovers", "Turnovers", `${M.turnovers.length} turnovers`, "Failed passes, failed take-ons, dispossessions and miscontrols.", c));
   }
   if (["AM", "W", "ST"].includes(g)) {
-    const a = pitchSvg();
-    dots(a, M.shots, { r: (p) => 0.6 + 3.2 * Math.sqrt(p.xg || 0), fill: (p) => (p.goal ? "var(--good)" : "none"), stroke: (p) => (p.goal ? "var(--good)" : "var(--c1)"), op: 0.85,
-      tipf: (p) => ({ what: p.goal ? "Goal" : "Shot", rows: [["xG", fmt(p.xg, 2)], ["Outcome", p.goal ? "goal" : "no goal"], ...where(p)] }), series: (p) => (p.goal ? "goal" : "no goal") });
-    const np = M.shots.length, xg = M.shots.reduce((t, p) => t + (p.xg || 0), 0), gl = M.shots.filter((p) => p.goal).length;
-    out.push(fig("map-shots", "Shot map (non-penalty)", `circle area = xG; ${np} shots, ${fmt(xg, 1)} xG, ${gl} goals`, "Bigger circles are better chances; filled = goal.", a, legend([["var(--good)", "goal"], ["var(--c1)", "no goal"]])));
+    // v6.5: the shot map moved to the Shots panel on Overview (every position, zones, filters); this drawer keeps its other maps
     const holder = h("div");
     const tabs = h("div", { class: "controls", role: "tablist" });
     const show = (kind) => {

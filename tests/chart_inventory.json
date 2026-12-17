@@ -174,12 +174,30 @@
    "view": "any"
   },
   {
-   "id": "map-shots",
-   "file": "app/web/js/pages/players.js",
-   "page": "Player: All measures (maps)",
-   "path": "/player/367185/details?season=2025-26",
-   "type": "pitch (shot map)",
-   "sel": "[data-fig=\"map-shots\"]",
+   "id": "shot-map-player",
+   "file": "app/web/js/pages/shots.js",
+   "page": "Player: Overview (Shots panel, v6.5)",
+   "path": "/player/367185/overview?season=2025-26",
+   "type": "pitch (shot map with zones)",
+   "sel": "[data-fig=\"shot-map-player\"]",
+   "view": "any"
+  },
+  {
+   "id": "shot-map-for",
+   "file": "app/web/js/pages/shots.js",
+   "page": "Teams & styles: team page (Shots for, v6.5)",
+   "path": "/styles/team/13?season=2025-26",
+   "type": "pitch (shot map with zones)",
+   "sel": "[data-fig=\"shot-map-for\"]",
+   "view": "any"
+  },
+  {
+   "id": "goals-source",
+   "file": "app/web/js/pages/shots.js",
+   "page": "Teams & styles: league shot zones (v6.5)",
+   "path": "/styles",
+   "type": "stacked bars",
+   "sel": "[data-fig=\"goals-source\"]",
    "view": "any"
   },
   {

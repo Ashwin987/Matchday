@@ -495,3 +495,18 @@ main table tbody tr:hover, main table tbody tr:focus-within { background: color-
 .whyblk ul { margin: 0; padding-left: 18px; }
 .slsec { margin-top: 18px; }
 table.sltable td, table.sltable th { white-space: nowrap; }
+/* v6.5: shot maps and shot zones */
+.shotpitch .shot { transition: opacity .15s; pointer-events: all; }   /* a missed (hollow) shot is hoverable across its whole circle */
+.shotpitch .shot.dim { opacity: .12; }
+.shotpitch .szone { cursor: pointer; }
+.shotpitch .szone.on { stroke: var(--gold); stroke-width: .7; }
+.shotpitch .zlab { font-size: 2.3px; fill: var(--text); paint-order: stroke; stroke: var(--pitch); stroke-width: .7px; font-weight: 600; }
+.zscale { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 6px; color: var(--muted); }
+.zscale .zs { display: inline-flex; align-items: center; gap: 4px; }
+.zscale i { width: 12px; height: 12px; display: inline-block; border-radius: 2px; }
+table.stable tr.on { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+table.stable td, table.stable th { white-space: nowrap; }
+table.stable tr[data-zone] { cursor: pointer; }
+table[data-shot-table="league"] tr.sumrow td { white-space: normal; padding-top: 0; border-top: 0; }
+table[data-shot-table="league"] tr[data-team] th, table[data-shot-table="league"] tr[data-team] td { border-bottom: 0; }
+.shotpanel [role="tablist"] button[aria-selected="true"], #shots [role="tablist"] button[aria-selected="true"] { border-color: var(--gold); color: var(--gold); }

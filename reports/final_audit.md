@@ -1024,6 +1024,87 @@ Not possible: Burnley's hidden gem (Burnley is not in the 2026-27 league).
 - src/final_audit_hashes.py: registered rules 31/31, amendments 5/5, outputs 1307/1307, references 22/22; the same 17 known input-snapshot
   mismatches as before (files rewritten by earlier versions).
 
+## v6.5: shot maps and shot zones for players and teams (for and against)
+
+### Config (committed alone before any table was computed: 7d180e2)
+
+| File | sha256 |
+|---|---|
+| config/shot_zones_v1.json | 00ade297eab7a7eb791dbe5833846adbf272d5d384101ab6f6a537022fed6117 |
+
+Recorded in config/v6_5_config_hashes.json (hash of the file with LF line endings); app/build_data_v65.py stops if it changes and
+tests/test_v65.py checks it. Coordinates: src/parse.py converts Opta 0-100 to metres, x × 1.05 and y × 0.68 on 105 × 68, shooting team attacking
+toward x = 105; y > 34 is the shooter's left. Seven zones (six-yard box, central box, left box, right box, edge central up to 25 m, outside
+central, outside wide), inclusive boundaries go to the inner zone. Situations: open play, counter (the source's fast-break tag: available, so
+kept), set piece (corner, indirect free kick, throw-in into the box: the v6 set-piece labels), direct free kick. Penalties are counted
+separately. xG is xg-v1.2, read only. No frozen file or model output was changed.
+
+### Data (app/build_data_v65.py → app/data/v65/, git-ignored)
+
+- 21,890 non-penalty shots (2024-25, 2025-26, 2026-27 rounds 1-10 = the 100 matches in the data), 196 penalties counted separately.
+- Totals equal the existing totals exactly (largest difference < 1e-13): 1,267 player-seasons vs xg-v1.2 player_season_xg (npxG and goals);
+  702 players vs v6 finishing (development seasons and 2026-27); 60 team-seasons vs v6 finishing (shots, goals, npxG) and vs xg-v1.2
+  team_season_xg; 1,720 team-matches vs xg-v1.2 team_match_xg (npxG for and against). Shots against summed over teams = shots for = 21,890.
+- Per player-season (all positions; league = same positions v2 group, same season) and per team-season for and against (league = all teams):
+  zone, situation and zone × situation tables with shots, goals, npxG, npxG per shot, conversion raw and shrunk (k = 30), shares of shots and
+  goals and the league values; team values carry 90% match-bootstrap ranges (2,000 resamples, league held fixed).
+- Summary lines (rules from the config): 111 lines over 60 team-seasons; 2 team-seasons show "No zone stands out from the league average this
+  season." By rule: defence by zone 49, set-piece reliance 28, most dangerous zone 19, goals source 15.
+
+### What changed in the app
+
+- Player page, Overview: a "Shots" panel for every player with 1+ non-penalty shot (all positions): pitch with every shot (area = xG, filled =
+  goal, outline colour = body part), zone grid coloured by npxG per shot vs the league zone average (diverging, labelled scale), zone table,
+  situation split, filters (season, situation, foot / header, game state), tooltips with exact xG, outcome, zone, situation, body part, match,
+  opponent and minute; clicking a zone highlights its shots and opens its sortable shot-by-shot list. The AM/W/ST shot map left the "Maps: where
+  he acts" drawer, which keeps its other maps.
+- Team page (Teams & styles) and club page: a "Shots" section with "Shots for" and "Shots against" tabs (same panel, plus the zone × situation
+  table and the rule-based summary lines at the top; Analyst view adds the 90% ranges).
+- Teams & styles: league view "Shot zones" (sortable table of every team's zone profile for or against, share of shots or npxG per shot, box
+  share, goals from set pieces, summary lines) and the chart "Where each team's goals come from" (stacked by zone or situation; tooltips; click
+  opens the team's Shots section).
+- Players table: optional "shot-zone columns" (Box shot share, npxG per shot in the central box) for AM, W and ST.
+- /models: card "Shot maps and zones"; glossary: shot zone, npxG per shot, conversion (noisy), shots against. Technical report: section
+  "Shot maps and shot zones".
+- New code: app/build_data_v65.py, app/v65.py (endpoints /api/v65/player, /team, /league, /players-cols, /models), app/web/js/pages/shots.js,
+  app/checks_v65.py (Part 4), app/screens_v65.py (browser pass), tests/test_v65.py; static export rules for /v65/player (p bundle) and
+  /v65/team (c bundle).
+
+### Sense checks (Part 4)
+
+reports/v6_5_sense_checks.md: zone and situation tables for Haaland, Saka, Bruno Fernandes, Senesi and Rice; Arsenal (for and against), Man City
+(for), West Ham and Burnley (18th and 19th, for and against) with their summary lines; league zone averages for each season; the share of
+non-penalty goals from six-yard-box set pieces for top-half vs bottom-half teams (2024-25 8.6% vs 7.8%, 2025-26 13.0% vs 14.4%, 2026-27 10.7% vs
+9.6%).
+
+Worth a look (rules applied as written):
+- The defence rule has no minimum count, and a team with no (or almost no) shots against in a rare zone has a bootstrap range that excludes zero,
+  so it can be picked: Arsenal 2025-26 "Concedes few shots from the outside wide area: 0.0 per match vs league 0.1".
+- Zones with one or two shots get degenerate ranges (e.g. Man City 2025-26 outside wide, 1 shot); the 10-shot minimum keeps them out of the
+  "most dangerous zone" line, and the goals-source rule needs 3 goals.
+- Outside-wide shots convert well above their xG in every season (10-17% against about 0.03 npxG per shot, about 1% of shots); a small sample,
+  possibly including crosses that went in.
+
+### Checks
+
+- tests/test_v65.py: 50 passed (config hash; 27 hand-checked boundary coordinates; zone of every shot from its coordinates; 3 hand-checked
+  situations with their source qualifiers: Semenyo's counter v Liverpool, Szoboszlai's direct free kick v Arsenal, Muniz after a corner v
+  Brighton; no penalties and v6 situation labels; xG equals xg-v1.2 exactly; totals vs xg-v1.2 and v6 finishing; zone, situation and cell sums;
+  for = against of the opponents match by match; league averages; shrinkage; the browser's own aggregation code run in node against pandas for 5
+  filter combinations; every summary line recomputed from its rule and table; ranges; API text without raw keys or empty values; /models card and
+  glossary; pages wired; static rules; the shot list in the static build; the browser checks).
+- Full suite from a fresh process: 903 passed, 0 failed (reports/final_audit/pytest_v65.txt). A first full run had 1 failure,
+  test_v63::test_static_interactivity_every_public_chart, because its saved static results predated the updated chart inventory; dist/ was
+  exported from the working tree and app/screens_v63.py --dist rerun (67/67 public charts pass), then the suite was rerun in full.
+- Older test data changed: tests/chart_inventory.json (the "map-shots" entry replaced by the v6.5 charts shot-map-player, shot-map-for and
+  goals-source). No older test function changed.
+- Browser pass (app/screens_v65.py, local, 1440 and 390 px, Scout and Analyst): 72 checks, 0 problems, 0 console errors, 0 external requests;
+  44 tooltips, of which 40 on shots, all showing the exact xg-v1.2 value; zone tables equal the saved tables; filters give the counted subsets;
+  zone clicks list exactly the zone's shots; direct load and reload; 48 screenshots in reports/app_screens/v6_5/. v6.3 chart pass (local): 71/71
+  charts interactive, 0 problems.
+- src/final_audit_hashes.py before and after v6.5: registered rules 31/31, amendments 5/5, outputs 1307/1307, references 22/22; the same 17 known
+  input-snapshot mismatches (identical summaries).
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.

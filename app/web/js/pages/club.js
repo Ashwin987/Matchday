@@ -4,6 +4,7 @@ import { h, s, figure, bars, intervals } from "../svg.js";
 import { analyst, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, sg, verdictChip, view } from "../ui.js";
 import { teamV6 } from "./v6.js";
 import { renderShortlist } from "./shortlist.js";
+import { teamShots } from "./shots.js";
 
 // CLUB: band, one-sentence summary, XI board, "If <MVP> left", where to strengthen (bargains, hidden gems, most points added), rest defence.
 const SPOT = { GK: [[50, 91]], FB: [[13, 70], [87, 70]], CB: [[35, 77], [65, 77]], "DM/CM": [[34, 56], [66, 56]], W: [[14, 30], [86, 30]], AM: [[50, 36]], ST: [[50, 12]] };
@@ -85,6 +86,7 @@ export async function render(el, [tid, sub], params) {
     ...(BU && BU.available ? [h("p", { style: "margin-top:12px" }, h("a", { class: "btn-outline", href: BU.shortlist_href, "data-shortlist": "1" }, "Full shortlist →"))] : []));
   // v6: set pieces and the three named tactics
   try { const box = h("div", { id: "setpieces" }); await teamV6(box, tid, C.season, ["setpieces", "tactics"]); if (box.childNodes.length) { el.append(sectionTitle("Set pieces and tactics", "Set pieces · tactic fit"), box); if (location.hash === "#setpieces") setTimeout(() => box.scrollIntoView({ block: "start" }), 50); } } catch (e) { /* no v6 data */ }
+  try { await teamShots(el, tid, C.season, "club"); } catch (e) { /* no v6.5 data */ }   // v6.5: Shots for / against
   // rest defence
   if (C.rest_defence) {
     const R = C.rest_defence;

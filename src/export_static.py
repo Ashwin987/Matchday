@@ -87,7 +87,8 @@ PATH_RULES = [(re.compile(r"^/v3/player/(\d+)/details$"), "pd"), (re.compile(r"^
               (re.compile(r"^/players/(\d+)/scouting$"), "p"), (re.compile(r"^/highlights/(\d+)$"), "h"),
               (re.compile(r"^/v3/club/(\d+)$"), "c"), (re.compile(r"^/v4/team/(\d+)$"), "c"),
               (re.compile(r"^/v6/player/(\d+)$"), "p"), (re.compile(r"^/v6/team/(\d+)$"), "c"),                  # v6
-              (re.compile(r"^/v64/shortlist/(\d+)$"), "c"), (re.compile(r"^/v64/why/(\d+)$"), "p")]          # v6.4
+              (re.compile(r"^/v64/shortlist/(\d+)$"), "c"), (re.compile(r"^/v64/why/(\d+)$"), "p"),          # v6.4
+              (re.compile(r"^/v65/player/(\d+)$"), "p"), (re.compile(r"^/v65/team/(\d+)$"), "c")]           # v6.5
 QUERY_RULES = {"/v3/departure": ("player", "p"), "/v3/simulate": ("player", "s"), "/v3/cards": ("team_id", "c"), "/matches": ("team", "c")}
 
 
@@ -314,6 +315,24 @@ def v64_index():
                 V64_CLUBS.setdefault(int(x["player_id"]), []).append(int(tid))
 
 
+V65_PLAYERS: set = set()                                               # v6.5: players with 1+ non-penalty shot
+V65_TEAMS: dict = {}                                                   # v6.5: team id -> seasons with shot data
+
+
+def v65_index():
+    try:
+        import v65
+    except Exception:                                                  # noqa: BLE001
+        return
+    D = v65.data()
+    if D is None:
+        return
+    V65_PLAYERS.update(int(k) for k in D["P"])
+    for k in D["T"]:
+        se, tid = k.split("|")
+        V65_TEAMS.setdefault(int(tid), []).append(se)
+
+
 def player_ids(api: Api) -> list[int]:
     srv = api.server
     import v33
@@ -354,12 +373,16 @@ def player_urls(api: Api, pid: int, par_units: list) -> tuple[list, list, list]:
         p.append(f"/v3/departure?player={pid}&season={enc(s)}&team_id={tid}")
     p += [f"/v42/contract/{pid}", f"/v33/club-values/{pid}", f"/players/{pid}/scouting"]
     p += [f"/v64/why/{pid}?for={tid}&view={v}" for tid in V64_CLUBS.get(pid, []) for v in VIEWS]   # v6.4: every recommended player x club
+    if pid in V65_PLAYERS:
+        p.append(f"/v65/player/{pid}")                                # v6.5: Shots panel (every shot, all seasons)
     return p, pd_, h
 
 
 def global_urls(api: Api) -> list[str]:
     u = ["/v3/meta", "/v3/about", "/v3/home", "/v3/hub", "/v3/sim-options", "/v3/results", "/v3/models", "/findings", "/teams", "/movers",
          "/models", "/v4/styles", "/v4/managers", "/v3/bargains", "/v3/bargains?wages=0", "/v6/models"]
+    if V65_TEAMS:
+        u += ["/v65/models", "/v65/league"] + [f"/v65/league?season={s}" for s in SEASONS] + [f"/v65/players-cols?season={s}" for s in SEASONS]   # v6.5
     for s in SEASONS:
         u += [f"/v6/setpieces?season={s}", f"/clubs?season={s}", f"/value?season={s}&limit=1000", f"/value?season={s}&limit=400", f"/transfer-room?season={s}",
               f"/v3/transfer?season={s}", f"/v6/lists?season={s}"]
@@ -387,6 +410,7 @@ def club_urls(tid: int) -> list[str]:
     u += [f"/matches?team={tid}&season={s}" for s in SEASONS]
     if tid in V64_TEAMS:
         u += [f"/v64/shortlist/{tid}?view={v}" for v in VIEWS]          # v6.4: the club's Full shortlist
+    u += [f"/v65/team/{tid}?season={s}" for s in V65_TEAMS.get(tid, [])]  # v6.5: Shots for / against per season
     return u
 
 
@@ -452,6 +476,7 @@ def main(argv=None):
     t0 = time.time()
     api, out = Api(), Out(dist)
     v64_index()                                                        # v6.4: shortlists and why-recommended sections to export
+    v65_index()                                                        # v6.5: shot maps for players and teams
     copy_static(dist, out, api)
     collect(api, out, global_urls(api))
     for tid in [-1] + team_ids(api):

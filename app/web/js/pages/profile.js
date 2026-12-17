@@ -155,7 +155,7 @@ export async function playersTable(el, params) {
   const M = await meta();
   const st = { group: params.get("group") || "DM/CM", season: params.get("season") || "2025-26", age_min: params.get("age_min") || "", age_max: params.get("age_max") || "",
     sort: params.get("sort") || "par", dir: params.get("dir") || "desc", all: params.get("all") === "1", min900: params.get("min900") !== "0",
-    view6: params.get("view6") || "", tactic: params.get("tactic") || "" };   // v6: "Set-piece specialists" / "Low-block midfielders" views, "Fits tactic" filter
+    view6: params.get("view6") || "", tactic: params.get("tactic") || "", shotz: params.get("shotz") === "1" };   // v6.5: optional shot-zone columns (AM/W/ST)   // v6: "Set-piece specialists" / "Low-block midfielders" views, "Fits tactic" filter
   const holder = h("div");
   const count = h("span", { class: "small muted", "aria-live": "polite" });
   const draw = async () => {
@@ -182,6 +182,15 @@ export async function playersTable(el, params) {
         ex.push({ key: `fin:${c.key}`, label: c.label, noisy: c.status === "noisy", v: (r) => (x6(r).fin || {})[c.key] ?? null, t: (r) => fmt((x6(r).fin || {})[c.key], c.key === "npxg_per_shot" ? 3 : c.key === "execution" ? 3 : 1) });
       if (st.tactic && st.group !== "GK") ex.push({ key: `fit:${st.tactic}`, label: `Fit: ${(L6.meta.tactics.find((t) => t.key === st.tactic) || {}).label}`, v: (r) => ((x6(r).fit || {})[st.tactic] || {}).fit ?? null, t: (r) => fmt(((x6(r).fit || {})[st.tactic] || {}).fit, 0) });
     }
+    if (st.shotz && ["AM", "W", "ST"].includes(st.group)) {             // v6.5: Box shot share, npxG per shot in the central box (app/v65.py)
+      try {
+        const Z = await get(`/v65/players-cols?season=${encodeURIComponent(st.season)}`);
+        const zr = (r) => Z.rows[String(r.player_id)] || {};
+        ex.push({ key: "sz:box_shot_share", label: "Box shot share", v: (r) => zr(r).box_shot_share ?? null, t: (r) => (zr(r).box_shot_share == null ? "–" : `${Math.round(zr(r).box_shot_share)}%`) });
+        ex.push({ key: "sz:npxg_per_shot_central_box", label: "npxG per shot, central box", v: (r) => (zr(r).central_box_shots ? zr(r).npxg_per_shot_central_box : null),
+          t: (r) => (zr(r).central_box_shots ? `${zr(r).npxg_per_shot_central_box.toFixed(3)} (${zr(r).central_box_shots})` : "–") });
+      } catch (e) { /* no v6.5 data */ }
+    }
     const exMap = new Map(ex.map((c) => [c.key, c]));
     if (st.view6 === "setpieces" && !exMap.has(st.sort) && exMap.has("sp:sp_xa_p90")) { st.sort = "sp:sp_xa_p90"; st.dir = "desc"; }
     if (st.view6 === "lowblock" && !exMap.has(st.sort)) { st.sort = "lb:technical_retainer"; st.dir = "desc"; }
@@ -193,6 +202,7 @@ export async function playersTable(el, params) {
     if (!st.min900) url.set("min900", "0");
     if (st.view6) url.set("view6", st.view6);
     if (st.tactic) url.set("tactic", st.tactic);
+    if (st.shotz) url.set("shotz", "1");
     history.replaceState(null, "", `/player?${url}`);
     const cols = T.columns.filter((c) => st.all || T.default_columns.includes(c.key) || c.key === st.sort);   // the sorted measure is always shown
     const val = (r, k) => (exMap.has(k) ? exMap.get(k).v(r) : k === "par" ? r.par : k === "ovr" ? r.ovr : k === "age" ? r.age : k === "minutes" ? r.minutes : k === "name" ? r.name : (r.cells[k] || {}).b);
@@ -228,7 +238,7 @@ export async function playersTable(el, params) {
   el.append(...nn(h("div", { class: "controls", role: "group", "aria-label": "Filter the players table" }, [
     sel("Position ", "group", ["GK", "CB", "FB", "DM/CM", "AM", "W", "ST"].map((g) => [g, M.group_noun[g]])),
     sel("Season ", "season", [["2024-25", "2024-25"], ["2025-26", "2025-26"], ["2026-27", "2026-27 (rounds 1-10)"]]),
-    num("Age from ", "age_min"), num("to ", "age_max"), tog(" show all measures", "all"), tog(" 900+ minutes only", "min900"),
+    num("Age from ", "age_min"), num("to ", "age_max"), tog(" show all measures", "all"), tog(" 900+ minutes only", "min900"), tog(" shot-zone columns (AM, W, ST)", "shotz"),
     h("label", {}, ["View ", h("select", { "aria-label": "Players table view", "data-filter": "view6", onchange: (e) => { st.view6 = e.target.value; if (st.view6 === "lowblock" && !["DM/CM", "AM"].includes(st.group)) st.group = "DM/CM"; st.sort = "par"; draw(); } },
       [["", "Standard"], ["setpieces", "Set-piece specialists"], ["lowblock", "Low-block midfielders"]].map(([v, t]) => h("option", { value: v, selected: v === st.view6 }, t)))]),
     h("label", {}, ["Fits tactic ", h("select", { "aria-label": "Fits tactic", "data-filter": "tactic", onchange: (e) => { st.tactic = e.target.value; st.sort = "par"; draw(); } },

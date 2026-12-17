@@ -3,6 +3,7 @@ import { h, s, figure, lines, legend, pitchSvg, L, W, CAT } from "../svg.js";
 import { ci } from "../chart_interact.js";
 import { analyst, meta, kitStyle, chip, sectionTitle, verdictChip } from "../ui.js";
 import { teamV6 } from "./v6.js";
+import { leagueShots, teamShots } from "./shots.js";
 
 // TEAMS & STYLES (v4): /styles (style map, clusters, manager changes) and /styles/team/<id>?season= (team page).
 // Every number comes from app/data/v4 (src/teams_v4.py and the game-state modules). Scout view uses plain labels only.
@@ -235,6 +236,7 @@ async function teamPage(el, tid, params) {
       h("p", { class: "small" }, `Points won after falling behind: ${T.game_management.points_from_losing_positions ?? 0} from ${T.game_management.matches_trailed ?? 0} matches. Points dropped from winning positions: ${T.game_management.points_dropped_from_winning_positions ?? 0} from ${T.game_management.matches_led ?? 0} matches.`),
       analyst() ? h("p", { class: "tiny muted" }, `Minutes a goal up: ${f(T.game_management.minutes_leading_by_1, 0)}. Expected = league npxG conceded per 90 by teams leading by one, by minute bucket, times each opponent's attacking strength (its npxG per 90 / league).`) : null])]));
   try { const box = h("div", { id: "setpieces" }); await teamV6(box, T.team_id, T.season, ["finishing", "setpieces"]); if (box.childNodes.length) el.append(sectionTitle("Finishing and set pieces", "Finishing and goalkeeping vs expected · set pieces"), box); } catch (e) { /* no v6 data */ }   // v6
+  try { await teamShots(el, T.team_id, T.season, "team"); } catch (e) { /* no v6.5 data */ }   // v6.5: Shots for / against
   el.append(sectionTitle("Game state", "When they're winning / drawing / losing"),
     h("p", { class: "small muted" }, `Blue: ${T.team}; grey: league average in the same state. Better teams lead more often, so compare each bar with the league bar for the same state.${T.partial ? " 2026-27 has only 10 matches: thin samples." : ""}`),
     stateMultiples(T));
@@ -267,6 +269,7 @@ export async function render(el, rest, params) {
   el.append(sectionTitle("Teams", "Open a team page"), h("div", { class: "row", style: "flex-wrap:wrap;gap:6px" },
     S.teams.map((t) => h("a", { class: "chip", href: `#/styles/team/${t.team_id}` }, t.team))));
   if (S.game_state) el.append(gameStateSection(S.game_state));
+  try { await leagueShots(el, params.get("shots_season") || undefined); } catch (e) { /* no v6.5 data */ }   // v6.5: league shot zones
   const Mg = await get("/v4/managers");
   el.append(managersSection(Mg, axn, A));
   if (location.hash === "#managers" || params.get("section") === "managers") setTimeout(() => document.getElementById("managers")?.scrollIntoView(), 50);

@@ -866,6 +866,9 @@ if (DATA / "v6" / "meta.json").exists():
 if (DATA / "v64" / "shortlists.json").exists():
     import v64 as _v64                                          # app/v64.py: budget-aware recommendations, Full shortlist, why recommended (v6.4)
     _v64.register(api, sys.modules[__name__])
+if (DATA / "v65" / "teams.json").exists():
+    import v65 as _v65                                          # app/v65.py: shot maps and shot zones, players and teams for and against (v6.5)
+    _v65.register(api, sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------------------------- API + front end
