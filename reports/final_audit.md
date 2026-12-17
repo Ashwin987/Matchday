@@ -1104,6 +1104,10 @@ Worth a look (rules applied as written):
   charts interactive, 0 problems.
 - src/final_audit_hashes.py before and after v6.5: registered rules 31/31, amendments 5/5, outputs 1307/1307, references 22/22; the same 17 known
   input-snapshot mismatches (identical summaries).
+- Static export (after 2fd2911, the report rebuild): dist/ 2,305 files, 74,547,337 bytes (33,499 responses); every player's shot list
+  (/v65/player) is in his player bundle and every team-season's shots for and against (/v65/team) in its club bundle. Static pass
+  (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. v6.5 pass on the static site: 72 checks,
+  0 problems, 40/40 shot tooltips with exact xG. v6.3 chart pass on the static site: 67/67 public charts, 0 problems.
 
 ## Known limitations
 
