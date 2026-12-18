@@ -1924,7 +1924,29 @@ Applied to the same tables, the v6.5 rules reproduce all 111 v6.5 lines. The ame
 Outside-wide goals: 16 goals came from 127 outside-wide shots (12.6%), against 0.033 npxG per shot. 4 went in straight from a corner (a cross that went in), and 4 more were struck from deep near the byline, where a cross can go in, though the data cannot confirm it. The other 8 were shots from the wide channel. 9 were assisted, and 0 of the assisting passes carry the cross tag. The source has no deflection tag on shots, so deflections cannot be counted. xG is unchanged, and the zone table now carries the note: “Goals from wide areas outside the box are rare and include crosses or deflections that went in; their conversion is not a reliable skill signal.”
 
 
-## 11.13 Limitations
+## 11.13 At another club: what he would add, how the club plays, club role fit
+
+On the player page's 'At another club' tab, each club row now opens in place into a panel: what he would add there (points, role, whose minutes), the Signing Score or the reason he is not on that club's shortlist, how the club plays and uses his position, whether his style would suit it, the key measures where he improves on the players he would replace, cost and risks. The records cover every player with a club value and every club: 7,120 player × club records (356 players × 20 clubs). Points, Signing Scores, affordability, tactic fit and key-measure comparisons reuse the v6.4 code and rules unchanged; the copied per-player facts match the 2,840 saved v6.4 candidates exactly.
+
+Club role fit (`config/club_role_fit_v1.json`, committed before any result) compares a player's style with the club's role profile: the minutes-weighted average of the v6.1 style z-scores of the club's current squad players in his position group, each from his most recent full season with at least 450 minutes. The score uses the v6.1 tactic-fit formula, `50 × (1 + r)`, where r is the correlation between the two profiles, and the 90% range comes from resampling his matches. Verdicts: 70 or more is a strong style match, 55 to 69 a partial match, lower a different style. A measure 'matches' when both z-scores have the same sign and differ by less than 0.75. It describes style, not quality or future performance, and no score or list uses it.
+
+Over all pairs where it can be shown (5,391 of 7,120), 1,221 are strong style matches (22.6%), 1,124 partial matches (20.8%) and 3,046 different styles (56.5%). It is not shown for goalkeepers, formation gaps, clubs with too few players behind a role profile, or players without a style unit. Table 66 lists the named checks, reported as they came out and not tuned.
+
+
+**Table 66.** Club role fit for the named checks (style vs the club's current players in the role).
+
+| Player → club | Fit | 90% range | Suits | Different |
+|---|---|---|---|---|
+| Saka → Tottenham | 58 (Partial match) | 45 to 72 | Suits: carries the ball, takes his time on the ball and crosses like their current wingers. | Different: presses high more, defends higher up and plays more in the final third. |
+| Saka → Chelsea | 73 (Strong style match) | 62 to 82 | Suits: takes his time on the ball, keeps the ball rather than passing forward and rarely goes up for headers like their current wingers. | Different: presses high more, gets into the box more and carries the ball less. |
+| Saka → Brentford | 28 (Different style) | 18 to 39 | Suits: attacks the box and plays short passes like their current wingers. | Different: presses high more, defends higher up and plays more in the final third. |
+| Rice → Sunderland | 84 (Strong style match) | 77 to 88 | Suits: plays long passes, rarely gets into the box and contests aerial duels like their current central midfielders. | Different: takes longer on the ball, carries the ball more and goes long less often. |
+| Rice → Man City | 46 (Different style) | 39 to 55 | Suits: rarely plays in his own third, goes long often and passes forward and direct like their current central midfielders. | Different: takes longer on the ball, goes up for more headers and carries the ball more. |
+| Wharton → Arsenal | 45 (Different style) | 39 to 50 | Suits: defends high up the pitch, rarely plays in his own third and presses high like their current central midfielders. | Different: plays quicker, plays more direct and plays longer passes. |
+| Haaland → Brentford | 56 (Partial match) | 44 to 71 | Suits: rarely carries the ball, contests aerial duels and passes forward and direct like their current strikers. | Different: gets into the box more, plays more in the final third and defends higher up. |
+
+
+## 11.14 Limitations
 
 - The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).
 - PSxG v2's own model test is pending, so shot execution carries that label.
@@ -1959,10 +1981,10 @@ The data concern identifiable professional players' public on-field actions. Res
 
 # 13 Conclusion and future work
 
-Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 66).
+Within two and a half seasons of verified event data, player quality, measured as possession value, travels between clubs, and no design detected an effect of the team's system on it. The best forecast for a signing is his own record shrunk toward his role's norm; his playing profile drifts toward that norm too. These conclusions are provisional in a precise sense: several confirmatory tests are registered and will run once on matches that did not exist when they were written (Table 67).
 
 
-**Table 66.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
+**Table 67.** Tests awaiting fresh data: what each tests, where it is registered, when it runs, and the first twelve hexadecimal digits of its registration hash.
 
 | Test | Registered in | Gate | Hash |
 |---|---|---|---|
@@ -2006,7 +2028,7 @@ Future work follows from the limitations. More seasons would raise the number of
 # Appendix A. Pre-registrations and amendments
 
 
-**Table 67.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
+**Table 68.** Every registration and amendment file: what it registers, its current sha256 (first twelve digits), the commit that first added it and that commit's date, and the recorded verdict or status. Amendments inside a file are dated in the file.
 
 | File | Registers | sha256 | Commit | Date | Verdict / status |
 |---|---|---|---|---|---|
@@ -2022,13 +2044,13 @@ Future work follows from the limitations. More seasons would raise the number of
 | config/par_diamonds_amendment1.json | Amendment 1: k with an intercept | 5f9b4cfb22c3 | 5914c7a | 2026-12-02 | DESCRIPTIVE (labelled amendment) |
 | config/par_v2_transitions.json | PAR v2 fixes, transitions and promising attacks ended | c22c44ba04b6 | bccfc47 | 2026-12-03 | DESCRIPTIVE |
 
-Table 67 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
+Table 68 lists the registrations. System-fit amendments 2 and 3 are separate commits on the v3 registration (Appendix B).
 
 
 # Appendix B. Commit log
 
 
-**Table 68.** Repository commit log, oldest first (hash, date, subject).
+**Table 69.** Repository commit log, oldest first (hash, date, subject).
 
 | Commit | Date | Subject |
 |---|---|---|
@@ -2144,14 +2166,17 @@ Table 67 lists the registrations. System-fit amendments 2 and 3 are separate com
 | cb2801a | 2026-12-17 | v6.5 static export checked: shot maps in dist, static passes recorded |
 | 69d5806 | 2026-12-17 | Shot zones amendment 1: summary-line thresholds (post-hoc, before recomputing) |
 | 5d1e89f | 2026-12-17 | v6.6: summary-line thresholds, outside-wide note |
+| f30a831 | 2026-12-17 | Report rebuilt at final commit (v6.6 section 11.12) |
+| 61f8e8e | 2026-12-17 | v6.6 static export checked: amended lines and note in dist, static passes recorded |
+| c9c14de | 2026-12-17 | Club role fit config (before results) |
 
-Table 68 is generated from the repository at build time.
+Table 69 is generated from the repository at build time.
 
 
 # Appendix C. Full results tables
 
 
-**Table 69.** xG (current model) calibration on development data, ten equal-width bins.
+**Table 70.** xG (current model) calibration on development data, ten equal-width bins.
 
 | Bin | Shots | Observed | Predicted |
 |---|---|---|---|
@@ -2167,7 +2192,7 @@ Table 68 is generated from the repository at build time.
 | 0.9-1.0 | 13 | 0.923 | 0.929 |
 
 
-**Table 70.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
+**Table 71.** Style ratings, test season: one-step-ahead RMSE for every metric and baseline.
 
 | Metric | Filter | No opponent | No game state | Season mean | Last five | League mean |
 |---|---|---|---|---|---|---|
@@ -2191,7 +2216,7 @@ Table 68 is generated from the repository at build time.
 | recv_share_behind_block | 0.044 | 0.047 | 0.044 | 0.053 | 0.051 | 0.050 |
 
 
-**Table 71.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
+**Table 72.** Mover test, every secondary outcome and window: RMSE of the kept model and the baselines.
 
 | Outcome | Window | n | M0 (kept) | B1 | B2 | B3 |
 |---|---|---|---|---|---|---|
@@ -2213,13 +2238,13 @@ Table 68 is generated from the repository at build time.
 | y6_def_adj_p90 | 2024-25 -> 2025-26 | 30 | 1.2034 | 1.3557 | 1.8839 | 1.4621 |
 | y6_def_adj_p90 | 2025-26 -> 2026-27 | 22 | 1.6747 | 1.7061 | 1.7659 | 1.9523 |
 
-Table 69, Table 70 and Table 71 give the full versions of results summarised in the chapters.
+Table 70, Table 71 and Table 72 give the full versions of results summarised in the chapters.
 
 
 # Appendix D. Reproducibility
 
 
-**Table 72.** Software environment at build time (read from the running interpreter).
+**Table 73.** Software environment at build time (read from the running interpreter).
 
 | Component | Version |
 |---|---|
@@ -2238,7 +2263,7 @@ Table 69, Table 70 and Table 71 give the full versions of results summarised in 
 | Pillow | 10.4.0 |
 | Operating system | Windows-11-10.0.26300-SP0 |
 
-Table 72 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
+Table 73 lists the environment. Every output is rebuilt by the stage commands documented in each module's docstring, for example `python src/xg_model.py dev` then `final`, `python src/par.py`, `python src/par_v2.py par`, `python src/transitions.py build cv units variance` and `python src/promising.py build choose cv players`; the app data by `python app/build_data.py`, `app/build_data_v2.py` and `app/build_data_v3.py export`; this report by `python src/report/build_report.py`. Test-season stages refuse to run a second time, and fresh-data tests refuse to run before their gate. Settings hashes are verified before each stage, and frozen-file snapshots (data/*/prior_file_hashes.json) are checked by the test suite.
 
 
 # Appendix E. Glossary
@@ -2260,10 +2285,10 @@ Table 72 lists the environment. Every output is rebuilt by the stage commands do
 
 # Appendix F. Number provenance
 
-Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 73 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
+Numbers in this report are not typed by hand. src/report/build_report.py reads each one from a saved output, a configuration, a model card or a pre-registration (a field of a file, a number extracted from a text field, an aggregate over a table, a stated expression of read numbers, a file hash or repository metadata) and formats it in place. The build stops on an unresolved reference, a missing value, an unreferenced figure or table, or a bare number in the prose that has no source. tests/test_report.py re-reads every number from its source and checks that it matches the printed text. Table 74 lists the sources used by each chapter (outputs by folder; configurations, model cards and pre-registrations by file). The full list, one row per number with its identifier, printed text, kind, source file and field, is written to reports/technical_report/provenance_full.csv on every build.
 
 
-**Table 73.** Sources of the numbers, per chapter (generated by the build script).
+**Table 74.** Sources of the numbers, per chapter (generated by the build script).
 
 | Chapter | Numbers | Sources |
 |---|---|---|
@@ -2277,7 +2302,7 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 8 System fit | 235 | app/data/, config/system_fit_v2_preregistration.json, data/model/pv_v1_2/sensitivity/, data/system_fit/, data/system_fit/movers/, derived |
 | 9 Value to the club | 900 | config/bargains.json, config/club_value.json, config/club_value_amendment1.json, config/club_value_amendment2.json, config/par_diamonds_amendment1.json, data/club_value/, data/club_value/amendment2/, data/market/, data/par/, data/par_v2/ |
 | 10 Game state and team style | 776 | config/game_state_prereg_v1.json, config/game_state_v1.json, config/game_state_v41_posthoc.json, data/game_state/, data/teams_v4/, data/teams_v4_1/, derived |
-| 11 Finishing, pressure, set pieces and tactic fit | 314 | app/data/v64/, app/data/v65/, app/data/v66/, config/club_budgets_v1.json, config/shot_zones_amendment_1.json, config/shot_zones_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/ |
+| 11 Finishing, pressure, set pieces and tactic fit | 373 | app/data/v64/, app/data/v65/, app/data/v66/, app/data/v67/, config/club_budgets_v1.json, config/club_role_fit_v1.json, config/shot_zones_amendment_1.json, config/shot_zones_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/, reports/v6_7/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 642 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 651 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |

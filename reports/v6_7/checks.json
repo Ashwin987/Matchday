@@ -1,0 +1,271 @@
+{
+ "panels": {
+  "Saka -> Tottenham": {
+   "summary": "Bukayo Saka would add about 6.5 points a season at Tottenham as a starter, replacing Omar Marmoush and Mohammed Kudus. Tottenham mostly play a high-press 4-3-3 and their wingers carry the ball and take their time on the ball; his style is a partial match (fit 58), though he presses high more than their current wingers.",
+   "score_or_shortlist": "Signing Score 89 for Tottenham (1 of 34 affordable wingers).",
+   "fit": 58,
+   "lo90": 45.0,
+   "hi90": 72.0,
+   "verdict": "Partial match",
+   "suits": "Suits: carries the ball, takes his time on the ball and crosses like their current wingers.",
+   "different": "Different: presses high more, defends higher up and plays more in the final third.",
+   "tactic_fit": "His tactic fit for High press 4-3-3 (Tottenham's main tactic) as a winger: 94 (0–100; 50 = an unrelated style).",
+   "uses": "Tottenham's wingers carry the ball, take their time on the ball and cross; they keep the ball rather than passing forward.",
+   "profile": [
+    "Sávio (2025-26, 980 min)",
+    "Mathys Tel (2025-26, 1,550 min)",
+    "Mohammed Kudus (2025-26, 1,660 min)",
+    "Omar Marmoush (2024-25, 1,240 min)"
+   ]
+  },
+  "Saka -> Chelsea": {
+   "summary": "Bukayo Saka would add about 3.4 points a season at Chelsea as a rotation player, replacing Pedro Neto and Geovany Quenda. Chelsea mostly play a high-press 4-3-3 and their wingers take their time on the ball and carry the ball; his style is a strong match (fit 73), though he presses high more than their current wingers.",
+   "score_or_shortlist": "Signing Score 95 for Chelsea (1 of 32 affordable wingers).",
+   "fit": 73,
+   "lo90": 62.0,
+   "hi90": 82.0,
+   "verdict": "Strong style match",
+   "suits": "Suits: takes his time on the ball, keeps the ball rather than passing forward and rarely goes up for headers like their current wingers.",
+   "different": "Different: presses high more, gets into the box more and carries the ball less.",
+   "tactic_fit": "His tactic fit for High press 4-3-3 (Chelsea's main tactic) as a winger: 94 (0–100; 50 = an unrelated style).",
+   "uses": "Chelsea's wingers take their time on the ball, carry the ball and defend high up the pitch; they keep the ball rather than passing forward and rarely go up for headers.",
+   "profile": [
+    "Estêvão (2025-26, 950 min)",
+    "Pedro Neto (2025-26, 2,870 min)"
+   ]
+  },
+  "Saka -> Brentford": {
+   "summary": "Bukayo Saka would add about 5.9 points a season at Brentford as a starter, replacing Kevin Schade. Brentford mostly play counter-attacking football and their wingers contest aerial duels and pass forward and direct; his style is different (fit 28), though he presses high more than their current wingers.",
+   "score_or_shortlist": "Not on Brentford's shortlist: beyond budget.",
+   "fit": 28,
+   "lo90": 18.0,
+   "hi90": 39.0,
+   "verdict": "Different style",
+   "suits": "Suits: attacks the box and plays short passes like their current wingers.",
+   "different": "Different: presses high more, defends higher up and plays more in the final third.",
+   "tactic_fit": "His tactic fit for Counter-attacking (style only) (Brentford's main tactic) as a wide midfielder: 10 (0–100; 50 = an unrelated style).",
+   "uses": "Brentford's wingers contest aerial duels and pass forward and direct; they rarely carry the ball and play quickly.",
+   "profile": [
+    "Dango Ouattara (2025-26, 2,520 min)",
+    "Jaidon Anthony (2025-26, 2,980 min)",
+    "Kevin Schade (2025-26, 3,000 min)"
+   ]
+  },
+  "Rice -> Sunderland": {
+   "summary": "Declan Rice would add about 4.1 points a season at Sunderland as a starter, replacing Noah Sadiki. Sunderland mostly play counter-attacking football and their central midfielders go long often and play long passes; his style is a strong match (fit 84), though he takes longer on the ball than their current central midfielders.",
+   "score_or_shortlist": "Not on Sunderland's shortlist: beyond budget.",
+   "fit": 84,
+   "lo90": 77.0,
+   "hi90": 88.0,
+   "verdict": "Strong style match",
+   "suits": "Suits: plays long passes, rarely gets into the box and contests aerial duels like their current central midfielders.",
+   "different": "Different: takes longer on the ball, carries the ball more and goes long less often.",
+   "tactic_fit": "His tactic fit for Counter-attacking (style only) (Sunderland's main tactic) as a central midfielder: 52 (0–100; 50 = an unrelated style).",
+   "uses": "Sunderland's central midfielders go long often, play long passes and take their time on the ball.",
+   "profile": [
+    "Granit Xhaka (2025-26, 3,240 min)",
+    "Noah Sadiki (2025-26, 3,220 min)"
+   ]
+  },
+  "Rice -> Man City": {
+   "summary": "Declan Rice would add about 1.3 points a season at Man City as a starter, replacing Phil Foden and Elliot Anderson. Man City mostly play a high-press 4-3-3 and their central midfielders play in the final third and go long often; his style is different (fit 46), though he takes longer on the ball than their current central midfielders.",
+   "score_or_shortlist": "Signing Score 80 for Man City (3 of 38 affordable central midfielders).",
+   "fit": 46,
+   "lo90": 39.0,
+   "hi90": 55.0,
+   "verdict": "Different style",
+   "suits": "Suits: rarely plays in his own third, goes long often and passes forward and direct like their current central midfielders.",
+   "different": "Different: takes longer on the ball, goes up for more headers and carries the ball more.",
+   "tactic_fit": "His tactic fit for High press 4-3-3 (Man City's main tactic) as a central midfielder: 64 (0–100; 50 = an unrelated style).",
+   "uses": "Man City's central midfielders play in the final third and go long often; they rarely play in their own third.",
+   "profile": [
+    "Enzo Fernández (2025-26, 3,480 min)",
+    "Elliot Anderson (2025-26, 3,660 min)",
+    "Phil Foden (2025-26, 2,310 min)"
+   ]
+  },
+  "Wharton -> Arsenal": {
+   "summary": "Adam Wharton would add about 2.7 points a season at Arsenal as a starter, replacing Declan Rice and Mikel Merino. Arsenal mostly play a high-press 4-3-3 and their central midfielders take their time on the ball and defend high up the pitch; his style is different (fit 45), though he plays quicker than their current central midfielders.",
+   "score_or_shortlist": "Signing Score 79 for Arsenal (3 of 39 affordable central midfielders).",
+   "fit": 45,
+   "lo90": 39.0,
+   "hi90": 50.0,
+   "verdict": "Different style",
+   "suits": "Suits: defends high up the pitch, rarely plays in his own third and presses high like their current central midfielders.",
+   "different": "Different: plays quicker, plays more direct and plays longer passes.",
+   "tactic_fit": "His tactic fit for High press 4-3-3 (Arsenal's main tactic) as a central midfielder: 31 (0–100; 50 = an unrelated style).",
+   "uses": "Arsenal's central midfielders take their time on the ball, defend high up the pitch and carry the ball; they rarely play in their own third.",
+   "profile": [
+    "Martin Ødegaard (2025-26, 1,510 min)",
+    "Bruno Guimarães (2025-26, 2,760 min)",
+    "Declan Rice (2025-26, 3,440 min)",
+    "Martín Zubimendi (2025-26, 3,300 min)",
+    "Mikel Merino (2025-26, 1,190 min)"
+   ]
+  },
+  "Haaland -> Brentford": {
+   "summary": "Erling Haaland would add about 1.2 points a season at Brentford as a starter, replacing Igor Thiago. Brentford mostly play counter-attacking football; his style is a partial match (fit 56), though he gets into the box more than their current strikers.",
+   "score_or_shortlist": "Not on Brentford's shortlist: beyond budget.",
+   "fit": 56,
+   "lo90": 44.0,
+   "hi90": 71.0,
+   "verdict": "Partial match",
+   "suits": "Suits: rarely carries the ball, contests aerial duels and passes forward and direct like their current strikers.",
+   "different": "Different: gets into the box more, plays more in the final third and defends higher up.",
+   "tactic_fit": "His tactic fit for Counter-attacking (style only) (Brentford's main tactic) as a striker: 21 (0–100; 50 = an unrelated style).",
+   "uses": "Brentford's strikers rarely press high.",
+   "profile": [
+    "Callum Wilson (2025-26, 1,450 min)",
+    "Igor Thiago (2025-26, 3,640 min)"
+   ]
+  }
+ },
+ "profiles": {
+  "Tottenham": {
+   "players": [
+    {
+     "name": "Sávio",
+     "season": "2025-26",
+     "minutes": 979.1
+    },
+    {
+     "name": "Mathys Tel",
+     "season": "2025-26",
+     "minutes": 1553.3
+    },
+    {
+     "name": "Mohammed Kudus",
+     "season": "2025-26",
+     "minutes": 1660.8
+    },
+    {
+     "name": "Omar Marmoush",
+     "season": "2024-25",
+     "minutes": 1238.7
+    }
+   ],
+   "z": {
+    "def_height_m": 0.35,
+    "press_share": -0.19,
+    "pass_length_m": 0.1,
+    "pass_forward_m": -0.53,
+    "cross_share": 0.55,
+    "carry_share": 0.87,
+    "aerial_share": -0.45,
+    "tempo_s": 0.66,
+    "final_third_share": 0.39,
+    "box_share": 0.1
+   },
+   "label": null,
+   "uses": "Tottenham's wingers carry the ball, take their time on the ball and cross; they keep the ball rather than passing forward.",
+   "depth_chart": [
+    "Sávio",
+    "Luca Williams-Barnett",
+    "Mykhailo Mudryk",
+    "Mathys Tel",
+    "Mikey Moore",
+    "Mohammed Kudus",
+    "Omar Marmoush"
+   ]
+  },
+  "Chelsea": {
+   "players": [
+    {
+     "name": "Estêvão",
+     "season": "2025-26",
+     "minutes": 950.0
+    },
+    {
+     "name": "Pedro Neto",
+     "season": "2025-26",
+     "minutes": 2872.7
+    }
+   ],
+   "z": {
+    "def_height_m": 0.69,
+    "press_share": 0.6,
+    "pass_length_m": 0.39,
+    "pass_forward_m": -0.69,
+    "cross_share": 0.21,
+    "carry_share": 0.99,
+    "aerial_share": -0.63,
+    "tempo_s": 1.03,
+    "final_third_share": 0.47,
+    "box_share": -0.23
+   },
+   "label": null,
+   "uses": "Chelsea's wingers take their time on the ball, carry the ball and defend high up the pitch; they keep the ball rather than passing forward and rarely go up for headers.",
+   "depth_chart": [
+    "Estêvão",
+    "Pedro Neto",
+    "Geovany Quenda"
+   ]
+  },
+  "Brentford": {
+   "players": [
+    {
+     "name": "Dango Ouattara",
+     "season": "2025-26",
+     "minutes": 2519.0
+    },
+    {
+     "name": "Jaidon Anthony",
+     "season": "2025-26",
+     "minutes": 2977.4
+    },
+    {
+     "name": "Kevin Schade",
+     "season": "2025-26",
+     "minutes": 2997.2
+    }
+   ],
+   "z": {
+    "def_height_m": -0.58,
+    "press_share": -0.37,
+    "pass_length_m": -0.25,
+    "pass_forward_m": 0.78,
+    "cross_share": -0.12,
+    "carry_share": -0.99,
+    "aerial_share": 1.27,
+    "tempo_s": -0.7,
+    "final_third_share": -0.67,
+    "box_share": 0.43
+   },
+   "label": null,
+   "uses": "Brentford's wingers contest aerial duels and pass forward and direct; they rarely carry the ball and play quickly.",
+   "depth_chart": [
+    "Dango Ouattara",
+    "Jaidon Anthony",
+    "Kevin Schade"
+   ]
+  }
+ },
+ "distribution": {
+  "counts": {
+   "Different style": 3046,
+   "Strong style match": 1221,
+   "Partial match": 1124
+  },
+  "shown": 5391,
+  "records": 7120,
+  "not_shown": 1729,
+  "share_pct": {
+   "Different style": 56.5,
+   "Strong style match": 22.6,
+   "Partial match": 20.8
+  },
+  "by_status": {
+   "other": 5150,
+   "current": 241
+  },
+  "shortlist_reasons": {
+   "no_value": 2828,
+   "current": 306,
+   "fee_floor": 59,
+   "candidate": 2840,
+   "beyond": 832,
+   "gap": 250,
+   "in_squad": 5
+  }
+ }
+}

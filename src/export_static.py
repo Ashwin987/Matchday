@@ -88,7 +88,8 @@ PATH_RULES = [(re.compile(r"^/v3/player/(\d+)/details$"), "pd"), (re.compile(r"^
               (re.compile(r"^/v3/club/(\d+)$"), "c"), (re.compile(r"^/v4/team/(\d+)$"), "c"),
               (re.compile(r"^/v6/player/(\d+)$"), "p"), (re.compile(r"^/v6/team/(\d+)$"), "c"),                  # v6
               (re.compile(r"^/v64/shortlist/(\d+)$"), "c"), (re.compile(r"^/v64/why/(\d+)$"), "p"),          # v6.4
-              (re.compile(r"^/v65/player/(\d+)$"), "p"), (re.compile(r"^/v65/team/(\d+)$"), "c")]           # v6.5
+              (re.compile(r"^/v65/player/(\d+)$"), "p"), (re.compile(r"^/v65/team/(\d+)$"), "c"),            # v6.5
+              (re.compile(r"^/v67/player/(\d+)$"), "p")]                                                 # v6.7
 QUERY_RULES = {"/v3/departure": ("player", "p"), "/v3/simulate": ("player", "s"), "/v3/cards": ("team_id", "c"), "/matches": ("team", "c")}
 
 
@@ -333,6 +334,19 @@ def v65_index():
         V65_TEAMS.setdefault(int(tid), []).append(se)
 
 
+V67_PLAYERS: set = set()
+V67_CLUBS: list = []
+
+
+def v67_index():
+    """v6.7: players with panels and the clubs they cover (app/data/v67)"""
+    d = APP / "data" / "v67"
+    if not (d / "clubs.json").exists():
+        return
+    V67_PLAYERS.update(int(f.stem) for f in (d / "players").glob("*.json"))
+    V67_CLUBS.extend(sorted(int(k) for k in json.loads((d / "clubs.json").read_text(encoding="utf-8"))["clubs"]))
+
+
 def player_ids(api: Api) -> list[int]:
     srv = api.server
     import v33
@@ -375,6 +389,9 @@ def player_urls(api: Api, pid: int, par_units: list) -> tuple[list, list, list]:
     p += [f"/v64/why/{pid}?for={tid}&view={v}" for tid in V64_CLUBS.get(pid, []) for v in VIEWS]   # v6.4: every recommended player x club
     if pid in V65_PLAYERS:
         p.append(f"/v65/player/{pid}")                                # v6.5: Shots panel (every shot, all seasons)
+    if pid in V67_PLAYERS:                                            # v6.7: the "At another club" panels (one response, all clubs) and
+        p.append(f"/v67/player/{pid}")                                # the full section (?for=) for every club, not only recommended ones
+        p += [f"/v64/why/{pid}?for={tid}&view={v}" for tid in V67_CLUBS if tid not in V64_CLUBS.get(pid, []) for v in VIEWS]
     return p, pd_, h
 
 
@@ -477,6 +494,7 @@ def main(argv=None):
     api, out = Api(), Out(dist)
     v64_index()                                                        # v6.4: shortlists and why-recommended sections to export
     v65_index()                                                        # v6.5: shot maps for players and teams
+    v67_index()                                                        # v6.7: "At another club" panels
     copy_static(dist, out, api)
     collect(api, out, global_urls(api))
     for tid in [-1] + team_ids(api):

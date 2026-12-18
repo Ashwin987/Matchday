@@ -35,7 +35,8 @@ const PATH_RULES = [[/^\/v3\/player\/(\d+)\/details$/, "pd"], [/^\/v3\/player\/(
   [/^\/v42\/contract\/(\d+)$/, "p"], [/^\/v33\/club-values\/(\d+)$/, "p"], [/^\/players\/(\d+)\/scouting$/, "p"], [/^\/highlights\/(\d+)$/, "h"],
   [/^\/v3\/club\/(\d+)$/, "c"], [/^\/v4\/team\/(\d+)$/, "c"], [/^\/v6\/player\/(\d+)$/, "p"], [/^\/v6\/team\/(\d+)$/, "c"],
   [/^\/v64\/shortlist\/(\d+)$/, "c"], [/^\/v64\/why\/(\d+)$/, "p"],                                       // v6.4
-  [/^\/v65\/player\/(\d+)$/, "p"], [/^\/v65\/team\/(\d+)$/, "c"]];                                          // v6.5
+  [/^\/v65\/player\/(\d+)$/, "p"], [/^\/v65\/team\/(\d+)$/, "c"],                                           // v6.5
+  [/^\/v67\/player\/(\d+)$/, "p"]];                                                                          // v6.7
 const QUERY_RULES = { "/v3/departure": ["player", "p"], "/v3/simulate": ["player", "s"], "/v3/cards": ["team_id", "c"], "/matches": ["team", "c"] };
 export function bundleOf(key) {
   const [p, q] = splitUrl(key);

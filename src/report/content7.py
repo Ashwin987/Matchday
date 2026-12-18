@@ -267,6 +267,36 @@ def ch_v6(doc, P):
           "deflections cannot be counted. xG is unchanged, and the zone table now carries the note: "
           f"“{am('amendment/outside_wide_check/note_under_zone_table', 's')}”")
 
+    doc.sec("At another club: what he would add, how the club plays, club role fit", "v67")
+    rf, k7, s7 = J(P, "config/club_role_fit_v1.json"), J(P, "app/data/v67/check.json"), J(P, "reports/v6_7/checks.json")
+    doc.p("On the player page's 'At another club' tab, each club row now opens in place into a panel: what he would add there (points, role, whose "
+          "minutes), the Signing Score or the reason he is not on that club's shortlist, how the club plays and uses his position, whether his style "
+          "would suit it, the key measures where he improves on the players he would replace, cost and risks. The records cover every player with a club "
+          f"value and every club: {k7('records', 'int')} player × club records ({k7('players', 'int')} players × {k7('clubs', 'int')} clubs). Points, "
+          "Signing Scores, affordability, tactic fit and key-measure comparisons reuse the v6.4 code and rules unchanged; the copied per-player facts "
+          f"match the {k7('facts_checked_against_v64', 'int')} saved v6.4 candidates exactly.")
+    doc.p("Club role fit (`config/club_role_fit_v1.json`, committed before any result) compares a player's style with the club's role profile: the "
+          "minutes-weighted average of the v6.1 style z-scores of the club's current squad players in his position group, each from his most recent "
+          f"full season with at least {rf('rules/club_role_profile/min_minutes', 'int')} minutes. The score uses the v6.1 tactic-fit formula, "
+          "`50 × (1 + r)`, where r is the correlation between the two profiles, and the 90% range comes from resampling his matches. Verdicts: "
+          f"{rf('rules/club_role_fit/verdict_bands/0/min', 'int')} or more is a strong style match, "
+          f"{rf('rules/club_role_fit/verdict_bands/1/min', 'int')} to {rf('rules/club_role_fit/verdict_bands/1/max', 'int')} a partial match, "
+          "lower a different style. A measure 'matches' when both z-scores have the same sign and differ by less than "
+          f"{rf('rules/measure_comparison/threshold_z', '.2f')}. It describes style, not quality or future performance, and no score or list uses it.")
+    doc.p(f"Over all pairs where it can be shown ({s7('distribution/shown', 'int')} of {s7('distribution/records', 'int')}), "
+          f"{s7('distribution/counts/Strong style match', 'int')} are strong style matches ({s7('distribution/share_pct/Strong style match', '.1f')}%), "
+          f"{s7('distribution/counts/Partial match', 'int')} partial matches ({s7('distribution/share_pct/Partial match', '.1f')}%) and "
+          f"{s7('distribution/counts/Different style', 'int')} different styles ({s7('distribution/share_pct/Different style', '.1f')}%). It is not shown "
+          "for goalkeepers, formation gaps, clubs with too few players behind a role profile, or players without a style unit. "
+          "[[tab:v67panels]] lists the named checks, reported as they came out and not tuned.")
+    rows = []
+    for k in ("Saka -> Tottenham", "Saka -> Chelsea", "Saka -> Brentford", "Rice -> Sunderland", "Rice -> Man City", "Wharton -> Arsenal", "Haaland -> Brentford"):
+        rows.append([k.replace(" -> ", " → "), f"{s7(f'panels/{k}/fit', 'int')} ({s7(f'panels/{k}/verdict', 's')})",
+                     f"{s7(f'panels/{k}/lo90', 'int')} to {s7(f'panels/{k}/hi90', 'int')}", str(s7(f"panels/{k}/suits", "s")),
+                     str(s7(f"panels/{k}/different", "s"))])
+    doc.table("v67panels", "Club role fit for the named checks (style vs the club's current players in the role).", ["Player → club", "Fit", "90% range", "Suits",
+                                                                                                                   "Different"], rows)
+
     doc.sec("Limitations", "v6-limits")
     doc.ul(["The finishing and pressure tests are rerun unchanged once fresh matches exist (`src/v6_confirmatory_guard.py`, registered and not run).",
             "PSxG v2's own model test is pending, so shot execution carries that label.",

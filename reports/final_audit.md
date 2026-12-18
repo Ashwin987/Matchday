@@ -1165,6 +1165,59 @@ box are rare and include crosses or deflections that went in; their conversion i
   (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. v6.6 pass on the static site: 52 loads,
   604/604 checks. v6.5 pass on the static site: 72 loads, 0 problems, 40/40 exact-xG tooltips. tests/test_v66.py static test: passed.
 
+## v6.7: at another club - what he would add at each club, how the club plays, club role fit (every player x club)
+
+### Config (committed alone before any result: c9c14de)
+
+| File | sha256 |
+|---|---|
+| config/club_role_fit_v1.json (file, LF) | c0854c270ab60ade483ff01d91d461ea61c27aa0e08962e85397f4280646fdde |
+| config/club_role_fit_v1.json [rules] (settings_sha256) | 674e01450201ab51ee2b795b55265478860d53070987e55a6d6cd6f6494f8da2 |
+
+Recorded in config/v6_7_config_hashes.json; the config uses the registered-rules layout, so src/final_audit_hashes.py checks it (registered
+rules 32 -> 33). Descriptive, labelled "Describes style, not quality or future performance."; no score, list, budget or Signing Score uses it.
+Club role profile = minutes-weighted mean of the v6.1 style z-scores (v6.1 reference, group measure lists) of the club's 2026-27 depth-chart
+players in the position group, each from his most recent full season (2025-26, else 2024-25) with 450+ minutes in that group; fewer than 2 ->
+the club's 2025-26 players are added and labelled; still fewer than 2 -> no profile. Fit = 50 x (1 + r) (v6.1 shape_fit), 90% range from 200
+resamples of his matches (seed 67). Bands: 70+ Strong style match, 55-69 Partial match, < 55 Different style. Measure: "matches" if same sign
+and |difference| < 0.75, else "he does more" / "he does less". Current club: profile = his team-mates in that role.
+
+### Results (app/build_data_v67.py -> app/data/v67/, git-ignored; checks in reports/v6_7/)
+
+- 7,120 player x club records (356 players with a club value x 20 clubs). The copied v6.4 per-player facts equal all 2,840 saved v6.4
+  candidates; Signing Scores and affordability are read from app/data/v64 (unchanged). Shortlist reasons: candidate 2,840, no estimated value
+  2,828, beyond budget 832, current club 306, formation gap 250, below the fee floor 59, already in the squad 5. v6.4 has no "not an upgrade"
+  rule, so that reason never occurs.
+- Club role fit shown for 5,391 records: Strong style match 1,221 (22.6%), Partial match 1,124 (20.8%), Different style 3,046 (56.5%).
+  Not shown for goalkeepers (v6.2 message), formation gaps, too few players behind a profile, or players with no 450-minute style unit.
+- Named checks (reports/v6_7/checks.md; reported, not tuned): Saka -> Tottenham +6.5 (starter), fit 58 Partial (45-72); Chelsea +3.4
+  (rotation), fit 73 Strong (62-82); Brentford +5.9, fit 28 Different (18-39), beyond budget. Rice -> Sunderland +4.1, fit 84 Strong (77-88),
+  beyond budget; Man City +1.3, fit 46 Different (39-55). Wharton -> Arsenal fit 45 Different (39-50). Haaland -> Brentford fit 56 Partial (44-71).
+  Wingers' profiles: Tottenham (Savio, Tel, Kudus 2025-26; Marmoush 2024-25) carry, take time on the ball, cross; Chelsea (Estevao, Neto)
+  take time, carry, defend high; Brentford (Ouattara, Anthony, Schade) aerial and direct, rarely carry, play quickly.
+
+### App
+
+- Player page, "At another club": each club row is a button (aria-expanded; Enter/Space) that expands an inline panel; the badge is no longer
+  a link; "Club page ->" at the right of each row and in the panel; one row open at a time, kept in the URL (?club=<id>), restored and scrolled
+  to on load and reload. Scout: summary, score or shortlist line, how the club plays, fit verdict with suits/different lines, headline numbers.
+  Analyst: all blocks, paired bars (75 + 8 z), z-scores, ranges, formulas, sources. "Open as a full section" -> /player/<id>?for=<club>, which
+  gains the same "How <Club> play" and "Would his style suit it?" blocks. Table order unchanged; the "Only clubs that could afford him"
+  toggle named in the brief does not exist on this tab, so there was nothing to keep.
+- /models: "Club role fit (v6.7)" block on the tactic fit card; glossary entry. Report section 11.13.
+
+### Checks
+
+- tests/test_v67.py: 14 tests. Full suite from a fresh process: 927 passed, 0 failed, 1 skipped (the v6.7 static test, before dist/ was
+  rebuilt) (reports/final_audit/pytest_v67.txt). No older test was changed (three failures in the first run were fixed in the code:
+  a helper named url( in player.js, the static JS path rule for /v67, and the v6.4 ?for= line kept verbatim).
+- src/final_audit_hashes.py before and after: registered rules 32/32 -> 33/33 (the new config), amendments 5/5, outputs 1307/1307,
+  references 22/22; input snapshots: the same 17 known mismatches.
+- Browser (local): app/screens_v67.py, Saka, Rice, Haaland, Raya (GK) and Murphy, three rows each opened by click, reload with ?club=, Enter/Space
+  toggle, "Club page ->", tooltip in the panel, 1440 and 390 px, Scout and Analyst: 140 loads, 1,710/1,710 checks, 0 console errors,
+  0 external requests; 20 screenshots in reports/app_screens/v6_7/. The player header overflows 390 px by 13 px in Analyst view on every
+  tab (present before v6.7; not changed).
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.

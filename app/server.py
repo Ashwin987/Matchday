@@ -869,6 +869,9 @@ if (DATA / "v64" / "shortlists.json").exists():
 if (DATA / "v65" / "teams.json").exists():
     import v65 as _v65                                          # app/v65.py: shot maps and shot zones, players and teams for and against (v6.5)
     _v65.register(api, sys.modules[__name__])
+if (DATA / "v67" / "clubs.json").exists():
+    import v67 as _v67                                          # app/v67.py: "At another club" panels, club role fit (v6.7)
+    _v67.register(api, sys.modules[__name__])
 
 
 # ---------------------------------------------------------------------------------------------- API + front end

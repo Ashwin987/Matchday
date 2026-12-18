@@ -87,7 +87,13 @@ def setpieces(season: str | None = None) -> dict:
 
 
 def models() -> dict:
-    return data()["models"]
+    M = data()["models"]
+    try:                                                                # v6.7: "Club role fit" on the tactic fit card, glossary entry
+        import v67
+        M = v67.models_patch(M)
+    except Exception:                                                  # noqa: BLE001
+        pass
+    return M
 
 
 def register(api, server_module):

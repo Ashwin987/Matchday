@@ -510,3 +510,38 @@ table.stable tr[data-zone] { cursor: pointer; }
 table[data-shot-table="league"] tr.sumrow td { white-space: normal; padding-top: 0; border-top: 0; }
 table[data-shot-table="league"] tr[data-team] th, table[data-shot-table="league"] tr[data-team] td { border-bottom: 0; }
 .shotpanel [role="tablist"] button[aria-selected="true"], #shots [role="tablist"] button[aria-selected="true"] { border-color: var(--gold); color: var(--gold); }
+
+/* v6.7: "At another club" expandable rows and panels */
+table.v67t tr.cvrow { cursor: pointer; }
+table.v67t tr.cvrow.open { background: var(--blue-soft); }
+.rowbtn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.rowbtn:focus-visible { box-shadow: var(--focus); border-radius: 6px; outline: none; }
+.rowbtn[disabled] { cursor: default; }
+.rowbtn .caret { color: var(--muted); transition: transform 0.15s; }
+.rowbtn[aria-expanded="true"] .caret { transform: rotate(90deg); color: var(--gold); }
+table.v67t tr.cvpanel > td { background: var(--raised); padding: 14px 16px 16px; white-space: normal; }
+table.v67t tr.cvpanel .whygrid { margin-top: 10px; }
+.pairs { display: grid; gap: 6px; margin: 8px 0; }
+.pair { display: grid; grid-template-columns: minmax(120px, 190px) minmax(90px, 1fr) auto auto; align-items: center; gap: 8px; }
+.ptrack { position: relative; display: grid; gap: 2px; padding: 1px 0; }
+.ptrack .avg { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1px dashed var(--axis); }
+.ptrack .pb { display: block; height: 7px; border-radius: 0 4px 4px 0; }
+.ptrack .pb.his { background: var(--c1); }
+.ptrack .pb.club { background: var(--c5); }
+.tag.pres.matches { border-color: var(--c1); }
+.tag.fitv.strong { border-color: var(--c1); color: var(--text); }
+.tag.fitv.partial { border-color: var(--gold); }
+.v67links a { white-space: nowrap; }
+@media (max-width: 640px) {
+  .pair { grid-template-columns: 1fr auto; }
+  .pair .ptrack { grid-column: 1 / -1; grid-row: 2; }
+  .pair .pz { display: none; }
+  table.v67t tr.cvpanel > td { padding: 10px; }
+}
+table.v67t tr.cvrow { scroll-margin-top: 140px; }
+@media (max-width: 900px) {
+  /* the table scrolls sideways inside .tw; the open panel stays in view at the left edge, one screen wide */
+  table.v67t tr.cvpanel > td { padding: 0; }
+  .v67body { position: sticky; left: 0; width: calc(100vw - 48px); max-width: 860px; padding: 12px 10px; box-sizing: border-box; }
+  .v67body .grid2 { grid-template-columns: 1fr; }
+}

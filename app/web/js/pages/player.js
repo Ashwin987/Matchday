@@ -5,9 +5,10 @@ import { ci } from "../chart_interact.js";
 import { CARD_LINE, analyst, chip, combobox, countUp, fold, keyAttrs, kitStyle, meta, metricLine, n1, numList, photoSlot, sectionTitle, tabs, verdictChip, view } from "../ui.js";
 import { blocksView, mapsView, metricRow } from "./players.js";
 import { renderHighlights } from "./highlights.js";
-import { allMeasures, clubValues, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
+import { allMeasures, comparePicker, onballLine, ovrNote, playersTable, profilePanel } from "./profile.js";
 import { whySection } from "./shortlist.js";
 import { playerShots } from "./shots.js";
+import { clubPanels, forBlocks } from "./another.js";
 import { finishingPanel, lowblockPanel, pressurePanel, setPiecesTab, tacticFitSection, v6player } from "./v6.js";
 const nn = (...xs) => xs.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== "");   // DOM replaceChildren(null) would print "null"
 
@@ -197,22 +198,27 @@ export async function render(el, [pid, tab = "overview"], params) {
     h("div", { class: "controls" }, [ssel, P.team ? chip(P.team, P.team_id, col) : null])])])));
   const panel = h("div", { id: "tabpanel", role: "tabpanel", tabindex: "0" });
   let stopFn = null;
+  let clubOpen = /^\d+$/.test(params.get("club") || "") ? params.get("club") : null;   // v6.7: the open club row on "At another club"
+  let cur = tab;
+  const pageUrl = (t) => `/player/${pid}/${t}?season=${P.season || ""}${forId ? `&for=${forId}${from ? `&from=${from}` : ""}` : ""}${t === "another" && clubOpen ? `&club=${clubOpen}` : ""}`;
   const show = async (t, keyboard = false) => {
     if (stopFn) { try { stopFn(); } catch (e) { /* ignore */ } stopFn = null; }
     tl.querySelectorAll("[role=tab]").forEach((b) => { const on = b.id === `tab-${t}`; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
     panel.setAttribute("aria-labelledby", `tab-${t}`);
-    history.replaceState(null, "", `/player/${pid}/${t}?season=${P.season || ""}${forId ? `&for=${forId}${from ? `&from=${from}` : ""}` : ""}`);   // v6.4: keep ?for=
+    cur = t;
+    history.replaceState(null, "", pageUrl(t));   // v6.4: keep ?for=; v6.7: keep ?club= on "At another club"
     panel.replaceChildren(...nn(h("p", { class: "muted" }, "Loading…")));
     const node = h("div");
     try {
       if (t === "overview") {
         if (forId) node.append(await whySection(P, forId, from));      // v6.4: "Why he's recommended for <Club>", only when opened with ?for=
+        if (forId) { const fb = await forBlocks(P, forId); if (fb) node.append(fb); }   // v6.7: "How <Club> play" and "Would his style suit it?"
         await overview(node, P, M);
       }
       else if (t === "contract") await contractTab(node, P);
       else if (t === "highlights") stopFn = await renderHighlights(node, +pid, P.season || "2025-26", params.get("option"), params.get("pen") === "1", `#/player/${pid}/highlights`);
       else if (t === "another") {
-        await clubValues(node, +pid, M);
+        await clubPanels(node, P, M, new URLSearchParams(clubOpen ? `club=${clubOpen}` : ""), (tid) => { clubOpen = tid; if (cur === "another") history.replaceState(null, "", pageUrl("another")); });   // v6.7
         node.append(...nn(h("p", { class: "small" }, [h("a", { href: `/hub?player=${pid}` }, "Try him in the simulator →"), " ", h("a", { href: `/scouting/${pid}` }, "Job and share of the ball at each club (v2) →")])));
         try { await tacticFitSection(node, +pid, P.season); } catch (e) { /* no v6 data */ }   // v6
       } else if (t === "compare") await compareTab(node, P, M, params);
