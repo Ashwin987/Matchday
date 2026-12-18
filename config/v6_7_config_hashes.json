@@ -1,0 +1,9 @@
+{
+ "written": "2026-12-17, committed with config/club_role_fit_v1.json before any club role profile, club role fit or panel was computed",
+ "sha256": {
+  "config/club_role_fit_v1.json": "c0854c270ab60ade483ff01d91d461ea61c27aa0e08962e85397f4280646fdde"
+ },
+ "rules_hash": {
+  "config/club_role_fit_v1.json [rules]": "674e01450201ab51ee2b795b55265478860d53070987e55a6d6cd6f6494f8da2"
+ }
+}

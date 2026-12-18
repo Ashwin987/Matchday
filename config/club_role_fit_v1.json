@@ -1,0 +1,307 @@
+{
+ "rules": {
+  "name": "Club role fit v1",
+  "version": "club-role-fit-v1",
+  "written": "2026-12-17, committed before any club role profile, club role fit or panel was computed",
+  "status": "Descriptive. A design set before results, not a model, not a test and not a verification rule; nothing is tuned.",
+  "label": "Describes style, not quality or future performance.",
+  "measures": {
+   "source": "the v6.1 style measures (config/v6_amendment_2.json TACTIC_FIT_STYLE_SHAPE measures_defined; data/v6/style_units.parquet per unit and data/v6/style_unit_matches.parquet per unit-match, read only)",
+   "by_group": "the v6.1 measures_by_group list of the position group (same lists as the tactic fit): pressing share, defensive height, own-third / final-third / box share of on-ball actions, directness (forward distance per pass), pass length, long-pass share, carry share, crossing share, aerial share, tempo; a measure not on the group's list is not used for that group",
+   "measures_by_group": {
+    "GK": [
+     "pass_length_m",
+     "long_pass_share",
+     "pass_forward_m",
+     "tempo_s"
+    ],
+    "CB": [
+     "def_height_m",
+     "press_share",
+     "pass_length_m",
+     "long_pass_share",
+     "pass_forward_m",
+     "carry_share",
+     "aerial_share",
+     "tempo_s",
+     "own_third_share",
+     "final_third_share"
+    ],
+    "FB": [
+     "def_height_m",
+     "press_share",
+     "pass_length_m",
+     "pass_forward_m",
+     "cross_share",
+     "carry_share",
+     "aerial_share",
+     "tempo_s",
+     "own_third_share",
+     "final_third_share",
+     "box_share"
+    ],
+    "DM/CM": [
+     "def_height_m",
+     "press_share",
+     "pass_length_m",
+     "long_pass_share",
+     "pass_forward_m",
+     "carry_share",
+     "aerial_share",
+     "tempo_s",
+     "own_third_share",
+     "final_third_share",
+     "box_share"
+    ],
+    "AM": [
+     "def_height_m",
+     "press_share",
+     "pass_length_m",
+     "long_pass_share",
+     "pass_forward_m",
+     "carry_share",
+     "aerial_share",
+     "tempo_s",
+     "own_third_share",
+     "final_third_share",
+     "box_share"
+    ],
+    "W": [
+     "def_height_m",
+     "press_share",
+     "pass_length_m",
+     "pass_forward_m",
+     "cross_share",
+     "carry_share",
+     "aerial_share",
+     "tempo_s",
+     "final_third_share",
+     "box_share"
+    ],
+    "ST": [
+     "def_height_m",
+     "press_share",
+     "pass_length_m",
+     "pass_forward_m",
+     "carry_share",
+     "aerial_share",
+     "tempo_s",
+     "final_third_share",
+     "box_share"
+    ]
+   },
+   "standardisation": "z = (value - mean) / SD with the v6.1 reference of the position group (regulars, 900+ minutes, peer flag, development seasons 2024-25 and 2025-26 pooled; data/v6/tactic_templates_a2.json 'reference'), so every z is against all players of that position group"
+  },
+  "club_role_profile": {
+   "what": "for each club and position group, the minutes-weighted average of the z-scores of the club's players in that position group (measure by measure, over the players who have that measure)",
+   "squad": "the current 2026-27 squad from the depth charts: every player listed in the depth chart of that club and position group in the club value file (app/data/club_value/amendment2/club_value.parquet column depth, rows of that club and group)",
+   "season_used": "each player's most recent full season (2025-26, else 2024-25) in which he has a v6.1 style unit in that position group; his units of that season and group are pooled (sums over his matches, measures recomputed); 2026-27 (rounds 1-10) is not used",
+   "min_minutes": 450,
+   "min_minutes_rule": "a player counts only with 450 or more minutes in that pooled season-group unit; his weight is those minutes",
+   "fallback": "if fewer than 2 squad players qualify, the club's own 2025-26 players in that position group (v6.1 style units of that club, season 2025-26, that group, 450+ minutes) who are not already counted are added, and the profile is labelled 'includes 2025-26 players'",
+   "fallback_label": "includes 2025-26 players",
+   "too_few": "if fewer than 2 players qualify after the fallback, no profile and no club role fit for that club and position group",
+   "too_few_message": "Too few players in this role at the club to build a profile.",
+   "current_club": "for a player's current club, his own row is left out, so the profile is his team-mates in that role",
+   "players_named": "the players behind each profile are listed with the season and minutes used"
+  },
+  "club_role_fit": {
+   "player_profile": "his z-profile on the group's measures from the same unit the v6.1 tactic fit uses: his 2025-26 unit at his main club, else his latest season (most minutes); his position group is the group of his club value rows",
+   "score": "fit = 50 x (1 + r), r = Pearson correlation across the group's measures between his z-profile and the club role profile (shape, not distance: 0 = opposite style, 50 = unrelated, 100 = same pattern; a scaled-up version of the profile scores 100). Needs at least 70% of the group's measures on both sides. Same formula as the v6.1 tactic fit (src/v6_amend2.py shape_fit)",
+   "range": "90% range: 5th-95th percentile of the score over 200 bootstrap resamples of his unit's matches (measures recomputed from the resampled matches; the club profile held fixed), as in v6.1; the range is widened to include the point value; random seed 67",
+   "display": "rounded to a whole number; the verdict uses the rounded score",
+   "verdict_bands": [
+    {
+     "min": 70,
+     "max": 100,
+     "verdict": "Strong style match"
+    },
+    {
+     "min": 55,
+     "max": 69,
+     "verdict": "Partial match"
+    },
+    {
+     "min": 0,
+     "max": 54,
+     "verdict": "Different style"
+    }
+   ],
+   "goalkeepers": "not shown for goalkeepers (the v6.2 tactic-fit message is shown instead)"
+  },
+  "measure_comparison": {
+   "rule": "for each measure: 'matches' if his z and the club's z have the same sign and differ by less than 0.75; otherwise 'he does more' (his z above the club's) or 'he does less' (his z below the club's)",
+   "threshold_z": 0.75,
+   "labels": {
+    "matches": "matches",
+    "more": "he does more",
+    "less": "he does less"
+   },
+   "bars": "paired bars on the app's game scale: 75 + 8 x z, clamped to 55-97 (75 = average for the position group, as OVR v3)",
+   "strongest_matches": "the 'matches' measures ranked by the size of the club's z (most distinctive first); up to 3 shown",
+   "biggest_differences": "the other measures ranked by |his z - club z|; up to 3 shown",
+   "plain_english": "a measure with a positive z reads as its 'high' phrase, a negative z as its 'low' phrase; differences read as 'more' / 'less'"
+  },
+  "club_role_line": {
+   "rule": "how the club uses his position: up to 3 measures with the club's z >= +0.5 (largest first) in their 'high' phrase, then up to 2 with z <= -0.5 (most negative first) in their 'low' phrase after a semicolon; if no measure reaches 0.5 either way: 'no strong style lean'",
+   "threshold_z": 0.5,
+   "none": "no strong style lean (every measure within half an SD of the average for the position)"
+  },
+  "phrases": {
+   "def_height_m": {
+    "high": {
+     "he": "defends high up the pitch",
+     "they": "defend high up the pitch"
+    },
+    "low": {
+     "he": "defends deep",
+     "they": "defend deep"
+    },
+    "more": "defends higher up",
+    "less": "defends deeper"
+   },
+   "press_share": {
+    "high": {
+     "he": "presses high",
+     "they": "press high"
+    },
+    "low": {
+     "he": "rarely presses high",
+     "they": "rarely press high"
+    },
+    "more": "presses high more",
+    "less": "presses high less"
+   },
+   "pass_length_m": {
+    "high": {
+     "he": "plays long passes",
+     "they": "play long passes"
+    },
+    "low": {
+     "he": "plays short passes",
+     "they": "play short passes"
+    },
+    "more": "plays longer passes",
+    "less": "plays shorter passes"
+   },
+   "long_pass_share": {
+    "high": {
+     "he": "goes long often",
+     "they": "go long often"
+    },
+    "low": {
+     "he": "rarely goes long",
+     "they": "rarely go long"
+    },
+    "more": "goes long more often",
+    "less": "goes long less often"
+   },
+   "pass_forward_m": {
+    "high": {
+     "he": "passes forward and direct",
+     "they": "pass forward and direct"
+    },
+    "low": {
+     "he": "keeps the ball rather than passing forward",
+     "they": "keep the ball rather than passing forward"
+    },
+    "more": "plays more direct",
+    "less": "plays less direct"
+   },
+   "cross_share": {
+    "high": {
+     "he": "crosses",
+     "they": "cross"
+    },
+    "low": {
+     "he": "rarely crosses",
+     "they": "rarely cross"
+    },
+    "more": "crosses more",
+    "less": "crosses less"
+   },
+   "carry_share": {
+    "high": {
+     "he": "carries the ball",
+     "they": "carry the ball"
+    },
+    "low": {
+     "he": "rarely carries the ball",
+     "they": "rarely carry the ball"
+    },
+    "more": "carries the ball more",
+    "less": "carries the ball less"
+   },
+   "aerial_share": {
+    "high": {
+     "he": "contests aerial duels",
+     "they": "contest aerial duels"
+    },
+    "low": {
+     "he": "rarely goes up for headers",
+     "they": "rarely go up for headers"
+    },
+    "more": "goes up for more headers",
+    "less": "goes up for fewer headers"
+   },
+   "tempo_s": {
+    "high": {
+     "he": "takes his time on the ball",
+     "they": "take their time on the ball"
+    },
+    "low": {
+     "he": "plays quickly",
+     "they": "play quickly"
+    },
+    "more": "takes longer on the ball",
+    "less": "plays quicker"
+   },
+   "own_third_share": {
+    "high": {
+     "he": "plays a lot in his own third",
+     "they": "play a lot in their own third"
+    },
+    "low": {
+     "he": "rarely plays in his own third",
+     "they": "rarely play in their own third"
+    },
+    "more": "plays more in his own third",
+    "less": "plays less in his own third"
+   },
+   "final_third_share": {
+    "high": {
+     "he": "plays in the final third",
+     "they": "play in the final third"
+    },
+    "low": {
+     "he": "rarely reaches the final third",
+     "they": "rarely reach the final third"
+    },
+    "more": "plays more in the final third",
+    "less": "plays less in the final third"
+   },
+   "box_share": {
+    "high": {
+     "he": "attacks the box",
+     "they": "attack the box"
+    },
+    "low": {
+     "he": "rarely gets into the box",
+     "they": "rarely get into the box"
+    },
+    "more": "gets into the box more",
+    "less": "gets into the box less"
+   }
+  },
+  "summary_paragraph": "rule-based: value (points with role and the players whose minutes he would take, top 2 by minutes), the club's main tactic ('mostly play' if its share is 50% or more, else 'most often play') and how it uses his position (club_role_line, first two 'high' phrases), then his club role fit verdict with the score and, if any, his biggest difference ('though he ...'); every number from the records",
+  "special_cases": {
+   "current_club": "'His current club': his points above a fringe player there (PAR at that club: 2025-26 if he played for it then, else 2026-27 rounds 1-10, labelled; otherwise not available) and his club role fit against his team-mates in that role",
+   "formation_gap": "'No <position> slot in <Club>'s formation'",
+   "goalkeepers": "the v6.2 tactic-fit message; club role fit not shown"
+  },
+  "records": "every player with a club value x every club in the club value file (the v6.4 code and rules for points, signing score and affordability; outside a club's band the affordability verdict is 'within budget', 'stretch' or 'beyond budget')",
+  "shortlist": "Signing Score only where he is an eligible v6.4 candidate for that club (app/data/v64/shortlists.json, unchanged); otherwise 'Not on <Club>'s shortlist: <reason>' with the v6.4 exclusion that applies, first match in this order: his current club, no <position> slot (formation gap), no estimated value, already in the squad, beyond budget, below the fee floor. v6.4 has no 'not an upgrade' rule, so that reason is not used.",
+  "not_used_for": "no score, rank, list, budget, club value, PAR, OVR, key measure, tactic fit or Signing Score uses club role fit"
+ },
+ "settings_sha256": "674e01450201ab51ee2b795b55265478860d53070987e55a6d6cd6f6494f8da2"
+}
