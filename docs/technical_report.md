@@ -2169,6 +2169,7 @@ Table 68 lists the registrations. System-fit amendments 2 and 3 are separate com
 | f30a831 | 2026-12-17 | Report rebuilt at final commit (v6.6 section 11.12) |
 | 61f8e8e | 2026-12-17 | v6.6 static export checked: amended lines and note in dist, static passes recorded |
 | c9c14de | 2026-12-17 | Club role fit config (before results) |
+| 9035040 | 2026-12-17 | v6.7: what he would add at each club, how the club plays, club role fit (every player x club) |
 
 Table 69 is generated from the repository at build time.
 
@@ -2305,4 +2306,4 @@ Numbers in this report are not typed by hand. src/report/build_report.py reads e
 | 11 Finishing, pressure, set pieces and tactic fit | 373 | app/data/v64/, app/data/v65/, app/data/v66/, app/data/v67/, config/club_budgets_v1.json, config/club_role_fit_v1.json, config/shot_zones_amendment_1.json, config/shot_zones_v1.json, config/signing_score_v1.json, config/v6_amendment_2.json, config/v6_amendment_2_settings.json, config/v6_definitions.json, config/v6_prereg.json, data/v6/, reports/v6_7/ |
 | 12 Discussion | 3 | app/data/, data/ovr_v2_amend1/, docs/data_terms.json |
 | 13 Conclusion and future work | 36 | app/data/ |
-| Appendices A-F | 651 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
+| Appendices A-F | 654 | app/data/, config/par_diamonds.json, config/par_diamonds_amendment1.json, config/par_v2_transitions.json, config/position_models_preregistration.json, config/position_models_v2_preregistration.json, config/system_fit_preregistration.json, config/system_fit_v2_preregistration.json, config/system_fit_v3_preregistration.json, config/turnover_danger.json, config/xg_preregistration.json, config/xpass_v2_preregistration.json, data/model/xg_v1.2/, data/positions/, data/positions_v2/, data/turnover_danger/, git |
