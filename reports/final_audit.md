@@ -1260,6 +1260,10 @@ Wording and layout only: no config, model output, score, rank, list or fit value
 - Browser (local): app/screens_v68.py, Saka, Rice, Haaland, Raya (GK) and Murphy x 7 tabs at 360 and 390 px, Scout and Analyst (no
   horizontal scroll), then Saka/Tottenham, Saka/Chelsea and Rice/Sunderland panels at 360, 390 and 1440 px by direct load and reload:
   176 loads, 338/338 checks, 0 console errors, 0 external requests; 22 screenshots in reports/app_screens/v6_8/.
+- Static export (after e2fa3c8, the final commit): dist/ 2,306 files, 83,741,865 bytes, 42,415 responses. v6.8 pass on the static site
+  (same pages, widths and checks): 176 loads, 338/338 checks, 0 console errors, 0 external requests. General static pass
+  (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. tests/test_v67.py, test_v68.py and
+  test_static_export.py: 34 passed.
 
 ## Known limitations
 
