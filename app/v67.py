@@ -169,6 +169,26 @@ def suit_block(P: dict, r: dict, c: dict, g: str) -> dict:
     return out
 
 
+NOT_RANKED = "Not ranked: no estimated value available for this player."     # v6.8 wording
+DIVERGENCE_MIN = 20                                                          # v6.8 brief: points between the two (rounded) fits
+
+
+def divergence(c: dict, SB: dict, TF: dict | None) -> dict | None:
+    """v6.8: one line when his tactic fit for the club's main tactic and his club role fit differ by 20+ points (as shown, rounded):
+    'He fits how <Club> aim to play (<tactic> fit X) better|worse than he matches their current <plural> (Y): he <2 biggest differences>.'"""
+    if not SB.get("available") or not TF or TF.get("fit") is None:
+        return None
+    x, y = int(TF["fit"]), int(SB["fit"])
+    if abs(x - y) < DIVERGENCE_MIN:
+        return None
+    tac = c["main_tactic"]["tactic"]
+    rows = {r_["measure"]: r_ for r_ in SB["rows"]}
+    d = [rows[m] for m in SB["different_measures"][:2]]
+    t = (f"He fits how {c['team']} aim to play ({V64.TACTIC_PHRASE[tac]} fit {x}) {'better' if x > y else 'worse'} than he matches {SB['who']} ({y})"
+         + (": he " + join_and([ph(r_["measure"], r_["result"]) for r_ in d]) + "." if d else "."))
+    return {"text": t, "tactic_fit": x, "role_fit": y, "gap": abs(x - y), "measures": [r_["measure"] for r_ in d]}
+
+
 def tactic_fit_line(r: dict, c: dict, g: str) -> dict | None:
     if g == "GK":
         return {"text": V64.GK_STYLE}
@@ -251,10 +271,11 @@ def panel(P: dict, r: dict) -> dict:
              "risk": P["facts"]["risk"], "components": s_["components"], "weights_used": s_["weights_used"], "group": g, "risk_parts": P["facts"]["risk_parts"]}
         out["score"] = {"value": round(s_["score"]), "rank": s_["rank"], "of": s_["of"], "components": V64.comp_block(x, "analyst"),
                         "text": f"Signing Score {round(s_['score'])} for {team} ({s_['rank']} of {s_['of']} affordable {GROUP_PLURAL[g]}).",
-                        "label": S["sig"]["label"], "exact": s_["score"]}
+                        "label": S["sig"]["label"], "exact": s_["score"], "context": V64.score_context(s_["rank"], s_["of"], team)}
     else:
         why = REASON[r["shortlist_reason"]].format(noun=GROUP_NOUN[g])
-        out["not_shortlisted"] = {"reason": r["shortlist_reason"], "text": f"Not on {team}'s shortlist: {why}."}
+        out["not_shortlisted"] = {"reason": r["shortlist_reason"],
+                                  "text": (NOT_RANKED if r["shortlist_reason"] == "no_value" else f"Not on {team}'s shortlist: {why}.")}   # v6.8 wording
     # c) what he adds
     if st == "other":
         cv = r["cv"]
@@ -282,6 +303,7 @@ def panel(P: dict, r: dict) -> dict:
     # e) would his style suit it?
     out["suit"] = SB
     out["tactic_fit"] = tactic_fit_line(r, c, g)
+    SB["divergence"] = divergence(c, SB, out["tactic_fit"])      # v6.8: tactic fit vs club role fit, when they differ by 20+
     # f) where he improves them
     M = r.get("measures")
     if st == "other":

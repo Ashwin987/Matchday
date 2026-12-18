@@ -2,6 +2,7 @@ import { get } from "../api.js";
 import { h } from "../svg.js";
 import { ci } from "../chart_interact.js";
 import { analyst, kitStyle, numList, photoSlot, sectionTitle, view } from "../ui.js";
+import { infoTip } from "../format.js";
 
 // v6.4: the club's Full shortlist (/club/<id>/shortlist) and the "Why he's recommended for <Club>" section (player page, only with ?for=).
 // Every number and sentence comes from /api/v64 (app/v64.py, built from app/data/v64 by app/build_data_v64.py).
@@ -21,6 +22,13 @@ export function scoreBars(comps, ctx, id) {
   }));
 }
 
+// v6.8: next to every Signing Score: "Rank n of N options for <Club>. Compared within this club's options; ..." (Scout: tooltip; Analyst: visible)
+export function scoreContext(text, A = analyst()) {
+  if (!text) return null;
+  return A ? h("p", { class: "tiny muted", style: "margin:2px 0", "data-score-context": "visible" }, text)
+    : h("span", { "data-score-context": "tooltip" }, infoTip(text, "About this score"));
+}
+
 const badge = (b) => h("span", { class: `tag tiny${b.key === "stretch" ? " stretch" : b.key === "minutes" ? " risk" : ""}`, "data-badge": b.key }, b.text);
 
 function topCard(x, S, sec, A) {
@@ -30,7 +38,8 @@ function topCard(x, S, sec, A) {
       h("a", { class: "row", href: x.href, style: "gap:10px;align-items:center;text-decoration:none" }, [
         photoSlot({ name: x.name, initials: x.initials, col: null, size: 40 }),
         h("span", {}, [h("strong", {}, x.name), h("span", { class: "tiny muted", style: "display:block" }, `${x.club} · age ${x.age}`)])]),
-      h("div", { class: "sscore", "aria-label": `Signing Score ${x.score} of 100` }, [h("span", { class: "big" }, String(x.score)), h("span", { class: "tiny muted" }, "/100")])]),
+      h("div", { class: "sscore", "aria-label": `Signing Score ${x.score} of 100` }, [h("span", { class: "big" }, String(x.score)), h("span", { class: "tiny muted" }, "/100"), A ? null : scoreContext(x.context, A)])]),
+    A ? scoreContext(x.context, A) : null,
     h("div", { class: "row", style: "gap:6px;margin:6px 0" }, [h("span", { class: "tag tiny", "data-aff": x.affordability }, x.affordability_text), ...x.badges.filter((b) => b.key !== "stretch").map(badge)]),
     scoreBars(x.components, ctx, `shortlist-card-${sec.group.replace("/", "")}-${x.rank}`),
     h("p", { class: "small", style: "margin:8px 0 2px" }, x.points.text),
@@ -83,10 +92,12 @@ function table(sec, st, redraw) {
       `${t}${st.sort === k ? (st.dir === "desc" ? " ▼" : " ▲") : ""}`));
   return h("div", {}, nn(
     h("p", { class: "tiny muted", "data-count": String(n) }, `${n} of ${sec.rows.length} affordable ${sec.plural} match the filters${!st.all && n > 50 ? "; top 50 shown" : ""}.`),
+    n ? (analyst() ? h("p", { class: "tiny muted", "data-score-context": "table" }, `Score column: rank of ${sec.rows.length} options for this position. ${sec.context_rule || ""}`)
+      : null) : null,
     n ? h("div", { class: "tw" }, h("table", { class: "ptable sltable", "data-group": sec.group }, [h("thead", {}, h("tr", {}, COLS.map(th))),
       h("tbody", {}, shown.map((r) => h("tr", { "data-player": String(r.player_id) }, [
         h("td", { class: "num" }, String(r.rank)), h("td", {}, h("a", { href: r.href }, r.name)), h("td", {}, r.club), h("td", { class: "num" }, r.age == null ? "n/a" : String(r.age)),
-        h("td", { class: "num" }, h("strong", {}, String(Math.round(r.score)))), h("td", { class: "num" }, pc(r.impact)), h("td", { class: "num" }, pc(r.style)),
+        h("td", { class: "num", title: r.context, "data-score-context": "cell" }, h("strong", {}, String(Math.round(r.score)))), h("td", { class: "num" }, pc(r.impact)), h("td", { class: "num" }, pc(r.style)),
         h("td", { class: "num" }, pc(r.value)), h("td", { class: "num" }, pc(r.risk)),
         h("td", { class: "num", title: `90% range ${r.points_lo90.toFixed(1)} to ${r.points_hi90.toFixed(1)}` }, `${r.points >= 0 ? "+" : "−"}${Math.abs(r.points).toFixed(1)}`),
         h("td", {}, r.role), h("td", { class: "num" }, m1(r.fee_m)), h("td", { class: "num" }, m1(r.wages_m)), h("td", { class: "num" }, m1(r.total_m)),
@@ -160,7 +171,8 @@ export async function whySection(P, forId, from) {
   box.append(h("p", { class: "summary", "data-why-summary": "1" }, W.summary),
     h("div", { class: "row", style: "gap:14px;align-items:center;flex-wrap:wrap" }, [
       h("div", { class: "sscore", "aria-label": `Signing Score ${W.score.value} of 100` }, [h("span", { class: "big" }, String(W.score.value)), h("span", { class: "tiny muted" }, "/100")]),
-      h("div", {}, [h("p", { class: "small", style: "margin:0" }, W.score.text), h("p", { class: "tiny muted", style: "margin:0" }, W.score.label)]),
+      h("div", {}, [h("p", { class: "small", style: "margin:0" }, [W.score.text, A ? null : " ", A ? null : scoreContext(W.score.context, A)]), A ? scoreContext(W.score.context, A) : null,
+        h("p", { class: "tiny muted", style: "margin:0" }, W.score.label)]),
       ...W.badges.map(badge)]),
     scoreBars(W.score.components, { name, scope: `${W.team} · signing score` }, "why-score"));
   const block = (title, lines, extra) => h("div", { class: "whyblk" }, nn(h("h3", {}, title), h("ul", { class: "small" }, lines.filter(Boolean).map((l) => h("li", {}, l))), extra || null));

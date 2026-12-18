@@ -2,7 +2,7 @@ import { get } from "../api.js";
 import { h, legend } from "../svg.js";
 import { ci } from "../chart_interact.js";
 import { analyst, chip } from "../ui.js";
-import { scoreBars } from "./shortlist.js";
+import { scoreBars, scoreContext } from "./shortlist.js";
 
 // v6.7: the player page's "At another club" table. Each club row expands in place into "What <Player> would add to <Club>":
 // value, how the club plays and uses his position, club role fit (style vs the club's current players in his role), key measures, cost, risks.
@@ -68,13 +68,15 @@ export function suitBlock(X, D, A = analyst()) {
       kids.push(h("p", { class: "tiny muted" }, `Compared with ${S.players.map((p) => p.name).join(", ")}${S.profile_label ? ` (${S.profile_label})` : ""}.`));
     }
   }
+  if (S.divergence) kids.push(h("p", { class: "small callout", "data-v68": "divergence" }, S.divergence.text));   // v6.8: tactic fit vs club role fit
   kids.push(h("p", { class: "tiny muted", "data-v67-label": "1" }, S.label));
   return block("Would his style suit it?", kids, { "data-v67": "suit" });
 }
 
 function scoreLine(X, D, A) {
   if (X.score) {
-    return h("div", { "data-v67": "score" }, nn(h("p", { class: "small", style: "margin:0" }, [h("strong", {}, X.score.text), " ", h("span", { class: "tiny muted" }, X.score.label)]),
+    return h("div", { "data-v67": "score" }, nn(h("p", { class: "small", style: "margin:0" }, [h("strong", {}, X.score.text), " ", A ? null : scoreContext(X.score.context, A), " ",
+      h("span", { class: "tiny muted" }, X.score.label)]), A ? scoreContext(X.score.context, A) : null,
       A ? scoreBars(X.score.components, { name: D.name, scope: `${X.team} · signing score` }, "v67-score") : null));
   }
   return h("p", { class: "small", "data-v67": "not-shortlisted" }, X.not_shortlisted.text);

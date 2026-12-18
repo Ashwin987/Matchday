@@ -111,8 +111,8 @@ a.chip:hover { border-color: var(--blue); }
 .beat h3 { margin-top: 6px; font-size: 18px; }
 .beat .big { font-family: var(--font-display); font-stretch: condensed; font-weight: 700; font-size: 34px; color: var(--gold); line-height: 1; margin: 6px 0; }
 .beat.flagged { border-color: var(--orange); }
-dl.nums { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 12.5px; }
-dl.nums dt { color: var(--muted); } dl.nums dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+dl.nums { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 2px 12px; margin: 8px 0 0; font-size: 12.5px; }
+dl.nums dt { color: var(--muted); overflow-wrap: anywhere; } dl.nums dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- story cards, leaderboard, tiles */
 .story { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--text); background: linear-gradient(160deg, var(--raised), var(--panel));
@@ -261,7 +261,7 @@ ol.hl li.sel button { background: var(--blue-soft); }
 /* ---------------------------------------------------------------- responsive (down to 390 px) */
 @media (max-width: 980px) {
   .beats { grid-template-columns: 1fr; gap: 20px; }
-  .phead { grid-template-columns: 1fr; }
+  .phead { grid-template-columns: minmax(0, 1fr); }                    /* v6.8: no min-content blow-out at 360-390 px */
   .gamecard { margin: 0 auto; }
 }
 @media (max-width: 760px) {

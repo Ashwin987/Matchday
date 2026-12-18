@@ -129,10 +129,10 @@ function gameStatePanel(G) {
   const fx = (v, k) => (v === null || v === undefined ? "–" : Number(v).toFixed(k === "risky_passes_p90" || k === "shots_p90" ? 2 : 3));
   const keys = Object.keys(G.labels);
   box.append(h("p", { class: "small" }, `${u.team}, ${u.season}: ${Math.round(u.minutes).toLocaleString("en-GB")} minutes, of which winning ${Math.round(u.minutes_leading)} (${Math.round(100 * u.share_leading)}%), drawing ${Math.round(u.minutes_drawing)} (${Math.round(100 * u.share_drawing)}%), losing ${Math.round(u.minutes_trailing)} (${Math.round(100 * u.share_trailing)}%). Small minutes in a state mean noisy numbers.`),
-    h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["", "Winning", "Drawing", "Losing", "Raw per 90 (90% range)", "Game-state-adjusted (90% range)"].map((x) => h("th", { style: "text-align:left" }, x)))),
+    h("div", { class: "tw" }, h("table", { class: "small", style: "width:100%" }, [h("thead", {}, h("tr", {}, ["", "Winning", "Drawing", "Losing", "Raw per 90 (90% range)", "Game-state-adjusted (90% range)"].map((x) => h("th", { style: "text-align:left" }, x)))),
       h("tbody", {}, keys.map((k) => h("tr", {}, [h("td", {}, G.labels[k]), h("td", {}, fx(u[`${k}_leading`], k)), h("td", {}, fx(u[`${k}_drawing`], k)), h("td", {}, fx(u[`${k}_trailing`], k)),
         h("td", {}, `${fx(u[`${k}_raw`], k)} (${fx(u[`${k}_raw_lo90`], k)} to ${fx(u[`${k}_raw_hi90`], k)})`),
-        h("td", {}, `${fx(u[`${k}_adj`], k)} (${fx(u[`${k}_adj_lo90`], k)} to ${fx(u[`${k}_adj_hi90`], k)})`)])))]),
+        h("td", {}, `${fx(u[`${k}_adj`], k)} (${fx(u[`${k}_adj_lo90`], k)} to ${fx(u[`${k}_adj_hi90`], k)})`)])))])),   // v6.8: scrolls inside .tw on phones
     u.fdr_text ? h("p", { class: "small" }, u.fdr_text) : "",
     G.fdr ? h("p", { class: "tiny muted" }, `${G.fdr.headline} Shifts were checked across all ${G.fdr.units_tested} player-seasons with a false-discovery-rate correction (10%, added after the v4 results).`) : "",
     h("p", { class: "tiny muted" }, "Adjusted = his per-90 numbers in each state and 15-minute window, reweighted to the league-average time spent winning, drawing and losing. Exploratory: no test; PAR, OVR, cards and summaries do not use it."));

@@ -122,6 +122,11 @@ def score_line(S) -> str:
             "for the position. " + S["sig"]["label"])
 
 
+def score_context(rank: int, n: int, team: str) -> str:
+    """v6.8: shown next to every Signing Score (tooltip in Scout view, visible in Analyst view)"""
+    return f"Rank {rank} of {n} options for {team}. Compared within this club's options; don't compare scores between clubs."
+
+
 def takes_text(x: dict) -> str:
     t = sorted(x["takes"], key=lambda t: -t["minutes"])
     if not t:
@@ -245,7 +250,9 @@ def shortlist(tid: int, view: str = "scout") -> dict:
                      "gap": s["points_per38"], "gap_text": gap_text(g, s["points_per38"]) if not s["formation_gap"] else
                      f"{GROUP_PLURAL[g].capitalize()}: not a position {c['team']} plays (formation gap), so no suggestions.",
                      "n": len(s["candidates"]), "empty": EMPTY if not s["candidates"] else None,
-                     "top3": [card(x, c, view) for x in s["candidates"][:3]], "rows": [row(x, c) for x in s["candidates"]],
+                     "top3": [{**card(x, c, view), "context": score_context(x["rank"], len(s["candidates"]), c["team"])} for x in s["candidates"][:3]],
+                     "rows": [{**row(x, c), "context": score_context(x["rank"], len(s["candidates"]), c["team"])} for x in s["candidates"]],
+                     "context_rule": "Compared within this club's options; don't compare scores between clubs.",
                      "analyst": {"excluded": s["excluded"], "club_value_rows": s["n_rows"]} if view == "analyst" else None})
     out = {"team_id": c["team_id"], "team": c["team"], "colours": cols, "band": band_block(c, view),
            "main_tactic": {"key": tac["tactic"], "label": tac["label"], "matches": tac["matches"],
@@ -409,7 +416,8 @@ def why(pid: int, tid: int | None, view: str = "scout") -> dict:
     out = {"available": True, "player_id": int(pid), "team_id": int(tid), "team": team, "group": g, "title": f"Why he's recommended for {team}",
            "summary": text, "summary_numbers": nums, "score": {"value": round(x["score"]), "rank": x["rank"], "of": len(s["candidates"]),
                                                                "components": comp_block(x, view), "label": S["sig"]["label"],
-                                                               "text": f"Signing Score {round(x['score'])} for {team} ({x['rank']} of {len(s['candidates'])} affordable {GROUP_PLURAL[g]})."},
+                                                               "text": f"Signing Score {round(x['score'])} for {team} ({x['rank']} of {len(s['candidates'])} affordable {GROUP_PLURAL[g]}).",
+                                                               "context": score_context(x["rank"], len(s["candidates"]), team)},
            "adds": adds, "improves": improves, "style": style, "cost": cost, "risks": risks, "badges": badges(x), "links": links}
     if view == "analyst":
         out["analyst"] = {"score": x["score"], "weights_used": x["weights_used"], "components": x["components"], "risk_parts": x["risk_parts"],

@@ -1222,6 +1222,45 @@ and |difference| < 0.75, else "he does more" / "he does less". Current club: pro
   with ?club=, clicks, keyboard, tooltips): 140 loads, 1,710/1,710 checks, 0 console errors, 0 external requests. General static pass
   (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. tests/test_v67.py static test: passed.
 
+## v6.8: panel clarity (tactic fit vs club role fit, Signing Score context, "Not ranked" wording) and a mobile header fix
+
+Wording and layout only: no config, model output, score, rank, list or fit value changed; no new config.
+
+### What changed
+
+- Tactic fit vs club role fit line (app/v67.py `divergence`): in the "What <Player> would add to <Club>" panel and the ?for= section,
+  when the rounded tactic fit for the club's main tactic (X) and the rounded club role fit (Y) differ by 20 or more, one line is added
+  under the style block: "He fits how <Club> aim to play (<tactic> fit X) better|worse than he matches their current <position plural>
+  (Y): he <difference 1> and <difference 2>." The two differences are his two biggest |z difference| measures from the club role
+  profile that do not match it, worded with the phrases in config/club_role_fit_v1.json (unchanged). The brief's example wording
+  ("presses higher and carries the ball less") was illustrative; the shown words come from the frozen config, so Saka -> Tottenham reads
+  "(high-press 4-3-3 fit 94) better than he matches their current wingers (58): he presses high more and defends higher up."
+  Lines shown in 2,425 of 7,120 player x club records (better 1,203, worse 1,222); none where either fit is not shown (goalkeepers,
+  formation gaps, no profile).
+- Signing Score context (app/v64.py `score_context`): every Signing Score carries "Rank <n> of <N> options for <Club>. Compared within
+  this club's options; don't compare scores between clubs." Scout view: an (i) tooltip next to the score; Analyst view: visible text
+  under it (shortlist top three, why-recommended section, club panels). Full shortlist table: each score cell has the sentence as a
+  hover title in both views, and Analyst view adds one visible line above the table (one line per table rather than one per row).
+- "Not on shortlist" wording: "no estimated value" -> "Not ranked: no estimated value available for this player."; other reasons unchanged.
+- Mobile header: in Analyst view every player tab scrolled sideways at 360 and 390 px (page width 403-407 px). Causes: the header's
+  "Summary rule" numbers list (dl.nums) forced its min-content width through the single-column .phead grid, and the Overview game-state
+  table was not inside a scroll wrapper. Fix: `.phead` uses minmax(0, 1fr) under 980 px, dl.nums columns use minmax(0, ...) with
+  wrapping labels, and the game-state table sits in .tw (scrolls inside its box).
+
+### Checks
+
+- tests/test_v68.py: 6 tests (divergence line appears only when the gap is >= 20 and names the two biggest differences, on 60 sampled
+  players plus Saka and Rice; the named examples; score context on shortlist, why and panels; "Not ranked" wording; page code; browser
+  pass). Full suite from a fresh process: 934 passed, 0 failed, 0 skipped (reports/final_audit/pytest_v68.txt). No older test changed.
+- src/final_audit_hashes.py after the changes: registered rules 33/33, amendments 5/5, outputs 1307/1307, references 22/22; input
+  snapshots: the same 17 known mismatches.
+- Named lines (reported, not tuned): Saka -> Tottenham 94 vs 58 (better), Chelsea 94 vs 73 (better: "presses high more and gets into the
+  box more"), Brentford 10 vs 28 and Arsenal 94 vs 80 (no line); Rice -> Sunderland 52 vs 84 (worse), Man City 64 vs 46 (no line);
+  Haaland -> Brentford 21 vs 56 (worse); Wharton -> Arsenal 31 vs 45 (no line).
+- Browser (local): app/screens_v68.py, Saka, Rice, Haaland, Raya (GK) and Murphy x 7 tabs at 360 and 390 px, Scout and Analyst (no
+  horizontal scroll), then Saka/Tottenham, Saka/Chelsea and Rice/Sunderland panels at 360, 390 and 1440 px by direct load and reload:
+  176 loads, 338/338 checks, 0 console errors, 0 external requests; 22 screenshots in reports/app_screens/v6_8/.
+
 ## Known limitations
 
 - **System fit is not proven.** The tests found no reliable sign that a team's tactical system changes how much value a player adds. The best reading is that quality travels with the player and his value depends on the squad he joins. The v3 results that passed were on a sample already used, and their fresh-data tests have not run.
