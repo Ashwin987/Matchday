@@ -1217,6 +1217,10 @@ and |difference| < 0.75, else "he does more" / "he does less". Current club: pro
   toggle, "Club page ->", tooltip in the panel, 1440 and 390 px, Scout and Analyst: 140 loads, 1,710/1,710 checks, 0 console errors,
   0 external requests; 20 screenshots in reports/app_screens/v6_7/. The player header overflows 390 px by 13 px in Analyst view on every
   tab (present before v6.7; not changed).
+- Static export (after f8ab599, the final commit): dist/ 2,306 files, 83,465,748 bytes (74,642,517 at v6.6), 42,415 responses; each player's
+  bundle holds his 20 club panels (/v67/player/<id>) and the ?for= section for every club. v6.7 pass on the static site (direct load and reload
+  with ?club=, clicks, keyboard, tooltips): 140 loads, 1,710/1,710 checks, 0 console errors, 0 external requests. General static pass
+  (app/screens_static.py): 672 loads, 0 problems, same text 46/46, 0 computed or bundle mismatches. tests/test_v67.py static test: passed.
 
 ## Known limitations
 
