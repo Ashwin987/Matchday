@@ -1,0 +1,7 @@
+# Tests that pass here but leave out the checks that need data.
+tests/test_par.py::test_settings_hash_and_committed_before_computing	comparison with data/par is left out
+tests/test_par_v2.py::test_settings_committed_before_outputs	comparison with data/par_v2, data/transitions and data/promising is left out
+tests/test_system_fit_v3_prereg.py::test_amendment_2	the record of scored tests in data/system_fit_v3 is left out
+tests/test_turnover_danger.py::test_prereg_unchanged_and_committed_before_fitting	comparison with data/turnover_danger is left out
+tests/test_xg_v12.py::test_preregistration_is_recorded_and_its_settings_are_frozen	hash of data/model/xg_v1.2/settings.json is left out
+tests/test_xpass_v2.py::test_no_phase_label_post_pass_or_identity_feature	saved settings in data/model/xpass_v2 are left out

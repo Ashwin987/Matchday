@@ -1,0 +1,12 @@
+# One-time test guards. Never run by this check, with or without data.
+tests/test_movers.py::test_scored_once_through_guard	one-time test guard
+tests/test_positions.py::test_one_time_guard	one-time test guard
+tests/test_positions_v2.py::test_fresh_gate_refuses_now	one-time test guard
+tests/test_pv.py::test_real_test_set_cannot_be_rescored	one-time test guard
+tests/test_style_ratings.py::test_real_test_set_cannot_be_rescored_and_metrics_are_stored	one-time test guard
+tests/test_system_fit_v2.py::test_guard_records	one-time test guard
+tests/test_system_fit_v3.py::test_confirmatory_refused_now	one-time test guard
+tests/test_system_fit_v3.py::test_guard_records	one-time test guard
+tests/test_v4.py::test_cv_was_scored_once_with_grouped_folds_and_dev_seasons_only	one-time test guard
+tests/test_xpass.py::test_real_test_set_cannot_be_rescored	one-time test guard
+tests/test_xpass_v2.py::test_real_v2_test_set_cannot_be_rescored	one-time test guard

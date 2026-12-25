@@ -1,0 +1,442 @@
+# Tests that need the private data folders. They run only on the computer that holds the data.
+# Test id, function or file <tab> what is missing or not built without the data.
+tests/test_app.py::test_compare	app data not exported
+tests/test_app.py::test_export_hashes_and_data_limit	app data not exported
+tests/test_app.py::test_findings	app data not exported
+tests/test_app.py::test_front_end_served	app data not exported
+tests/test_app.py::test_frozen_unchanged	prior hashes not recorded
+tests/test_app.py::test_matches	app data not exported
+tests/test_app.py::test_movers_and_models	app data not exported
+tests/test_app.py::test_players_search_and_detail	app data not exported
+tests/test_app.py::test_scouting_matches_saved_cards	app data not exported
+tests/test_app.py::test_teams	app data not exported
+tests/test_app_v2.py::test_403_page_archived	needs data/raw
+tests/test_app_v2.py::test_compare_modes	app v2 data not exported
+tests/test_app_v2.py::test_findings_shrinkage_card	app v2 data not exported
+tests/test_app_v2.py::test_frozen_unchanged	needs data/app_v2/prior_file_hashes.json
+tests/test_app_v2.py::test_highlight_clips_belong_to_the_player	app v2 data not exported
+tests/test_app_v2.py::test_highlight_reels	reels not rendered
+tests/test_app_v2.py::test_panels_match_v21_templates	app v2 data not exported
+tests/test_app_v2.py::test_pcoe_2026_27_from_stored_predictions	app v2 data not exported
+tests/test_app_v2.py::test_possessions_never_cross_a_stoppage	app v2 data not exported
+tests/test_app_v2.py::test_replay_labels	app v2 data not exported
+tests/test_app_v3.py::test_browser_checks	run python app/screens_v3.py
+tests/test_app_v3.py::test_club_sentences	v3 data not exported
+tests/test_app_v3.py::test_clubs_content	needs app/data/teams.json
+tests/test_app_v3.py::test_departure_sentences	v3 data not exported
+tests/test_app_v3.py::test_export_hashes	v3 data not exported
+tests/test_app_v3.py::test_frozen_and_earlier_outputs_unchanged	no snapshot
+tests/test_app_v3.py::test_photo_slot_falls_back_to_initials_in_js	v3 data not exported
+tests/test_app_v3.py::test_player_overview_sentences	v3 data not exported
+tests/test_app_v3.py::test_results_and_corrected_transitions_finding	v3 data not exported
+tests/test_app_v3.py::test_scout_view_hides_low_reliability	v3 data not exported
+tests/test_app_v3.py::test_simulator_job_and_risk_beats	v3 data not exported
+tests/test_app_v3.py::test_simulator_level_beat_matches_par_pipeline	v3 data not exported
+tests/test_app_v3.py::test_story_cards_follow_rules	v3 data not exported
+tests/test_app_v3.py::test_transfer_room_banner_and_tags	v3 data not exported
+tests/test_app_v3.py::test_v3_routes_read_only_and_search	v3 data not exported
+tests/test_app_v31.py::test_about	v3.1 data not exported
+tests/test_app_v31.py::test_browser_checks_v31	run python app/screens_v31.py
+tests/test_app_v31.py::test_model_results_cards	v3.1 data not exported
+tests/test_app_v31.py::test_model_results_numbers_reread	v3.1 data not exported
+tests/test_app_v31.py::test_root_is_homepage_and_logo_links_home	needs app/data/meta.json
+tests/test_app_v31.py::test_sentence_scan_every_900_minute_player	v3.1 data not exported
+tests/test_app_v31.py::test_story_premises	v3.1 data not exported
+tests/test_app_v31.py::test_turnover_cost_rank_correlation_reported	v3.1 data not exported
+tests/test_app_v32.py::test_about_no_empty_values	needs app/data (the app has nothing to answer with)
+tests/test_app_v32.py::test_api_returns_json	needs app/data/meta.json
+tests/test_app_v32.py::test_browser_checks	run python app/screens_v32.py
+tests/test_app_v32.py::test_left_pl_excluded_from_lists_but_card_kept	market values not entered
+tests/test_app_v32.py::test_market_check_blanks_allowed_and_contract_warning	market values not entered
+tests/test_app_v32.py::test_market_labels	market values not entered
+tests/test_app_v32.py::test_model_card_examples	needs data/model/pv_v1_2/report.json
+tests/test_app_v32.py::test_model_results_numbers_reread	needs app/data/club_value/amendment2/value.json
+tests/test_app_v32.py::test_model_results_structure	needs app/data (the app has nothing to answer with)
+tests/test_app_v32.py::test_moved_player_flags	market values not entered
+tests/test_app_v32.py::test_page_paths_return_html[*/*-/report]	needs reports/technical_report/technical_report.html
+tests/test_app_v32.py::test_page_paths_return_html[None-/report]	needs reports/technical_report/technical_report.html
+tests/test_app_v32.py::test_page_paths_return_html[application/json-/report]	needs reports/technical_report/technical_report.html
+tests/test_app_v32.py::test_page_paths_return_html[text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8-/report]	needs reports/technical_report/technical_report.html
+tests/test_app_v32.py::test_report_links_back_to_cards	report not built
+tests/test_app_v32.py::test_stories_v32	market values not entered
+tests/test_app_v33.py	needs app/data/positions_v31/relevance_final.json to load
+tests/test_app_v34.py	needs app/data/positions_v31/relevance_final.json to load
+tests/test_batch.py	needs data/raw/manual to load
+tests/test_cards.py::test_app_cards	needs app/data/par_v2/par_v2.parquet
+tests/test_cards.py::test_eligible_rule	needs app/data/par_v2/par_v2.parquet
+tests/test_cards.py::test_every_eligible_player_has_a_png_card	run python src/viz/game_card.py
+tests/test_cards.py::test_index_and_checklist_have_no_external_urls	run python src/viz/game_card.py
+tests/test_cards.py::test_photo_slot_falls_back_to_initials	needs app/data/par_v2/par_v2.parquet
+tests/test_cards.py::test_renderer_uses_photo_or_initials	needs app/data/par_v2/par_v2.parquet
+tests/test_club_value.py::test_always_slotted_in_primary_group	club value not computed
+tests/test_club_value.py::test_app_beats_follow_table	club value not computed
+tests/test_club_value.py::test_earlier_outputs_unchanged	club value not computed
+tests/test_club_value.py::test_forecast_identical_across_clubs	club value not computed
+tests/test_club_value.py::test_labels_follow_thresholds	club value not computed
+tests/test_club_value.py::test_minutes_fit_the_group	club value not computed
+tests/test_club_value.py::test_minutes_model_keep_rule_and_ppg	club value not computed
+tests/test_club_value.py::test_upgrade_zero_when_outranks_none	club value not computed
+tests/test_club_value_a2.py::test_mover_check_post_hoc_and_earlier_runs_kept	python src/club_value_a2.py all
+tests/test_club_value_a2.py::test_value_table_rules	python src/club_value_a2.py all
+tests/test_context.py::test_built_state_splits_sum_to_totals_and_versions_recorded	context layer not built
+tests/test_context.py::test_context_visuals_are_in_the_manifest_with_footers_and_no_urls	context layer not built
+tests/test_context.py::test_manager_template_is_unfilled_and_its_empty_copy_is_rejected	context layer not built
+tests/test_context.py::test_rebuilt_counts_match_the_verified_player_tables	context layer not built
+tests/test_context.py::test_saved_adjustment_used_development_seasons_only_and_keeps_raw	context layer not built
+tests/test_context.py::test_xg_and_xpass_files_and_configs_unchanged	needs data/context/prior_model_file_hashes.json
+tests/test_context_v11.py::test_built_manager_by_match_covers_every_team_match	cross-check not run
+tests/test_context_v11.py::test_built_phases_keep_v1_columns_and_set_piece_definition	context v1.1 not built
+tests/test_context_v11.py::test_v1_columns_are_unchanged_and_new_counts_verified	context v1.1 not built
+tests/test_context_v11.py::test_v1_outputs_manager_file_and_model_files_unchanged	needs data/context/prior_v1_file_hashes.json
+tests/test_context_v12.py::test_built_phases_v12_keep_earlier_columns_and_rules	context v1.2 not built
+tests/test_context_v12.py::test_deprecated_column_kept_and_registry_records_the_decision	context v1.2 not built
+tests/test_context_v12.py::test_earlier_outputs_and_model_files_unchanged	needs data/context/prior_v1_file_hashes.json
+tests/test_context_v13.py::test_built_phases_v13_follow_the_rule_and_keep_v12_columns	phases v1.3 not built
+tests/test_context_v14.py::test_built_v14_keeps_v13_columns_and_follows_both_rules	phases v1.4 not built
+tests/test_context_v15.py::test_built_v15_keeps_v14_and_rule_1	phases v1.5 not built
+tests/test_final.py::test_dribble_and_aerial_rules_match_page	needs data/raw/manual
+tests/test_fixes.py::test_event_uid_unique_while_event_id_reused	needs data/raw/manual
+tests/test_fixes.py::test_foul_won_without_player_is_left_empty	needs data/raw/manual
+tests/test_fixes.py::test_goal_mouth_implausible_vs_clamped	needs data/raw/manual
+tests/test_fixes.py::test_own_goal_credited_to_opponent_in_score	needs data/raw/manual
+tests/test_fixes.py::test_own_goal_is_not_a_shot_and_match_verifies	needs data/raw/manual
+tests/test_fixes.py::test_partner_related_player_is_the_fouler_so_nothing_is_filled	needs data/raw/manual
+tests/test_fixes.py::test_placeholder_locations_are_null	needs data/raw/manual
+tests/test_fixes.py::test_unattributed_card_4557_is_first_half_and_unknown	needs data/raw/manual
+tests/test_market.py::test_app_with_and_without_market_data	run python src/market_check.py template
+tests/test_market.py::test_check_catches_broken_rows_and_never_edits	run python src/market_check.py template
+tests/test_market.py::test_scoring_refuses_without_rate_or_file	run python src/market_check.py template
+tests/test_market.py::test_template_rows_follow_the_rule	run python src/market_check.py template
+tests/test_market.py::test_tiers_follow_rules	run python src/market_check.py template
+tests/test_movers.py::test_fits_use_pre_move_data_only	fits not built
+tests/test_movers.py::test_frozen_inputs_unchanged	needs data/system_fit/prior_file_hashes.json
+tests/test_movers.py::test_hashes	not hashed yet
+tests/test_movers.py::test_mover_counts_match_registration	needs data/clean/player_tables/player_season.parquet
+tests/test_movers.py::test_per_mover_table	mover test not scored
+tests/test_movers.py::test_primary_verdict_follows_rule	mover test not scored
+tests/test_par.py::test_app_data_archived_with_hashes	PAR not built
+tests/test_par.py::test_app_endpoints	PAR not built
+tests/test_par.py::test_clubs	PAR not built
+tests/test_par.py::test_departure_named_arithmetic	PAR not built
+tests/test_par.py::test_diamonds_rules	PAR not built
+tests/test_par.py::test_earlier_outputs_unchanged	PAR not built
+tests/test_par.py::test_every_scout_statement_matches_its_analyst_numbers	PAR not built
+tests/test_par.py::test_gallery_has_par_section_utf8	PAR not built
+tests/test_par.py::test_plain_language	PAR not built
+tests/test_par.py::test_ratings	PAR not built
+tests/test_par.py::test_retro_check_counts	PAR not built
+tests/test_par.py::test_step1_b_reproduces	PAR not built
+tests/test_par.py::test_step2_k_both_fits	PAR not built
+tests/test_par.py::test_step3_levels_formula	PAR not built
+tests/test_par.py::test_step4_par_arithmetic_and_intervals	PAR not built
+tests/test_par.py::test_validation_reproduces	PAR not built
+tests/test_par_v2.py::test_app	not exported
+tests/test_par_v2.py::test_archive_and_export_hashes	not exported
+tests/test_par_v2.py::test_big_six_diamonds_and_retro	PAR v2 not built
+tests/test_par_v2.py::test_earlier_outputs_unchanged	PAR v2 not built
+tests/test_par_v2.py::test_gallery_utf8	visuals not built
+tests/test_par_v2.py::test_npxg_excludes_penalties_and_card	PAR v2 not built
+tests/test_par_v2.py::test_promising_threshold_rule_and_attribution	promising not built
+tests/test_par_v2.py::test_replacement_v2_formula	PAR v2 not built
+tests/test_par_v2.py::test_scout_top_tier	PAR v2 not built
+tests/test_par_v2.py::test_team_baseline_and_mae	PAR v2 not built
+tests/test_par_v2.py::test_transition_outcomes_follow_definitions	transitions not built
+tests/test_par_v2.py::test_transitions_keep_rule_and_units	transitions not built
+tests/test_parse.py	needs data/raw/manual to load
+tests/test_player_tables.py::test_rebuilding_twice_gives_byte_identical_tables	needs data/clean/manifest.csv
+tests/test_position_relevance.py::test_final_rule	python src/position_relevance.py all
+tests/test_position_relevance.py::test_story_premises	python src/position_relevance.py all
+tests/test_position_relevance.py::test_summaries_risks_cards_only_from_used_set	python src/position_relevance.py all
+tests/test_position_relevance.py::test_turnover_cost_ranks_differently_from_raw_count	python src/position_relevance.py all
+tests/test_positions.py::test_card_renders	cards_built.json not written
+tests/test_positions.py::test_cards_and_utf8	cards_built.json not written
+tests/test_positions.py::test_frozen_unchanged	prior hashes not recorded
+tests/test_positions.py::test_groups_and_data_limits	units.parquet not written
+tests/test_positions.py::test_keep_rule_applied	cv_results.json not written
+tests/test_positions.py::test_output_hashes	not hashed
+tests/test_positions.py::test_templates_follow_rule	reliability.csv not written
+tests/test_positions_v2.py::test_aerial_pairs_one_row_per_duel	needs data/positions/duels_aerial.parquet
+tests/test_positions_v2.py::test_cards	cards_built.json not written
+tests/test_positions_v2.py::test_groups	units.parquet not written
+tests/test_positions_v2.py::test_keep_rule_and_status	cv_results.json not written
+tests/test_positions_v2.py::test_output_hashes	not hashed
+tests/test_positions_v2.py::test_reliability_reporting	reliability.csv not written
+tests/test_positions_v2.py::test_templates_rules	needs data/positions_v2/player_season_metrics.parquet
+tests/test_positions_v2.py::test_v1_and_frozen_unchanged	needs data/positions_v2/prior_file_hashes.json
+tests/test_pv.py::test_action_conversion_counts_match_verified_tables	actions not built
+tests/test_pv.py::test_carries_follow_the_documented_rule	actions not built
+tests/test_pv.py::test_existing_model_files_unchanged	needs data/model/pv_v1/prior_file_hashes.json
+tests/test_pv.py::test_folds_never_share_a_match	not selected
+tests/test_pv.py::test_nested_tuning_never_sees_the_outer_fold	features not built
+tests/test_pv.py::test_no_identity_or_phase_label_in_any_model_feature_list	features not built
+tests/test_pv.py::test_rescoring_guard	needs data/clean/matches_all.parquet
+tests/test_pv_v11.py::test_frozen_record_matches	pv-v1.1 not frozen yet
+tests/test_pv_v11.py::test_keeper_actions_and_open_play_unchanged	pv-v1.1 values not built
+tests/test_pv_v11.py::test_match_columns_are_pv_v1	pv-v1.1 values not built
+tests/test_pv_v11.py::test_only_allowed_matches	pv-v1.1 values not built
+tests/test_pv_v11.py::test_own_goals_moved_out	pv-v1.1 values not built
+tests/test_pv_v11.py::test_player_tables	pv-v1.1 tables not built
+tests/test_pv_v11.py::test_prior_frozen_files_unchanged	needs data/model/pv_v1_1/prior_file_hashes.json
+tests/test_pv_v11.py::test_pv_html_utf8	visuals not built
+tests/test_pv_v11.py::test_pv_names_utf8	needs data/model
+tests/test_pv_v11.py::test_restart_baseline_centres_dev_values	pv-v1.1 values not built
+tests/test_pv_v11.py::test_shot_rating_is_xg_minus_prior	pv-v1.1 values not built
+tests/test_pv_v12.py::test_app_default_is_v12_with_v11_kept	pv-v1.2 not built
+tests/test_pv_v12.py::test_archived_copies_intact	needs data/pv_v1_2_work/archived_copies.json
+tests/test_pv_v12.py::test_dead_ball_rules_unchanged	pv-v1.2 not built
+tests/test_pv_v12.py::test_frozen_unchanged	needs data/pv_v1_2_work/prior_file_hashes.json
+tests/test_pv_v12.py::test_highlights_exclude_penalties_by_default	pv-v1.2 not built
+tests/test_pv_v12.py::test_penalty_rating_about_zero_and_only_penalties_change	pv-v1.2 not built
+tests/test_pv_v12.py::test_player_tables_and_frozen_hashes	pv-v1.2 not built
+tests/test_pv_v12.py::test_risk_peers_equal_panel_peers	pv-v1.2 not built
+tests/test_pv_v12.py::test_sensitivity_labelled_and_registered_unchanged	a_cv_keep.json not written
+tests/test_report.py::test_browser_checks_home_and_report	run python app/screens_home_report.py
+tests/test_report.py::test_every_figure_and_table_is_referenced	report not built (python src/report/build_report.py)
+tests/test_report.py::test_every_number_matches_its_source	report not built (python src/report/build_report.py)
+tests/test_report.py::test_homepage_stories_follow_their_numbers	v3 data not exported
+tests/test_report.py::test_no_unresolved_tokens_none_or_bare_numbers	report not built (python src/report/build_report.py)
+tests/test_report.py::test_numbers_rendered_with_their_source	report not built (python src/report/build_report.py)
+tests/test_report.py::test_references_only_from_the_given_list	report not built (python src/report/build_report.py)
+tests/test_report.py::test_report_served_at_report	report not built (python src/report/build_report.py)
+tests/test_report.py::test_self_contained_and_print_view	report not built (python src/report/build_report.py)
+tests/test_report.py::test_structure_abstract_and_placeholders	report not built (python src/report/build_report.py)
+tests/test_roles.py::test_allowed_matches_stop_at_round_10	needs data/clean/manifest.csv
+tests/test_roles.py::test_attacking_frame_left_is_high_y	needs data/roles/player_match_counts.parquet
+tests/test_roles.py::test_frozen_model_files_unchanged	needs data/roles/prior_file_hashes.json
+tests/test_roles.py::test_match_memberships	roles final not run
+tests/test_roles.py::test_names_utf8	roles final not run
+tests/test_roles.py::test_season_memberships	roles final not run
+tests/test_roles.py::test_settings_hash_and_k_table	roles final not run
+tests/test_scouting.py::test_ages_from_allowed_pages_only	cards not built
+tests/test_scouting.py::test_card_builds_and_reads_no_outcome	cards not built
+tests/test_scouting.py::test_cards_complete	cards not built
+tests/test_scouting.py::test_frozen_unchanged	prior hashes not recorded
+tests/test_scouting.py::test_m0_excludes_current_movers_post_move_rows	cards not built
+tests/test_scouting.py::test_output_hashes	not hashed
+tests/test_scouting.py::test_outputs_utf8	cards not built
+tests/test_static_export.py::test_dist_contents	dist/ not built (python src/export_static.py)
+tests/test_static_export.py::test_every_exported_key_has_its_file	dist/ not built (python src/export_static.py)
+tests/test_static_export.py::test_no_highlights_in_dist	dist/ not built (python src/export_static.py)
+tests/test_static_export.py::test_static_browser_pass	browser pass not run yet (app/screens_static.py)
+tests/test_style_ratings.py::test_existing_model_files_unchanged	needs data/context/prior_model_file_hashes.json
+tests/test_style_ratings.py::test_hyperparameters_were_chosen_on_development_seasons_only	style ratings not selected
+tests/test_style_ratings.py::test_outputs_have_the_required_columns_and_flags	style ratings final not run
+tests/test_style_ratings.py::test_style_visuals_in_the_manifest_with_footers	style ratings final not run
+tests/test_system_fit.py::test_fit_scores_complete	fit scores not built
+tests/test_system_fit.py::test_frame_units_and_matches	frame not built
+tests/test_system_fit.py::test_frozen_files_unchanged	needs data/system_fit/prior_file_hashes.json
+tests/test_system_fit.py::test_guard_records_only_registered_tests	checks data/system_fit/test_scored.json; passes with nothing to check
+tests/test_system_fit.py::test_lpo_full_rows_reproduce_stored_descriptors	LPO not built
+tests/test_system_fit.py::test_lpo_matches_reference_function	LPO not built
+tests/test_system_fit.py::test_names_utf8	checks files in data/system_fit; passes with nothing to check
+tests/test_system_fit.py::test_outcome_1_is_pv_v11_sum	frame not built
+tests/test_system_fit.py::test_output_hashes_match	outputs not hashed yet
+tests/test_system_fit.py::test_perturbed_filter_equals_rerun	needs data/context/style_ratings_v1/settings.json
+tests/test_system_fit.py::test_screen_reads_2024_25_only	frame not built
+tests/test_system_fit.py::test_visuals_html_utf8	gallery not built
+tests/test_system_fit_prereg.py::test_guard_scores_once	needs data/clean/manifest.csv
+tests/test_system_fit_prereg.py::test_registration_hash_matches	needs data/model/pv_v1_1/frozen_hashes.json
+tests/test_system_fit_v2.py::test_bootstrap_complete	bootstrap not run
+tests/test_system_fit_v2.py::test_design_blocks	needs data/system_fit/player_match_frame.parquet
+tests/test_system_fit_v2.py::test_development_only	needs data/system_fit/player_match_frame.parquet
+tests/test_system_fit_v2.py::test_event_study_evidence_rule	not scored
+tests/test_system_fit_v2.py::test_frozen_unchanged	needs data/system_fit_v2/prior_file_hashes.json
+tests/test_system_fit_v2.py::test_manager_spells_rule	needs data/context/manager_by_match.parquet
+tests/test_system_fit_v2.py::test_names_utf8	checks files in data/system_fit_v2; passes with nothing to check
+tests/test_system_fit_v2.py::test_output_hashes	not hashed
+tests/test_system_fit_v2.py::test_primary_test_follows_rule	v2 not fitted
+tests/test_system_fit_v2.py::test_strength_rule_applied	v2 not fitted
+tests/test_system_fit_v3.py::test_counts_within_limits	needs data/roles/player_match_counts.parquet
+tests/test_system_fit_v3.py::test_frozen_unchanged	needs data/system_fit_v3/prior_file_hashes.json
+tests/test_system_fit_v3.py::test_h_a_rule	h_a.json not written
+tests/test_system_fit_v3.py::test_h_b_rule	h_b.json not written
+tests/test_system_fit_v3.py::test_illustrations_utf8_and_complete	illustration_mismatch_tables.csv not written
+tests/test_system_fit_v3.py::test_output_hashes	not hashed
+tests/test_system_fit_v3.py::test_templates_pre_move_and_residuals_stored	per_mover.csv not written
+tests/test_system_fit_v3_prereg.py::test_no_late_matches_analysed	needs data/clean/manifest.csv
+tests/test_system_fit_v3_robust.py::test_fit_table	fit_table.csv not written
+tests/test_system_fit_v3_robust.py::test_h_a_labelled_and_consistent	h_a_control_placebo.json not written
+tests/test_system_fit_v3_robust.py::test_h_b_labelled_and_registered_slope	h_b_confounding.json not written
+tests/test_system_fit_v3_robust.py::test_output_hashes	not hashed
+tests/test_system_fit_v3_robust.py::test_registered_v3_untouched	prior hashes not recorded
+tests/test_turnover_danger.py::test_app_block	turnover danger not built
+tests/test_turnover_danger.py::test_app_data_archived_with_hashes	app data not re-exported for turnover danger
+tests/test_turnover_danger.py::test_frozen_unchanged	needs data/turnover_danger/prior_file_hashes.json
+tests/test_turnover_danger.py::test_keep_rule_applied_as_registered	turnover danger not built
+tests/test_turnover_danger.py::test_named_players	turnover danger not built
+tests/test_turnover_danger.py::test_player_table_arithmetic	turnover danger not built
+tests/test_turnover_danger.py::test_pv_gap_arithmetic	turnover danger not built
+tests/test_turnover_danger.py::test_turnovers_allowed_outfield_and_windows	turnover danger not built
+tests/test_turnover_danger.py::test_visuals_in_gallery	turnover danger not built
+tests/test_v4.py::test_adjusted_ratings_labelled_exploratory_when_failed	v4 outputs not built
+tests/test_v4.py::test_axis_names_consistent_with_loadings	v4 outputs not built
+tests/test_v4.py::test_cluster_names_follow_centres	v4 outputs not built
+tests/test_v4.py::test_cv_folds_group_by_match	v4 outputs not built
+tests/test_v4.py::test_hand_checked_minute_by_minute	v4 outputs not built
+tests/test_v4.py::test_minutes_by_state_symmetric	v4 outputs not built
+tests/test_v4.py::test_no_2026_27_after_round_10	v4 outputs not built
+tests/test_v4.py::test_no_none_nan_in_outputs	v4 outputs not built
+tests/test_v4.py::test_npxg_per_shot_from_cells	v4 outputs not built
+tests/test_v4.py::test_npxg_per_shot_is_npxg_over_shots	v4 outputs not built
+tests/test_v4.py::test_report_pdf_bookmarks_contents_and_no_blank_pages	v4 outputs not built
+tests/test_v4.py::test_reweighting_identity_when_team_matches_league_weights	v4 outputs not built
+tests/test_v4.py::test_reweighting_known_answer	v4 outputs not built
+tests/test_v4.py::test_score_reconstruction_all_860	v4 outputs not built
+tests/test_v4.py::test_scout_view_has_no_raw_labels_or_empty_values	v4 outputs not built
+tests/test_v4.py::test_stoppage_time_goals_land_in_last_bucket	v4 outputs not built
+tests/test_v4.py::test_v4_writes_only_new_folders	v4 outputs not built
+tests/test_v4.py::test_within_fit_recovers_known_effect	v4 outputs not built
+tests/test_v41.py::test_app_manager_payload_has_ranges_and_blocks_only	v4.1 outputs not built
+tests/test_v41.py::test_app_states_only_robust_findings	v4.1 outputs not built
+tests/test_v41.py::test_browser_pass_v41	run python app/screens_v41.py
+tests/test_v41.py::test_manager_ranges_too_few_and_counts	v4.1 outputs not built
+tests/test_v41.py::test_player_fdr_result_and_wording	v4.1 outputs not built
+tests/test_v41.py::test_player_view_fdr_text	v4.1 outputs not built
+tests/test_v41.py::test_robust_labels_expected	v4.1 outputs not built
+tests/test_v41.py::test_v41_writes_only_new_folder	v4.1 outputs not built
+tests/test_v42.py	needs app/data/positions_v31/relevance_final.json to load
+tests/test_v43.py	needs data/ovr_v2_amend1/checks.json to load
+tests/test_v5.py	needs app/data/ovr_v3/ovr_v3.parquet to load
+tests/test_v6.py::test_api_answers_are_clean	app/data/v6 not built (app/build_data_v6.py)
+tests/test_v6.py::test_definitions_on_hand_checked_matches	v6 outputs not built (src/v6_*.py)
+tests/test_v6.py::test_every_new_number_has_provenance	app/data/v6 not built (app/build_data_v6.py)
+tests/test_v6.py::test_final_table_order	needs data/clean/matches_all.parquet
+tests/test_v6.py::test_label_rules	app/data/v6 not built (app/build_data_v6.py)
+tests/test_v6.py::test_leverage_hand_computed	v6 outputs not built (src/v6_*.py)
+tests/test_v6.py::test_no_raw_values_in_app_files	app/data/v6 not built (app/build_data_v6.py)
+tests/test_v6.py::test_relevance_on_pages	app/data/v6 not built (app/build_data_v6.py)
+tests/test_v6.py::test_setpiece_identification_on_saved_events	v6 outputs not built (src/v6_*.py)
+tests/test_v61.py::test_app_pressure_follows_the_amendment	app/data/v6 not built
+tests/test_v61.py::test_no_old_counter_label_anywhere	app/data/v6 not built
+tests/test_v61.py::test_no_raw_keys_or_empty_values_in_amended_app_data	app/data/v6 not built
+tests/test_v61.py::test_pressure_amendment_outputs_follow_the_rule	amendment 2 not computed
+tests/test_v61.py::test_tactic_fit_uses_the_amended_score_and_messages	app/data/v6 not built
+tests/test_v62.py::test_borderline_label_wherever_the_list_appears	app/data/v6 not built
+tests/test_v62.py::test_browser_checks_v62	run python app/screens_v62.py
+tests/test_v62.py::test_filters_return_only_matching_players	app/data/v6 not built
+tests/test_v62.py::test_gk_tactic_fit_hidden_everywhere	v6 set-piece outputs not present
+tests/test_v62.py::test_headline_read_from_saved_summary	v6 set-piece outputs not present
+tests/test_v62.py::test_links_resolve	app/data/v6 not built
+tests/test_v62.py::test_page_shows_no_raw_values	app/data/v6 not built
+tests/test_v62.py::test_player_boards_match_source_and_relevance	v6 set-piece outputs not present
+tests/test_v62.py::test_set_pieces_route_and_endpoint	app/data/v6 not built
+tests/test_v62.py::test_team_table_matches_source_files	v6 set-piece outputs not present
+tests/test_v62.py::test_threshold_reaches_the_app	app/data/v6 not built
+tests/test_v63.py::test_best_takers_and_targets_played_for_the_club_that_season	units.parquet not present
+tests/test_v63.py::test_browser_interactivity_every_chart	run python app/screens_v63.py (v6_3)
+tests/test_v63.py::test_every_player_season_club_is_the_most_minutes_club	units.parquet not present
+tests/test_v63.py::test_goalkeepers_only_on_the_goalkeepers_board	app/data/v6 not built
+tests/test_v63.py::test_headline_states_its_sample_and_pooled_check_matches	app/data/v6 not built
+tests/test_v63.py::test_martinez_2025_26_is_aston_villa_everywhere	units.parquet not present
+tests/test_v63.py::test_mid_season_mover_shows_main_club_and_note	app/data/v6 not built
+tests/test_v63.py::test_static_interactivity_every_public_chart	run python app/screens_v63.py (v6_3_static)
+tests/test_v64.py::test_bands_as_configured	run python app/build_data_v64.py
+tests/test_v64.py::test_browser_pass_local	run python app/build_data_v64.py
+tests/test_v64.py::test_config_hashes_unchanged	run python app/build_data_v64.py
+tests/test_v64.py::test_every_recommended_player_is_eligible	run python app/build_data_v64.py
+tests/test_v64.py::test_fee_floor_rule	run python app/build_data_v64.py
+tests/test_v64.py::test_goalkeeper_gets_the_v62_message_and_no_style	run python app/build_data_v64.py
+tests/test_v64.py::test_models_card_and_glossary	run python app/build_data_v64.py
+tests/test_v64.py::test_murphy_brentford_reads_like_the_brief	run python app/build_data_v64.py
+tests/test_v64.py::test_no_raw_values_in_api_text	run python app/build_data_v64.py
+tests/test_v64.py::test_override_replaces_values_and_is_labelled	run python app/build_data_v64.py
+tests/test_v64.py::test_section_only_with_for_and_dashboard_unchanged	run python app/build_data_v64.py
+tests/test_v64.py::test_shortlist_order_weakest_first_then_by_gap	run python app/build_data_v64.py
+tests/test_v64.py::test_signing_score_is_the_configured_weighted_mean	run python app/build_data_v64.py
+tests/test_v64.py::test_summaries_match_their_sources	run python app/build_data_v64.py
+tests/test_v64.py::test_within_stretch_boundaries	run python app/build_data_v64.py
+tests/test_v65.py::test_api_player_team_league	run python app/build_data_v65.py
+tests/test_v65.py::test_browser_aggregation_matches_pandas	run python app/build_data_v65.py
+tests/test_v65.py::test_browser_pass_local	run python app/build_data_v65.py
+tests/test_v65.py::test_config_hash_unchanged	run python app/build_data_v65.py
+tests/test_v65.py::test_conversion_shrinkage_as_configured	run python app/build_data_v65.py
+tests/test_v65.py::test_every_shot_has_its_zone_from_coordinates	run python app/build_data_v65.py
+tests/test_v65.py::test_for_of_a_team_equals_against_of_its_opponents	run python app/build_data_v65.py
+tests/test_v65.py::test_league_averages_pool_every_shot	run python app/build_data_v65.py
+tests/test_v65.py::test_models_card_and_glossary	run python app/build_data_v65.py
+tests/test_v65.py::test_no_penalties_and_situations_from_v6_labels	run python app/build_data_v65.py
+tests/test_v65.py::test_no_raw_keys_or_empty_values_in_api_text	run python app/build_data_v65.py
+tests/test_v65.py::test_pages_use_the_panel_and_drawer_keeps_other_maps	run python app/build_data_v65.py
+tests/test_v65.py::test_ranges_are_bootstrap_ranges_of_the_difference	run python app/build_data_v65.py
+tests/test_v65.py::test_shot_list_in_static_build	run python app/build_data_v65.py
+tests/test_v65.py::test_situation_hand_checked	run python app/build_data_v65.py
+tests/test_v65.py::test_static_rules_cover_v65	run python app/build_data_v65.py
+tests/test_v65.py::test_summary_lines_follow_their_rules	run python app/build_data_v65.py
+tests/test_v65.py::test_summary_numbers_match_the_tables	run python app/build_data_v65.py
+tests/test_v65.py::test_totals_equal_existing_npxg_totals	run python app/build_data_v65.py
+tests/test_v65.py::test_xg_is_xg_v12_exactly	run python app/build_data_v65.py
+tests/test_v65.py::test_zone_and_situation_sums_equal_totals	run python app/build_data_v65.py
+tests/test_v65.py::test_zone_boundaries	run python app/build_data_v65.py
+tests/test_v66.py::test_amendment_hash_recorded_and_post_hoc	run python app/build_data_v66.py
+tests/test_v66.py::test_api_serves_amended_lines_and_the_note	run python app/build_data_v66.py
+tests/test_v66.py::test_browser_pass_local	run python app/build_data_v66.py
+tests/test_v66.py::test_counts_and_the_four_teams	run python app/build_data_v66.py
+tests/test_v66.py::test_lines_appear_only_when_the_amended_rule_holds	run python app/build_data_v66.py
+tests/test_v66.py::test_no_line_with_fewer_than_30_shots_behind_it	run python app/build_data_v66.py
+tests/test_v66.py::test_note_rendered_under_the_zone_table	run python app/build_data_v66.py
+tests/test_v66.py::test_outside_wide_goals_listed_with_qualifiers	run python app/build_data_v66.py
+tests/test_v66.py::test_static_build_has_amended_lines	run python app/build_data_v66.py
+tests/test_v66.py::test_v65_outputs_kept_and_v65_lines_recorded	run python app/build_data_v66.py
+tests/test_v66.py::test_v65_rules_reproduced_from_saved_tables	run python app/build_data_v66.py
+tests/test_v67.py::test_browser_pass_local	run python app/build_data_v67.py
+tests/test_v67.py::test_club_role_profile_is_minutes_weighted_average_hand_check	run python app/build_data_v67.py
+tests/test_v67.py::test_config_hash_recorded_before_results	run python app/build_data_v67.py
+tests/test_v67.py::test_every_player_with_a_club_value_x_every_club	run python app/build_data_v67.py
+tests/test_v67.py::test_fit_formula_synthetic_cases	run python app/build_data_v67.py
+tests/test_v67.py::test_matches_more_less_rule	run python app/build_data_v67.py
+tests/test_v67.py::test_models_card_and_glossary	run python app/build_data_v67.py
+tests/test_v67.py::test_no_raw_keys_none_null_nan_in_panel_text	run python app/build_data_v67.py
+tests/test_v67.py::test_page_code_expands_rows_and_keeps_club_in_url	run python app/build_data_v67.py
+tests/test_v67.py::test_panel_numbers_match_records_and_club_value	run python app/build_data_v67.py
+tests/test_v67.py::test_role_fit_shown_values_and_ranges	run python app/build_data_v67.py
+tests/test_v67.py::test_signing_scores_and_shortlist_reasons_follow_v64	run python app/build_data_v67.py
+tests/test_v67.py::test_special_cases	run python app/build_data_v67.py
+tests/test_v67.py::test_static_build_has_panels	run python app/build_data_v67.py
+tests/test_v68.py::test_browser_pass_no_horizontal_scroll_and_lines	run python app/build_data_v67.py
+tests/test_v68.py::test_divergence_examples	run python app/build_data_v67.py
+tests/test_v68.py::test_divergence_line_only_when_gap_is_20_or_more	run python app/build_data_v67.py
+tests/test_v68.py::test_not_ranked_wording	run python app/build_data_v67.py
+tests/test_v68.py::test_page_code_renders_the_new_lines	run python app/build_data_v67.py
+tests/test_v68.py::test_score_context_next_to_every_signing_score	run python app/build_data_v67.py
+tests/test_verify.py::test_blocked_cross_is_not_a_clearance	needs tests/fixtures/bernardo_silva_1821376.json
+tests/test_viz.py::test_built_files_carry_their_footer	visuals not built
+tests/test_viz.py::test_every_visual_in_the_manifest_exists_and_is_not_empty	visuals not built
+tests/test_viz.py::test_html_files_contain_no_external_urls	visuals not built
+tests/test_viz.py::test_no_2026_27_goals_minus_xg_anywhere	visuals not built
+tests/test_xg.py::test_dev_folds_on_real_data_are_grouped_by_match	data/model/xg_shots.parquet not built
+tests/test_xg.py::test_fitted_design_uses_only_listed_features	data/model/xg_shots.parquet not built
+tests/test_xg.py::test_out_of_fold_predictions_never_come_from_a_model_that_saw_the_shot	data/model/xg_shots.parquet not built
+tests/test_xg.py::test_recorded_choice_has_no_banned_or_context_features	data/model/xg_shots.parquet not built
+tests/test_xg.py::test_same_seed_gives_identical_predictions	data/model/xg_shots.parquet not built
+tests/test_xg.py::test_saved_development_predictions_are_out_of_fold	data/model/xg_shots.parquet not built
+tests/test_xg_v11.py::test_folds_never_share_a_match_and_match_v1	v1.1 selection not run
+tests/test_xg_v11.py::test_no_post_shot_or_identity_column_in_any_v11_feature_list	v1.1 selection not run
+tests/test_xg_v11.py::test_v1_output_files_are_unchanged	needs data/model/xg_v1.1/v1_file_hashes.json
+tests/test_xg_v11.py::test_xg_bigchance_is_never_used_in_finishing_ratings	v1.1 final not run
+tests/test_xg_v12.py::test_calibration_is_fitted_inside_the_training_fold_only	shot dataset not built
+tests/test_xg_v12.py::test_chosen_settings_have_no_banned_feature	v1.2 selection not run
+tests/test_xg_v12.py::test_folds_never_share_a_match_and_match_earlier_versions	v1.2 selection not run
+tests/test_xg_v12.py::test_free_kick_columns_on_real_shots	shot dataset not built
+tests/test_xg_v12.py::test_guard_refuses_2026_27_rounds_1_to_10	needs data/clean/matches_all.parquet
+tests/test_xg_v12.py::test_no_v12_output_scores_2026_27	v1.2 selection not run
+tests/test_xg_v12.py::test_tuning_never_sees_the_outer_fold	shot dataset not built
+tests/test_xg_v12.py::test_v1_and_v11_output_files_are_unchanged	needs data/model/xg_v1.2/prior_file_hashes.json
+tests/test_xpass.py::test_folds_never_share_a_match	xpass select not run
+tests/test_xpass.py::test_nested_tuning_never_sees_the_outer_fold	pass dataset not built
+tests/test_xpass.py::test_out_of_fold_scoring_is_truly_out_of_fold	pass dataset not built
+tests/test_xpass.py::test_pcoe_outputs_are_development_only	xpass final not run
+tests/test_xpass.py::test_pressure_reproduces_the_xg_shot_proxy	pass dataset not built
+tests/test_xpass.py::test_recorded_settings_use_start_only_as_main	xpass select not run
+tests/test_xpass.py::test_rescoring_guard_refuses_after_the_marker	needs data/clean/matches_all.parquet
+tests/test_xpass.py::test_same_seed_gives_identical_predictions	pass dataset not built
+tests/test_xpass.py::test_saved_out_of_fold_predictions_match_a_refit	xpass select not run
+tests/test_xpass.py::test_xg_model_files_and_config_are_unchanged	needs data/model/xpass_v1/xg_file_hashes.json
+tests/test_xpass_v2.py::test_both_selection_paths_recorded_and_choice_follows_the_rule	xpass v2 not selected
+tests/test_xpass_v2.py::test_context_features_are_the_prematch_ratings	context features not built
+tests/test_xpass_v2.py::test_context_ratings_are_prematch_only_shuffled_future	context features not built
+tests/test_xpass_v2.py::test_folds_never_share_a_match_and_match_v1	xpass v2 not selected
+tests/test_xpass_v2.py::test_limits_in_force_are_at_test_set_size_and_full_dev_limits_kept	needs data/model/xpass_v2/prereg_type_thresholds_test_size.csv
+tests/test_xpass_v2.py::test_nested_tuning_never_sees_the_outer_fold	context features not built
+tests/test_xpass_v2.py::test_preregistration_amended_for_path_b_with_noise_aware_type_check	needs data/model/xpass_v2/challenger_path_b/settings.json
+tests/test_xpass_v2.py::test_rescoring_guard	needs data/clean/matches_all.parquet
+tests/test_xpass_v2.py::test_xpass_v1_and_xg_files_unchanged	needs data/model/xpass_v2/xpass_v1_file_hashes.json

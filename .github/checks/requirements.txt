@@ -1,0 +1,14 @@
+# The versions the project was tested with (requirements.txt), fixed so a check only changes when the code does.
+pandas==2.3.3
+pyarrow==22.0.0
+numpy==1.26.4
+scipy==1.17.1
+scikit-learn==1.9.0
+statsmodels==0.14.2
+matplotlib==3.8.4
+pillow==10.4.0
+fastapi==0.115.14
+uvicorn==0.52.4
+httpx==0.28.1
+reportlab==5.0.1
+pytest==9.0.3
