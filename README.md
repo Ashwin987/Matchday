@@ -41,6 +41,15 @@ files. Without the data folders the app and most tests cannot run.
 
 Independent analysis, not affiliated with or endorsed by any club, league or data provider.
 
+## License
+
+The code in this repository is licensed under the [GNU Affero General Public License, version 3](LICENSE) (AGPL-3.0).
+
+The license covers the code only. The match event data (WhoScored/Opta) and the third-party estimates of transfer values
+(FootballTransfers) and wages (Salary Sport) are not included in this repository and are not licensed by it; they stay under their
+owners' terms. No third-party code or fonts are bundled here: the packages in `requirements.txt` are installed separately and keep
+their own licenses.
+
 ## Author
 
 Ashwin Ramaseshan:
